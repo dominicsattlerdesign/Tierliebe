@@ -65,7 +65,7 @@ root
 - Die lokale X-Achse ist die Beugeachse der Gelenke.
 - **Blinzeln:** `eyelid_upper_*` um +84° und `eyelid_lower_*` um −84° um lokal X drehen. In der Ruhepose sind die Augen offen. Geschlossen werden Lider auf 1.045 und `eye_rim_*` auf 0.86 skaliert,
   damit der dunkle Rand verschwindet. Die Animation `blink` macht das alles bereits.
-- **Mimik (Blend Shapes):** `mouth_smile`, `brow_raise`, `brow_worry`.
+- **Mimik (Blend Shapes):** `mouth_smile`, `mouth_frown`, `brow_raise`, `brow_worry` (Körper und, soweit sie dort wirken, Wimpern).
 - Höchstens 4 Knochen beeinflussen einen Vertex.
 
 ## Animationen
@@ -85,6 +85,14 @@ Godot ergänzt beim Import in jedem Clip Spuren für alle animierten Knochen. Da
 
 Mundgesten startet man mit `IdleLife.gesture(&"yawn")` (`yawn`, `pant`, `chew`, `lick`). Im Schlaf und während einer
 laufenden Geste gibt der Aufruf `false` zurück.
+
+Einmalige Auftritte startet `IdleLife.act(&"joy")`: Der Fuchs geht dafür erst in den Stand und bleibt danach dort.
+
+**Stimmungen:** Der Node `MoodLayer` legt eine Stimmung über alles, was gerade läuft: `MoodLayer.show_mood(&"happy")`
+(`happy`, `curious`, `sad`, leer = neutral), mit zweitem Argument klingt sie nach so vielen Sekunden ab. Er rechnet nach den
+Animationen (`SkeletonModifier3D`) und addiert den Unterschied zwischen Stimmungspose und Ruhepose. Beim Blinzeln geben die Lider
+nach, bei Mundgesten der Mund, im Schlaf ruht die Stimmung. Eine Stimmung ist eine `Mood`-Ressource in `arctic_fox.tscn`:
+Pose (`mood_*` aus `MOODS` in `foxbuild/animations.py`), Gesichtsformen, Wedeln und Kopfneigung.
 
 `walk` läuft auf der Stelle. Wer den Fuchs durch die Welt bewegt, verschiebt ihn mit `IdleLife.walk_speed`, dann rutschen
 die Pfoten nicht. Schrittlänge und Takt stehen oben beim Laufzyklus in `foxbuild/postures.py`.

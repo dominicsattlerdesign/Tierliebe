@@ -21,6 +21,7 @@ func _initialize() -> void:
 	await _test_idle()
 	await _test_postures()
 	await _test_mouth_and_walk()
+	await _test_moods()
 	await _test_camera()
 	print("ERGEBNIS: %s" % ("OK" if _failed == 0 else "%d Fehler" % _failed))
 	quit(mini(_failed, 1))
@@ -299,6 +300,56 @@ func _until(done: Callable) -> void:
 	var end := Time.get_ticks_msec() + 8000
 	while not done.call() and Time.get_ticks_msec() < end:
 		await process_frame
+
+
+func _test_moods() -> void:
+	print("Stimmungen und Freudentanz")
+	var fox: Node = load("res://animals/arctic_fox/arctic_fox.tscn").instantiate()
+	root.add_child(fox)
+	await process_frame
+	var life: IdleLife = fox.get_node("IdleLife")
+	var layer: MoodLayer = fox.get_node("MoodLayer")
+	var skeleton: Skeleton3D = fox.get_node("Model/fox_rig/Skeleton3D")
+	var body: MeshInstance3D = skeleton.get_node("arctic_fox_body")
+	life.random_gestures.clear()
+	life.blink_pause = Vector2(100, 100)
+	life.twitch_pause = Vector2(100, 100)
+	life._blink_in = 100.0
+	life._twitch_in = 100.0
+	layer.blend_time = 0.1
+	# Die Stimmung wirkt nur waehrend das Skelett rechnet, deshalb dort messen
+	var seen := {}
+	skeleton.skeleton_updated.connect(func() -> void:
+		for bone in ["jaw", "ear_01_L", "eyelid_upper_L", "eyelid_lower_L", "tail_03", "nod"]:
+			var index := skeleton.find_bone(bone)
+			seen[bone] = rad_to_deg(skeleton.get_bone_pose_rotation(index).angle_to(skeleton.get_bone_rest(index).basis.get_rotation_quaternion())))
+	var smile := body.find_blend_shape_by_name("mouth_smile")
+	layer.show_mood(&"happy")
+	await create_timer(0.4).timeout
+	_check(seen["jaw"] > 5.0 and seen["eyelid_lower_L"] > 15.0 and body.get_blend_shape_value(smile) > 0.9, "froehlich: Mund, Lider und Laecheln %s" % seen)
+	layer.show_mood(&"sad")
+	await create_timer(0.4).timeout
+	_check(seen["ear_01_L"] > 20.0 and seen["eyelid_upper_L"] > 15.0 and body.get_blend_shape_value(smile) < 0.01, "traurig: Ohren und Lider haengen %s" % seen)
+	life._blink_player.play(&"blink")
+	life._blink_player.seek(4.0 / 30.0, true)
+	life._blink_player.pause()
+	await create_timer(0.1).timeout
+	_check(absf(seen["eyelid_upper_L"] - 84.0) < 1.5, "Blinzeln schliesst das Auge auch traurig genau (%.1f Grad)" % seen["eyelid_upper_L"])
+	life._blink_player.play(&"blink")
+	life._blink_player.advance(1.0)
+	layer.show_mood(&"curious", 0.2)
+	await create_timer(0.8).timeout
+	_check(layer.mood == &"" and seen["nod"] < 0.1 and seen["ear_01_L"] < 0.1, "klingt nach der Dauer ganz ab %s" % seen)
+	life.player.speed_scale = 3.0
+	life.go_to(&"sit")
+	await _until(func() -> bool: return life.posture == &"sit")
+	life.act(&"joy")
+	await _until(func() -> bool: return life.is_acting())
+	_check(life.is_acting() and life.posture == &"stand", "Freudentanz steht vorher auf")
+	await _until(func() -> bool: return not life.is_acting())
+	await process_frame
+	_check(life.player.current_animation == "idle", "danach wieder Ruheanimation")
+	fox.queue_free()
 
 
 func _test_camera() -> void:

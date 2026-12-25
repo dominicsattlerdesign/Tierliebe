@@ -98,7 +98,9 @@ def main():
     lids.name = lids.data.name = "arctic_fox_eyelids"
     lash, weights = lashes.build()
     lash.data.materials.append(mats["lash"])
+    lash_co = mesh.get_co(lash.data)
     rig.bind_weights(finalize(lash), skeleton, weights)
+    rig.add_shape_keys(lash, lash_co)                           # Wimpern folgen den Brauen
     glints = mesh.build_glints()
     glints.data.materials.append(mats["glint"])
     rig.bind_rigid(finalize(glints), skeleton, "head")

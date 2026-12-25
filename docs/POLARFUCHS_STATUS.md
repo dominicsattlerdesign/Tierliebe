@@ -1,6 +1,6 @@
 # Baby-Polarfuchs: Status
 
-Stand: Prototyp 9 (Wimpern)
+Stand: Prototyp 10 (Freude und Mimik)
 
 ![Gesicht](bilder/polarfuchs_gesicht.png)
 
@@ -17,15 +17,28 @@ Stand: Prototyp 9 (Wimpern)
 
 **Technik**
 - [x] Geschlossenes, symmetrisches Mesh aus Quads (rund 9.000), zusammen etwa 30.000 Dreiecke ohne Fellschichten
-- [x] Skelett mit 57 Knochen und Gewichten, Blinzeln über Lidknochen, 3 Mimik-Formen
+- [x] Skelett mit 57 Knochen und Gewichten, Blinzeln über Lidknochen, 4 Mimik-Formen
 - [x] PBR-Materialien: Körper (Albedo, Normal, ORM je 2048²), Auge (1024²), Nase, Lid, Lidkante, Lidrand, Glanzpunkt
 - [x] Animationen im GLB: `idle`, `sit`, `sleep` (je 8 s Schleife), `walk` (0,8 s Schleife), `walk_start`,
   `walk_stop`, `yawn`, `pant`, `chew`, `lick`, `sit_down`, `stand_up`, `lie_down`, `wake_up`,
-  `blink`, `ear_twitch_L`, `ear_twitch_R`
+  `blink`, `ear_twitch_L`, `ear_twitch_R`, `joy` und die Posen `mood_happy`, `mood_curious`, `mood_sad`
 - [x] GLB-Export; das GLB funktioniert auch ohne den Fell-Shader
 
 **Testszene**
 - [x] Fuchs mittig, Orbit-Kamera mit Zoom (Maus und Touch), Dreipunktlicht, neutraler Hintergrund, Boden
+
+## Neu in Prototyp 10: Freude und Mimik
+
+- Drei Stimmungen, die sich weich über Stehen, Sitzen und Laufen legen (Tasten F, G, T; N = neutral):
+  - fröhlich: offenes Lachen, lachende Augen, wedelnder Schwanz
+  - neugierig: Kopf schief (die Seite wechselt), Ohren nach vorn
+  - traurig: hängende Ohren und Lider, Mundwinkel und Schwanz unten
+- Freudentanz `joy` (Taste 9): ducken, zwei Hüpfer, Verbeugung mit Wedeln
+- Die Wimpern folgen jetzt auch den Brauen
+
+![Stimmungen](bilder/stimmungen.png)
+
+Video: [stimmungen.mp4](bilder/stimmungen.mp4)
 
 ## Neu in Prototyp 9: Wimpern
 
@@ -117,7 +130,7 @@ Links vorher, rechts nachher:
 
 ## Bekannte Schwächen
 
-- Die Wimpern folgen den Brauen-Formen (`brow_raise`, `brow_worry`) nicht. Noch nutzt keine Animation diese Formen.
+- Die Brauen sind weiß auf weiß kaum zu sehen; Gefühle zeigen vor allem Lider, Ohren, Mund, Kopf und Schwanz.
 - Aus nächster Nähe sind an langen Haarspitzen feine Treppenstufen sichtbar (Eigenheit von Schichtfell).
 - Die Pfotenballen sind nur Farbe, nicht modelliert.
 - Die UVs sind automatisch zerlegt (viele kleine Inseln) und zum Bemalen von Hand unpraktisch.
@@ -126,8 +139,8 @@ Links vorher, rechts nachher:
 
 ## Fehlt noch
 
-- [ ] Weitere Animationen (Rennen, Umdrehen, freudiges Wedeln, zum Futter bücken)
-- [ ] Mehr Mimik
+- [ ] Weitere Animationen (Rennen, Umdrehen, zum Futter bücken)
+- [ ] Weitere Stimmungen (müde, erschrocken, beleidigt)
 - [ ] IK und Steuerknochen zum Animieren in Blender
 - [ ] Bewegung im Fell (Wind, Nachschwingen)
 - [ ] Fell-Qualitätsstufen je Gerät und Entfernung

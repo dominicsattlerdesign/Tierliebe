@@ -92,9 +92,10 @@ surface_material_override/0 = SubResource("floor_mat")
 [node name="ArcticFox" parent="." instance=ExtResource("1_fox")]
 position = Vector3(0, 0, -0.08)
 
-[node name="PostureKeys" type="Node" parent="." node_paths=PackedStringArray("life")]
+[node name="PostureKeys" type="Node" parent="." node_paths=PackedStringArray("life", "moods")]
 script = ExtResource("3_keys")
 life = NodePath("../ArcticFox/IdleLife")
+moods = NodePath("../ArcticFox/MoodLayer")
 
 [node name="OrbitCamera" type="Node3D" parent="."]
 position = Vector3(0, 0.5, 0)

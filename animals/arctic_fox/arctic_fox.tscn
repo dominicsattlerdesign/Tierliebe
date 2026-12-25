@@ -4,6 +4,32 @@
 [ext_resource type="Script" path="res://shared/fur/fur_shells.gd" id="2_fur"]
 [ext_resource type="Script" path="res://shared/animation/idle_life.gd" id="3_idle"]
 
+[ext_resource type="Script" path="res://shared/animation/mood.gd" id="4_mood"]
+[ext_resource type="Script" path="res://shared/animation/mood_layer.gd" id="5_layer"]
+
+[sub_resource type="Resource" id="happy"]
+script = ExtResource("4_mood")
+name = &"happy"
+pose = &"mood_happy"
+shapes = Dictionary[StringName, float]({&"brow_raise": 0.5, &"mouth_smile": 1.0})
+wag_degrees = 9.0
+wag_speed = 3.0
+
+[sub_resource type="Resource" id="curious"]
+script = ExtResource("4_mood")
+name = &"curious"
+pose = &"mood_curious"
+shapes = Dictionary[StringName, float]({&"brow_raise": 1.0})
+wag_degrees = 3.0
+wag_speed = 0.8
+head_tilt = 15.0
+
+[sub_resource type="Resource" id="sad"]
+script = ExtResource("4_mood")
+name = &"sad"
+pose = &"mood_sad"
+shapes = Dictionary[StringName, float]({&"brow_worry": 1.0, &"mouth_frown": 1.0})
+
 [node name="ArcticFox" type="Node3D"]
 
 [node name="Model" parent="." instance=ExtResource("1_model")]
@@ -23,3 +49,11 @@ player = NodePath("../Model/AnimationPlayer")
 twitches = Array[StringName]([&"ear_twitch_L", &"ear_twitch_R"])
 random_gestures = Array[StringName]([&"lick", &"yawn"])
 gesture_after_sleep = &"yawn"
+
+[node name="MoodLayer" type="Node" parent="." node_paths=PackedStringArray("life", "skeleton")]
+script = ExtResource("5_layer")
+life = NodePath("../IdleLife")
+skeleton = NodePath("../Model/fox_rig/Skeleton3D")
+moods = Array[ExtResource("4_mood")]([SubResource("happy"), SubResource("curious"), SubResource("sad")])
+tail_bones = PackedStringArray("tail_01", "tail_02", "tail_03", "tail_04", "tail_05", "tail_06")
+wag_in = Dictionary[StringName, float]({&"sit": 0.4, &"sleep": 0.0, &"walk": 0.5})

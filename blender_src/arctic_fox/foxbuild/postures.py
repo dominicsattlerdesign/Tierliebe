@@ -140,6 +140,41 @@ def walk(rig, phase, amount=1.):
     return p
 
 
+JOY_SECONDS = 2.8
+
+
+def joy(rig, t):
+    """Freudentanz aus dem Stand: ducken, zwei kleine Huepfer, dann vorn runter, Po hoch und wedeln. t in Sekunden."""
+    p = Pose(rig)
+    ease = lambda a, b, c, d: float(smoothstep(a, b, t) * smoothstep(d, c, t))
+    arc = lambda a, b: float(np.sin(np.pi * np.clip((t - a) / (b - a), 0, 1)))
+    hops = ((.30, .66, 1.), (.84, 1.20, -1.))                            # (Absprung, Landung, Seite)
+    squash = ease(.0, .20, .24, .34) + ease(.62, .72, .76, .88) + ease(1.16, 1.26, 1.32, 1.52)
+    air = sum(arc(a, b) for a, b, _ in hops)
+    twist = sum(s * ease(a - .08, (a + b) / 2, (a + b) / 2, b + .14) for a, b, s in hops)
+    bow = ease(1.36, 1.68, 2.24, 2.66)
+    wag_on = ease(.05, .35, 2.35, 2.75)
+    wag = lambda lag: wag_on * np.sin(2 * np.pi * 3.4 * t - lag)
+    p.shift["hips"] = np.array([.010 * wag(.4) * (1 - air), 0, .078 * air - .030 * squash - .004 * bow])
+    p.turn("hips", x=25 * bow - 5 * arc(.30, .66) - 5 * arc(.84, 1.20), y=3 * wag(.3), z=9 * twist + 5 * wag(.2) * bow)
+    p.turn("spine", x=3 * bow, z=-3 * wag(.5) * bow)
+    p.turn("chest", x=3 * squash, y=-3 * wag(.3), z=-4 * twist - 3 * wag(.6) * bow)
+    p.turn("neck", x=-15 * bow + 5 * squash, z=-3 * twist)
+    p.turn("head", x=-17 * bow - 5 * air + 4 * squash, y=4 * wag(.9) * bow, z=7 * twist)
+    for i in range(1, 7):
+        p.turn(f"tail_{i:02d}", x=3 * squash - 3 * air - 2 * bow, z=(5 + 1.3 * i) * wag(.45 * i))
+    for (kind, s), (ankle, _) in _stand(p).items():
+        front = kind == "front"
+        lag = .0 if front else .03                                      # vorn zuerst hoch
+        lift = sum(arc(a + lag, b + lag * .4) for a, b, _ in hops)
+        ankle += np.array([0, (-.066 * bow - .012 * lift) if front else .016 * lift, .082 * lift])
+        p.leg(kind, s, ankle, -1 if front else 1, paw=(16 if front else 26) * lift)
+    rest = 1 - ease(0, .12, JOY_SECONDS - .14, JOY_SECONDS)
+    for bone in LEG_BONES:
+        p.local[bone] = _slerp(p.local[bone], np.eye(3), rest)
+    return p
+
+
 def _heel(p, bone):
     m = p.rest[bone][:3, 3]
     return np.array([m[0], m[1] + .035, .005])
@@ -158,17 +193,20 @@ def hold(rig, name):
     return p
 
 
-def close_eyes(p, k):
-    """k = 0 offen, 1 geschlossen. Liefert die Skalierungen, die den dunklen Lidrand verschwinden lassen."""
+def close_eyes(p, k, lower=None, tilt=0.):
+    """k = 0 offen, 1 geschlossen; lower = Unterlid, falls anders; tilt = Oberlid aussen tiefer in Grad. Liefert die Skalierungen, die den dunklen Lidrand verschwinden lassen."""
     full = max(0., (k - .55) / .45)
     scales = {}
-    for s, _ in SIDES:
+    for s, side in SIDES:
         p.turn(f"eyelid_upper_{s}", x=LID_OPEN["upper"] * k)
-        p.turn(f"eyelid_lower_{s}", x=-LID_OPEN["lower"] * k)
+        p.turn(f"eyelid_lower_{s}", x=-LID_OPEN["lower"] * (k if lower is None else lower))
+        if tilt:
+            r = p.rest[f"eyelid_upper_{s}"][:3, :3]
+            p.local[f"eyelid_upper_{s}"] = r.T @ lashes.lid_slant(tilt, side) @ r @ p.local[f"eyelid_upper_{s}"]
         scales[f"eyelid_upper_{s}"] = scales[f"eyelid_lower_{s}"] = 1 + .045 * full
         scales[f"eye_rim_{s}"] = 1 - .14 * full
-    for bone, move, angle, axis in lashes.close(k, LID_OPEN["upper"]):
+    for bone, move, turn in lashes.close(k, LID_OPEN["upper"], tilt):
         r = p.rest[bone][:3, :3]
         p.shift[bone] = move
-        p.local[bone] = r.T @ np.array(Matrix.Rotation(np.radians(angle), 3, Vector(axis))) @ r
+        p.local[bone] = r.T @ turn @ r
     return scales

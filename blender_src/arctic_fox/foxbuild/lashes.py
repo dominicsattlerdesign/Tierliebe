@@ -5,6 +5,7 @@ Winkel im Lidsystem: b = Lage quer ueber das Auge (0 = aussen, 180 = innen), a =
 """
 import bmesh
 import numpy as np
+from mathutils import Matrix, Vector
 from . import shape
 from .mesh import _finish, yaw
 from .sdf import normalize, smoothstep
@@ -43,17 +44,24 @@ def bones():
 NAMES = [n for n, *_ in bones()]
 
 
-def close(k, lid_open):
-    """Je Knochen (Name, Verschiebung, Drehung in Grad um die Lidachse, Lidachse) fuer Lidschluss k = 0..1."""
+def lid_slant(tilt, side):
+    """Drehung um die Blickachse des Lids; positiv = aussen tiefer (traurig)."""
+    return np.array(Matrix.Rotation(np.radians(-side * tilt), 3, Vector(_dir(90, 0, side))))
+
+
+def close(k, lid_open, tilt=0.):
+    """Je Knochen (Name, Verschiebung, Drehmatrix) fuer Lidschluss k = 0..1; tilt senkt die Lidkante aussen (Grad)."""
     edge = LID_CLOSED + lid_open * (1 - k)
     for name, side, i, root, _ in bones():
         a = min(HEIGHTS[i], edge)                                        # erst wenn die Lidkante vorbeikommt
         lid = (shape.EYE_R + .0022) * (1 + .045 * max(0., (k - .55) / .45))
         r = shape.SOCKET_R + .005
         r += (lid - r) * float(smoothstep(0, 14, HEIGHTS[i] - a))
-        new = shape.EYE_C * [side, 1, 1] + r * _dir(LASHES[i][0], a, side)
+        slant = lid_slant(tilt, side)
+        new = shape.EYE_C * [side, 1, 1] + r * slant @ _dir(LASHES[i][0], a, side)
         move = np.diff(shape.proportions([root, new]), axis=0)[0]
-        yield name, move, HEIGHTS[i] - a + DROOP * k, yaw([1, 0, 0], side * shape.EYE_YAW)
+        turn = Matrix.Rotation(np.radians(HEIGHTS[i] - a + DROOP * k), 3, Vector(yaw([1, 0, 0], side * shape.EYE_YAW)))
+        yield name, move, slant @ np.array(turn)
 
 
 def build():

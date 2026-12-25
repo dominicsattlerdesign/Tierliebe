@@ -246,6 +246,40 @@ def _lick(rig):
     _mouth_clip(rig, "lick", 1.5, keys, lambda t: .32 * _bump(t, .25, .5, .7, .95))
 
 
+def _joy(rig):
+    c = _Clip(rig, "joy")
+    for f in range(round(postures.JOY_SECONDS * FPS) + 1):
+        p = postures.joy(rig, f / FPS)
+        c.pose(p, f, _posture_bones(p), _breathe(0))
+
+
+def _mood(rig, name, lids, mouth, ears, tail=0., gaze=0.):
+    """Stimmung als stehende Pose; das Spiel legt sie als Unterschied zur Ruhepose ueber alles andere.
+
+    lids: Argumente fuer close_eyes; ears: (anlegen, zur Seite klappen, aufdrehen) in Grad; tail: heben je Glied;
+    gaze: Augen, + nach unten."""
+    c = _Clip(rig, f"mood_{name}")
+    p = Pose(rig)
+    postures.close_eyes(p, **lids)
+    _mouth(p, **mouth)
+    for s, side in (("L", 1), ("R", -1)):
+        p.turn(f"ear_01_{s}", x=ears[0], y=side * ears[2], z=side * ears[1])
+        p.turn(f"ear_02_{s}", x=ears[0] * .5, z=side * ears[1] * .5)
+        p.turn(f"eye_{s}", x=gaze)
+    for i in range(1, 7):
+        p.turn(f"tail_{i:02d}", x=tail)
+    bones = MOUTH_BONES + LIDS + [f"{b}_{s}" for b in ("ear_01", "ear_02", "eye") for s in "LR"] + [f"tail_{i:02d}" for i in range(1, 7)]
+    for f in (0, 1):
+        c.pose(p, f, bones)
+
+
+MOODS = {
+    "happy": dict(lids=dict(k=0., lower=.34), mouth=dict(jaw=9, out=.12, corner=(.003, .003, .008), nod=(-5, 0, 0)), ears=(7, -8, 0), tail=2.),
+    "curious": dict(lids=dict(k=0.), mouth=dict(nod=(-3, 0, 0)), ears=(-9, 4, 0), tail=2., gaze=-3),
+    "sad": dict(lids=dict(k=.30, lower=0., tilt=13), mouth=dict(corner=(.001, 0, -.007), nod=(10, 0, 0)), ears=(22, -34, 0), tail=-9., gaze=-7),
+}
+
+
 def _ear_twitch(rig, side):
     c = _Clip(rig, f"ear_twitch_{side}")
     sign = 1 if side == "L" else -1
@@ -264,7 +298,8 @@ def build(rig):
               lambda r: _transition(r, "stand_up", "sit", "stand", 1.0, nod=8),
               lambda r: _transition(r, "lie_down", "sit", "sleep", 2.0, eyes=(.45, .95)),
               lambda r: _transition(r, "wake_up", "sleep", "sit", 1.8, eyes=(.45, .1)),
-              _yawn, _pant, _chew, _lick, _blink, lambda r: _ear_twitch(r, "L"), lambda r: _ear_twitch(r, "R")]
+              _joy, lambda r: _mood(r, "happy", **MOODS["happy"]), lambda r: _mood(r, "curious", **MOODS["curious"]),
+              lambda r: _mood(r, "sad", **MOODS["sad"]), _yawn, _pant, _chew, _lick, _blink, lambda r: _ear_twitch(r, "L"), lambda r: _ear_twitch(r, "R")]
     for make in makers:
         make(rig)
         rig.animation_data.action = None
