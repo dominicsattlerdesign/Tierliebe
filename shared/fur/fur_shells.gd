@@ -13,8 +13,8 @@ const STRANDS := preload("res://shared/fur/fur_strands_3d.png")
 @export var target: MeshInstance3D
 ## Surface-Index des Fell-Materials.
 @export var surface := 0
-## Anzahl Schichten: Desktop 24-32, Mobil 8-12, 0 = Fell aus.
-@export_range(0, 48) var layers := 28:
+## Anzahl Schichten: Desktop 32-48, Mobil 10-16, 0 = Fell aus.
+@export_range(0, 48) var layers := 42:
 	set(value):
 		layers = value
 		_queue_rebuild()
@@ -74,4 +74,4 @@ func rebuild() -> void:
 		skin.albedo_color *= Color(0.93, 0.93, 0.93)
 	skin.next_pass = next
 	target.set_surface_override_material(surface, skin)
-	target.extra_cull_margin = maxf(target.extra_cull_margin, 0.15 * length_scale)
+	target.extra_cull_margin = maxf(target.extra_cull_margin, 0.2 * length_scale)

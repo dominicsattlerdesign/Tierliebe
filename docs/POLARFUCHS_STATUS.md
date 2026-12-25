@@ -1,6 +1,6 @@
 # Baby-Polarfuchs: Status
 
-Stand: Prototyp 3 (Augen überarbeitet)
+Stand: Prototyp 4 (Felllängen gestaffelt)
 
 ![Gesicht](bilder/polarfuchs_gesicht.png)
 
@@ -23,6 +23,25 @@ Stand: Prototyp 3 (Augen überarbeitet)
 
 **Testszene**
 - [x] Fuchs mittig, Orbit-Kamera mit Zoom (Maus und Touch), Dreipunktlicht, neutraler Hintergrund, Boden
+
+## Neu in Prototyp 4: Felllängen
+
+Gemessene mittlere Länge in Promille der Körperhöhe (das Fell legt sich an, steht also weniger weit ab):
+
+| Region | vorher | jetzt |
+| --- | --- | --- |
+| Schnauze, Pfoten | 3–4 | 3–4 |
+| Beine | 17 | 17 |
+| Hinterkopf | 36 | 38 |
+| Flanke | 40 | 49 |
+| Rücken (vorn in die Halskrause übergehend) | 40 | 67 |
+| Backen | 50 | 94 |
+| Hals und Nacken | 46 | 140 |
+| Brust | 59 | 151 |
+| Schwanzansatz | 52 | 79 |
+| Schwanz | 85 | 149 |
+
+![Fell an Backen, Hals und Schwanz](bilder/polarfuchs_fell.png)
 
 ## Neu in Prototyp 3: Augen
 
@@ -51,6 +70,7 @@ Links vorher, rechts nachher:
 
 - Bei geschlossenen Augen bleibt der dunkle Lidrand als voller Ring sichtbar.
 - Der Mund lässt sich nicht öffnen: Es gibt keine Mundhöhle, Zunge oder Zähne. `jaw` bewegt nur das Kinn.
+- Aus nächster Nähe sind an langen Haarspitzen feine Treppenstufen sichtbar (Eigenheit von Schichtfell).
 - Die Pfotenballen sind nur Farbe, nicht modelliert.
 - Die UVs sind automatisch zerlegt (viele kleine Inseln) und zum Bemalen von Hand unpraktisch.
 - Topologie automatisch erzeugt: keine gezielten Kantenringe um Augen, Maul und Gelenke. Starke Beugung kann Falten zeigen.

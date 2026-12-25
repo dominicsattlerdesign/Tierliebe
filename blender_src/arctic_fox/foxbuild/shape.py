@@ -162,14 +162,46 @@ def _crown(q):
     return np.exp(-(q[:, 0] / .050) ** 2 - ((q[:, 1] + .185) / .060) ** 2) * smoothstep(.84, .88, q[:, 2])
 
 
+# Felllaengen in Einheiten (1.0 = Hoehe des Fuchses)
+FUR = {
+    "face": .012, "back_of_head": .038, "cheek": .100, "ear": .026,
+    "mane": .175, "chest": .135, "back": .036, "belly": .046,
+    "front_leg": .018, "hind_leg": .022, "breeches": .095,
+    "tail_root": .060, "tail": .150,
+}
+
+
+def _mane(p):
+    """Halskrause: Ring um den Hals, laeuft nach hinten auf den Schultern aus."""
+    return smoothstep(.31, .40, p[:, 2]) * smoothstep(.60, .53, p[:, 2]) * smoothstep(.20, .10, p[:, 1])
+
+
+def _chest(p):
+    return smoothstep(.0, -.12, p[:, 1]) * smoothstep(.20, .32, p[:, 2]) * smoothstep(.62, .50, p[:, 2])
+
+
+def _breeches(p):
+    """Laengeres Fell an der Rueckseite der Oberschenkel."""
+    return smoothstep(.19, .28, p[:, 1]) * smoothstep(.10, .19, p[:, 2]) * smoothstep(.40, .30, p[:, 2])
+
+
 def fur_length(p, n):
     q = mirror(p)
     w = region_weights(p)
-    back = smoothstep(-.36, -.16, p[:, 1])
-    head = .013 + .023 * back + .020 * smoothstep(.17, .27, q[:, 0])
-    tail_t = smoothstep(.34, .55, p[:, 1])
-    l = (w["head"] * head + w["ear"] * .026 + w["torso"] * (.040 + .022 * smoothstep(.10, -.10, p[:, 1]) * smoothstep(.22, .36, p[:, 2])) + w["tail"] * (.040 + .045 * tail_t)
-         + w["front"] * .020 + w["hind"] * .026)
+    mix = lambda a, b, t: a + (b - a) * t
+    head = mix(FUR["face"], FUR["back_of_head"], smoothstep(-.36, -.12, p[:, 1]))
+    head = mix(head, FUR["cheek"], smoothstep(.17, .25, q[:, 0]) * smoothstep(.72, .60, p[:, 2]))
+    torso = mix(FUR["belly"], FUR["back"], smoothstep(.16, .28, p[:, 2]))
+    torso = np.maximum(torso, mix(torso, FUR["chest"], _chest(p)))
+    torso = np.maximum(torso, mix(torso, FUR["mane"], _mane(p)))
+    torso = np.maximum(torso, mix(torso, FUR["breeches"], _breeches(p)))
+    hind = mix(FUR["hind_leg"], FUR["breeches"], _breeches(p))
+    tail = mix(FUR["tail_root"], FUR["tail"], smoothstep(.36, .54, p[:, 1]))
+    l = (w["head"] * head + w["ear"] * FUR["ear"] + w["torso"] * torso + w["tail"] * tail
+         + w["front"] * FUR["front_leg"] + w["hind"] * hind)
+    # Der Hals gehoert zu keiner Region allein: Krause auch dort, wo rechnerisch schon der Kopf beginnt
+    neck = _mane(p) * smoothstep(.004, .035, d_head(q)) * (1 - w["front"])
+    l = np.maximum(l, FUR["mane"] * neck)
     l += .060 * _crown(q)
     l *= .20 + .80 * smoothstep(.05, .16, p[:, 2])                 # Pfoten kurz
     eye, muzzle, nose = _face_masks(q)
@@ -183,7 +215,7 @@ def fur_length(p, n):
 
 
 def comb(p, n):
-    """Tangentiale Fellrichtung (Einheitsvektor)."""
+    """Tangentiale Fellrichtung; Laenge = wie eng das Fell anliegt (1 = glatt, kleiner = buschig abstehend)."""
     q = mirror(p)
     w = region_weights(p)
     sgn = np.where(p[:, 0] >= 0, 1., -1.)
@@ -204,10 +236,15 @@ def comb(p, n):
     leg = np.tile(np.array([0, .15, -1.]), (len(p), 1))
     v = (w["head"][:, None] * normalize(head) + w["ear"][:, None] * ear + w["torso"][:, None] * normalize(torso)
          + (w["front"] + w["hind"])[:, None] * leg)
+    # Halskrause faellt nach unten und leicht nach hinten/aussen
+    m = (_mane(p) * smoothstep(.004, .035, d_head(q)))[:, None]
+    v = v * (1 - m) + m * normalize(np.stack([.5 * q[:, 0] / .15, .35 * np.ones(len(p)) - smoothstep(-.02, -.12, p[:, 1]), -np.ones(len(p))], 1))
     v[:, 0] *= sgn
     v += w["tail"][:, None] * tail
     v -= n * np.sum(v * n, 1, keepdims=True)
-    return normalize(v)
+    ruff = np.maximum(_mane(p) * smoothstep(.004, .035, d_head(q)), _chest(p) * w["torso"])
+    lift = .50 * ruff + .35 * w["tail"] + .3 * w["head"] * smoothstep(.17, .25, q[:, 0])
+    return normalize(v) * (1 - lift)[:, None]
 
 
 def mouth_distance(p):

@@ -70,10 +70,14 @@ In `arctic_fox.tscn` gibt es zwei Fell-Nodes: `BodyFur` (Körper) und `EyelidFur
 | Kanal im GLB | in Godot | Inhalt |
 | --- | --- | --- |
 | TEXCOORD_0 | UV | Texturen |
-| TEXCOORD_1 | UV2 | Fellrichtung im Tangentenraum |
+| TEXCOORD_1 | UV2 | Fellrichtung im Tangentenraum; Länge des Vektors = wie eng das Fell anliegt |
 | TEXCOORD_2/3 | CUSTOM0 | Ruheposition (xyz), Felllänge (w) |
 
 Im Import des GLB muss **Force Disable Mesh Compression** an bleiben, damit diese Werte genau genug sind.
 
 Die Schichtzahl `layers` bestimmt die Kosten: Jede Schicht zeichnet das Fellmesh (rund 18.000 Dreiecke) einmal zusätzlich.
-Startwerte zum Ausprobieren: 24–32 Desktop, 8–12 mobil, 0 schaltet das Fell ab.
+Standard sind 42, weil langes Fell mit weniger Schichten stufig wirkt. Startwerte zum Ausprobieren: 32–48 Desktop,
+10–16 mobil, 0 schaltet das Fell ab.
+
+Die Felllänge je Körperregion steht als Tabelle `FUR` in `foxbuild/shape.py`. Alles zusammen kürzer oder länger
+macht `length_scale` am Fell-Node, ohne das Modell neu zu bauen.

@@ -77,7 +77,8 @@ func _test_fur_attributes(body: MeshInstance3D) -> void:
 		if v.z < -0.5 and v.y > 0.5:
 			var t := Vector3(tangents[i * 4], tangents[i * 4 + 1], tangents[i * 4 + 2])
 			var b := normals[i].cross(t) * tangents[i * 4 + 3]
-			tail_up += (t * comb_uv[i].x + b * comb_uv[i].y).y
+			# Laenge des Vektors = wie eng das Fell anliegt; hier zaehlt nur die Richtung
+			tail_up += (t * comb_uv[i].x + b * comb_uv[i].y).normalized().y
 			tail_count += 1
 	_check(worst < 0.001, "Ruheposition stimmt (max. Abweichung %.5f)" % worst)
 	_check(tail_up / tail_count > 0.6, "Schwanzfell liegt zur Spitze hin (%.2f)" % (tail_up / tail_count))
