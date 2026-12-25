@@ -3,11 +3,11 @@ extends SceneTree
 ##   godot --headless --path . --script res://tests/test_arctic_fox.gd
 
 const BONES := [
-	"root", "hips", "spine", "chest", "neck", "head", "jaw", "nose",
+	"root", "hips", "spine", "chest", "neck", "head", "jaw", "nose", "ribcage",
 	"tail_01", "tail_02", "tail_03", "tail_04", "tail_05", "tail_06",
 ]
 const PAIRED_BONES := [
-	"ear_01", "ear_02", "eye", "eyelid_upper", "eyelid_lower",
+	"ear_01", "ear_02", "eye", "eye_rim", "eyelid_upper", "eyelid_lower",
 	"front_upper_leg", "front_lower_leg", "front_paw",
 	"hind_upper_leg", "hind_lower_leg", "hind_paw",
 ]
@@ -18,6 +18,7 @@ var _failed := 0
 func _initialize() -> void:
 	_test_glb_alone()
 	await _test_fox_scene()
+	await _test_idle()
 	await _test_camera()
 	print("ERGEBNIS: %s" % ("OK" if _failed == 0 else "%d Fehler" % _failed))
 	quit(mini(_failed, 1))
@@ -102,6 +103,63 @@ func _test_fox_scene() -> void:
 	await process_frame
 	await process_frame
 	_check(count.call() == 8, "Schichtzahl zur Laufzeit aenderbar")
+	fox.queue_free()
+
+
+func _test_idle() -> void:
+	print("Ruheanimation")
+	var fox: Node3D = load("res://animals/arctic_fox/arctic_fox.tscn").instantiate()
+	var life: IdleLife = fox.get_node("IdleLife")
+	life.blink_pause = Vector2(0.5, 0.6)
+	life.twitch_pause = Vector2(0.5, 0.6)
+	root.add_child(fox)
+	var player := life.player
+	_check(player.get_animation(&"idle").loop_mode == Animation.LOOP_LINEAR, "Ruheschleife ist als Schleife markiert")
+
+	var owner_of := {}
+	var clash := []
+	for clip: StringName in [&"idle", &"blink", &"ear_twitch_L", &"ear_twitch_R"]:
+		var animation := player.get_animation(clip)
+		for track in animation.get_track_count():
+			var bone := animation.track_get_path(track).get_concatenated_subnames()
+			if owner_of.get(bone, clip) != clip:
+				clash.append(bone)
+			owner_of[bone] = clip
+	_check(clash.is_empty() and not owner_of.is_empty(), "kein Knochen gehoert zwei Animationen %s" % [clash])
+
+	var idle := player.get_animation(&"idle")
+	var seam := 0.0
+	for track in idle.get_track_count():
+		var first: Variant = idle.track_get_key_value(track, 0)
+		var last: Variant = idle.track_get_key_value(track, idle.track_get_key_count(track) - 1)
+		seam = maxf(seam, first.angle_to(last) if first is Quaternion else first.distance_to(last))
+	_check(seam < 0.002, "Schleife schliesst ohne Sprung (%.4f)" % seam)
+
+	# Alles gleichzeitig laufen lassen und messen, was sich bewegt
+	var skeleton: Skeleton3D = fox.get_node("Model/fox_rig/Skeleton3D")
+	var moved := {}
+	var watched := ["tail_06", "head", "ribcage", "eyelid_upper_L", "eyelid_upper_R", "ear_01_L", "ear_01_R", "front_paw_L", "hind_paw_R"]
+	var paw_drift := 0.0
+	var end := Time.get_ticks_msec() + 6000
+	while Time.get_ticks_msec() < end:
+		await process_frame
+		for bone: String in watched:
+			var i := skeleton.find_bone(bone)
+			var pose := skeleton.get_bone_pose(i)
+			if not pose.is_equal_approx(skeleton.get_bone_rest(i)):
+				moved[bone] = true
+		for paw in ["front_paw_L", "hind_paw_R"]:
+			var i := skeleton.find_bone(paw)
+			paw_drift = maxf(paw_drift, skeleton.get_bone_global_pose(i).origin.distance_to(skeleton.get_bone_global_rest(i).origin))
+	for bone in ["tail_06", "head", "ribcage", "eyelid_upper_L", "eyelid_upper_R"]:
+		_check(moved.has(bone), bone + " bewegt sich")
+	_check(moved.has("ear_01_L") or moved.has("ear_01_R"), "ein Ohr zuckt")
+	_check(paw_drift < 0.0001, "Pfoten bleiben fest am Boden")
+
+	life.active = false
+	await create_timer(0.5).timeout
+	_check(skeleton.get_bone_pose(skeleton.find_bone("eyelid_upper_L")).is_equal_approx(
+			skeleton.get_bone_rest(skeleton.find_bone("eyelid_upper_L"))), "Abschalten laesst die Augen offen")
 	fox.queue_free()
 
 

@@ -1,6 +1,6 @@
 # Baby-Polarfuchs: Status
 
-Stand: Prototyp 4 (Felllängen gestaffelt)
+Stand: Prototyp 5 (Ruheanimation)
 
 ![Gesicht](bilder/polarfuchs_gesicht.png)
 
@@ -17,12 +17,21 @@ Stand: Prototyp 4 (Felllängen gestaffelt)
 
 **Technik**
 - [x] Geschlossenes, symmetrisches Mesh aus Quads (rund 9.000), zusammen etwa 25.000 Dreiecke ohne Fellschichten
-- [x] Skelett mit 36 Knochen und Gewichten, Blinzeln über Lidknochen, 3 Mimik-Formen
+- [x] Skelett mit 39 Knochen und Gewichten, Blinzeln über Lidknochen, 3 Mimik-Formen
 - [x] PBR-Materialien: Körper (Albedo, Normal, ORM je 2048²), Auge (1024²), Nase, Lid, Lidkante, Lidrand, Glanzpunkt
+- [x] Animationen im GLB: `idle` (8 s Schleife), `blink`, `ear_twitch_L`, `ear_twitch_R`
 - [x] GLB-Export; das GLB funktioniert auch ohne den Fell-Shader
 
 **Testszene**
 - [x] Fuchs mittig, Orbit-Kamera mit Zoom (Maus und Touch), Dreipunktlicht, neutraler Hintergrund, Boden
+
+## Neu in Prototyp 5: Ruheanimation
+
+- Atmen über den Brustkorb, die Pfoten bleiben fest am Boden
+- Kopf wiegt leicht und legt sich einmal je Schleife neugierig schief
+- Schwanz schwingt weich, die Spitze folgt verzögert
+- Zufälliges Blinzeln (auch doppelt) und Ohrenzucken
+- Der dunkle Lidrand verschwindet beim Schließen der Augen
 
 ## Neu in Prototyp 4: Felllängen
 
@@ -68,7 +77,6 @@ Links vorher, rechts nachher:
 
 ## Bekannte Schwächen
 
-- Bei geschlossenen Augen bleibt der dunkle Lidrand als voller Ring sichtbar.
 - Der Mund lässt sich nicht öffnen: Es gibt keine Mundhöhle, Zunge oder Zähne. `jaw` bewegt nur das Kinn.
 - Aus nächster Nähe sind an langen Haarspitzen feine Treppenstufen sichtbar (Eigenheit von Schichtfell).
 - Die Pfotenballen sind nur Farbe, nicht modelliert.
@@ -78,7 +86,7 @@ Links vorher, rechts nachher:
 
 ## Fehlt noch
 
-- [ ] Animationen (Idle, Blinzeln, Laufen, Schwanzwedeln, Sitzen, Schlafen)
+- [ ] Weitere Animationen (Laufen, Sitzen, Schlafen, freudiges Wedeln)
 - [ ] Mundhöhle, Zunge und mehr Mimik
 - [ ] IK und Steuerknochen zum Animieren in Blender
 - [ ] Bewegung im Fell (Wind, Nachschwingen)
@@ -87,7 +95,7 @@ Links vorher, rechts nachher:
 
 ## Geprüft
 
-- Automatischer Test: Knochen, Mimik, Texturen, Fell-Daten, Drehen, Zoomgrenzen, Reset
+- Automatischer Test: Knochen, Mimik, Animationen, Texturen, Fell-Daten, Drehen, Zoomgrenzen, Reset
 - Sichtprüfung in Godot 4.7.1: vorn, schräg, Seite, hinten, geschlossene Augen, Beine/Ohren/Schwanz in Bewegung
 
 **Nicht geprüft:** Bildrate und Aussehen auf echter Grafikkarte oder auf einem Smartphone (gerendert wurde nur per Software),

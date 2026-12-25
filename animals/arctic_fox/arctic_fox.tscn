@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://animals/arctic_fox/model/arctic_fox.glb" id="1_model"]
 [ext_resource type="Script" path="res://shared/fur/fur_shells.gd" id="2_fur"]
+[ext_resource type="Script" path="res://shared/animation/idle_life.gd" id="3_idle"]
 
 [node name="ArcticFox" type="Node3D"]
 
@@ -15,3 +16,8 @@ target = NodePath("../Model/fox_rig/Skeleton3D/arctic_fox_body")
 script = ExtResource("2_fur")
 target = NodePath("../Model/fox_rig/Skeleton3D/arctic_fox_eyelids")
 layers = 8
+
+[node name="IdleLife" type="Node" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("3_idle")
+player = NodePath("../Model/AnimationPlayer")
+twitches = Array[StringName]([&"ear_twitch_L", &"ear_twitch_R"])

@@ -14,7 +14,7 @@ sys.path.insert(0, HERE)
 
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
-from foxbuild import materials, mesh, rig, shape, textures  # noqa: E402
+from foxbuild import animations, materials, mesh, rig, shape, textures  # noqa: E402
 
 TARGET_FACES = 9000
 TEXTURE_SIZE = int(os.environ.get("FOX_TEXTURE_SIZE", 2048))   # 512 fuer schnelle Probelaeufe
@@ -57,7 +57,9 @@ def main():
     rim.data.materials.append(mats["rim"])
     rim_co = mesh.get_co(rim.data)
     finalize(rim)
-    rim.vertex_groups.new(name="head").add(range(len(rim_co)), 1.0, "REPLACE")
+    for s, x in (("L", 1), ("R", -1)):
+        side = np.nonzero(rim_co[:, 0] * x > 0)[0].tolist()
+        rim.vertex_groups.new(name=f"eye_rim_{s}").add(side, 1.0, "REPLACE")
     mesh.join([body, rim])
     rig.add_shape_keys(body, np.concatenate([sdf_co, rim_co]))
 
@@ -88,12 +90,16 @@ def main():
     nose.data.materials.append(mats["nose"])
     rig.bind_rigid(finalize(nose), skeleton, "nose")
 
+    log(f"{animations.build(skeleton)} Animationen")
+
     bpy.ops.file.pack_all()
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=BLEND, compress=True)
     bpy.ops.export_scene.gltf(filepath=GLB, export_format="GLB", export_yup=True, export_tangents=True, export_normals=True,
                               export_texcoords=True, export_skins=True, export_def_bones=False, export_morph=True,
-                              export_morph_normal=True, export_animations=False, export_image_format="AUTO")
+                              export_morph_normal=True, export_animations=True, export_animation_mode="ACTIONS",
+                              export_optimize_animation_size=True, export_optimize_animation_keep_anim_armature=False,
+                              export_image_format="AUTO")
     log(f"Export: {GLB} ({os.path.getsize(GLB) / 1e6:.1f} MB)")
 
 

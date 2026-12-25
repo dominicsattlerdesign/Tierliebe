@@ -19,6 +19,7 @@ def bone_table():
         "hips": ((0, .20, .30), (0, .10, .315), "root", True),
         "spine": ((0, .10, .315), (0, .01, .33), "hips", True),
         "chest": ((0, .01, .33), (0, -.055, .40), "spine", True),
+        "ribcage": ((0, .02, .30), (0, -.05, .30), "chest", True),      # Endknochen: atmen per Skalierung
         "neck": ((0, -.055, .40), (0, -.10, .52), "chest", True),
         "head": ((0, -.10, .52), (0, -.12, .86), "neck", True),
         "jaw": ((0, -.24, .545), (0, -.39, .530), "head", True),
@@ -32,6 +33,7 @@ def bone_table():
         b[f"ear_02_{s}"] = (m(em), m(eb), f"ear_01_{s}", True)
         fwd = m(e + yaw([0, -.06, 0], shape.EYE_YAW))
         b[f"eye_{s}"] = (m(e), m(e + [0, -.06, 0]), "head", False)
+        b[f"eye_rim_{s}"] = (m(e), fwd, "head", False)
         b[f"eyelid_upper_{s}"] = (m(e), fwd, "head", False)
         b[f"eyelid_lower_{s}"] = (m(e), fwd, "head", False)
         b[f"front_upper_leg_{s}"] = (m((.088, -.020, .285)), m((.090, -.035, .165)), "chest", True)
@@ -95,6 +97,15 @@ def bind_body(body, rig, co):
             moved = W[:, i] * (1 - in_ear)
             W[:, i] -= moved
             W[:, ix["head"]] += moved
+    # Brustkorb: Teil der Rumpfgewichte auf den Atemknochen, Beine und Hals bleiben ruhig
+    q_leg = np.minimum(shape.d_leg_front(q), shape.d_leg_hind(q))
+    breath = .8 * smoothstep(.0, .05, q_leg) * smoothstep(.12, .20, co[:, 2]) * smoothstep(.47, .38, co[:, 2]) \
+        * smoothstep(.27, .12, co[:, 1])
+    W[:, ix["ribcage"]] = 0
+    for k in ("hips", "spine", "chest"):
+        moved = W[:, ix[k]] * breath
+        W[:, ix[k]] -= moved
+        W[:, ix["ribcage"]] += moved
     # Kiefer: nur Kinn und Unterlippe
     chin = smoothstep(.030, -.004, ellipsoid(q, (0, -.345, .522), (.052, .062, .024))) * smoothstep(.552, .536, co[:, 2])
     W[:, ix["head"]] += W[:, ix["jaw"]]

@@ -5,6 +5,7 @@ animals/arctic_fox/      Das Tier. Kennt weder Testszene noch Spiellogik.
   arctic_fox.tscn        Fertiger Fuchs zum Einsetzen: GLB + Fell
   model/arctic_fox.glb   Mesh, Rig, Materialien, Mimik (Texturen entpackt Godot daneben)
 shared/fur/              Fell-Baustein, für jedes Tier wiederverwendbar
+shared/animation/        Ruheverhalten und Import-Skript, ebenfalls für jedes Tier
 scenes/model_viewer/     Testszene mit Kamera, Licht, Boden
 tests/                   Automatischer Struktur- und Kameratest
 blender_src/arctic_fox/  Quelle des Modells (von Godot ignoriert)
@@ -14,6 +15,7 @@ blender_src/arctic_fox/  Quelle des Modells (von Godot ignoriert)
   foxbuild/mesh.py       Oberfläche, Augen, Lider, Nase
   foxbuild/textures.py   UVs, Farben, Texturen
   foxbuild/rig.py        Knochen und Gewichte
+  foxbuild/animations.py Animationen
   foxbuild/materials.py  PBR-Materialien
 ```
 
@@ -42,24 +44,34 @@ Beim Verformen des Meshes bleiben die Fell-UV-Ebenen gültig, bei neuer Topologi
 Der Fuchs ist 1 Einheit hoch, steht auf y = 0 und schaut in Godot nach +Z (Blender: −Y). Die reale Größe
 im Spiel wird später über eine gleichmäßige Skalierung der Szene gesetzt.
 
-## Rig (36 Knochen)
+## Rig (39 Knochen)
 
 ```
 root
 └ hips
-  ├ spine › chest › neck › head
+  ├ spine › chest › neck › head        (ribcage hängt an chest, nur zum Atmen)
   │         │              ├ jaw, nose
   │         │              ├ ear_01 › ear_02            (L/R)
-  │         │              └ eye, eyelid_upper, eyelid_lower (L/R)
+  │         │              └ eye, eyelid_upper, eyelid_lower, eye_rim (L/R)
   │         └ front_upper_leg › front_lower_leg › front_paw  (L/R)
   ├ hind_upper_leg › hind_lower_leg › hind_paw               (L/R)
   └ tail_01 › … › tail_06
 ```
 
 - Die lokale X-Achse ist die Beugeachse der Gelenke.
-- **Blinzeln:** `eyelid_upper_*` um +84° und `eyelid_lower_*` um −84° um lokal X drehen. In der Ruhepose sind die Augen offen.
+- **Blinzeln:** `eyelid_upper_*` um +84° und `eyelid_lower_*` um −84° um lokal X drehen. In der Ruhepose sind die Augen offen. Geschlossen werden Lider auf 1.045 und `eye_rim_*` auf 0.86 skaliert,
+  damit der dunkle Rand verschwindet. Die Animation `blink` macht das alles bereits.
 - **Mimik (Blend Shapes):** `mouth_smile`, `brow_raise`, `brow_worry`.
 - Höchstens 4 Knochen beeinflussen einen Vertex.
+
+## Animationen
+
+Die Clips entstehen in `foxbuild/animations.py` und stecken im GLB. Der Node `IdleLife` spielt die Ruheschleife und
+startet Blinzeln und Ohrenzucken zufällig auf eigenen AnimationPlayern. Deshalb gilt: **Kein Knochen darf in zwei
+dieser Clips vorkommen** (der Test prüft das). `IdleLife.active = false` schaltet das Ruheverhalten ab.
+
+Godot ergänzt beim Import in jedem Clip Spuren für alle animierten Knochen. Das Import-Skript
+`shared/animation/strip_rest_tracks.gd` entfernt sie wieder; es ist in den Import-Einstellungen des GLB eingetragen.
 
 ## Fell
 
