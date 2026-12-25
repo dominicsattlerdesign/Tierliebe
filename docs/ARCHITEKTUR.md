@@ -99,6 +99,12 @@ Pose (`mood_*` aus `MOODS` in `foxbuild/animations.py`), Gesichtsformen, Wedeln 
 Pfoten kaum rutschen. Schrittlänge und Takt stehen bei `WALK_*` und `RUN_*` in `foxbuild/postures.py`; wer sie ändert, passt
 `walk_speed` und `run_speed` an.
 
+**Kurven:** `IdleLife.steer` ist die gewünschte Kurve als 1 / Radius in Metern, positiv = nach links. `IdleLife` biegt weich
+ein, begrenzt auf die engste Kurve zum Tempo (`walk_curve_limit`, `run_curve_limit`) und dreht `body`; vorwärts bewegt den Fuchs
+weiterhin, wer ihn steuert. Eigene Clips gibt es dafür nicht: Der Node `CurveLayer` rechnet nach den Animationen und legt den
+Weg jeder Pfote auf den Kreisbogen (Zwei-Knochen-IK), sodass sie nicht mehr rutschen als geradeaus. Dazu kommen Biegung (`bends`),
+Neigung nach Fliehkraft (`lean`), Blick in die Kurve (`looks`) und ein nachziehender Schwanz (`tail_degrees`).
+
 **Umdrehen:** `IdleLife.turn(90.0)` dreht den Node aus `body` mit kleinen Schritten, positiv = nach links. Clips gibt es
 für 45, 90 und 180 Grad; bei anderen Winkeln rutschen die Pfoten etwas. Der Clip enthält nur die Schritte, die Drehung selbst
 macht `IdleLife` mit derselben Kurve wie `turn` in `foxbuild/postures.py`.

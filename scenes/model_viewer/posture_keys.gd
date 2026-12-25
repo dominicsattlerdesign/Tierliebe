@@ -2,6 +2,7 @@ extends Node
 ## Nur fuer die Testszene: Tasten 1-4 wechseln die Haltung, 5-8 spielen Mundgesten,
 ## 9 der Freudentanz; F froehlich, G neugierig, T traurig, N neutral;
 ## R rennen, A und D links und rechts umdrehen, S ganz umdrehen; W Wind;
+## beim Laufen und Rennen A und D gedrueckt halten fuer eine Kurve;
 ## Q Fell-Qualitaet (automatisch, hoch, mittel, niedrig). Stufe und Bildrate stehen im Fenstertitel.
 
 const POSTURES: Dictionary[Key, StringName] = {KEY_1: &"stand", KEY_2: &"sit", KEY_3: &"sleep", KEY_4: &"walk", KEY_R: &"run"}
@@ -24,6 +25,10 @@ var _title_wait := 0.0
 
 ## Der Fuchs laeuft hier auf der Stelle; das Fell soll trotzdem den Fahrtwind spueren.
 func _process(delta: float) -> void:
+	life.steer = 0.0
+	if life.is_moving():
+		# Reichlich; IdleLife begrenzt auf die engste Kurve, die zum Tempo passt
+		life.steer = 9.0 * (float(Input.is_physical_key_pressed(KEY_A)) - float(Input.is_physical_key_pressed(KEY_D)))
 	fur.travel = life.body.global_basis.z * life.current_speed()
 	_title_wait -= delta
 	if _title_wait <= 0.0:
@@ -44,7 +49,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif GESTURES.has(key.keycode):
 		life.gesture(GESTURES[key.keycode])
 	elif TURNS.has(key.keycode):
-		life.turn(TURNS[key.keycode])
+		if not life.is_moving() or key.keycode == KEY_S:
+			life.turn(TURNS[key.keycode])
 	elif MOODS.has(key.keycode):
 		moods.show_mood(MOODS[key.keycode])
 	elif key.keycode == KEY_W:

@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://shared/animation/mood_layer.gd" id="5_layer"]
 [ext_resource type="Script" path="res://shared/fur/fur_motion.gd" id="6_motion"]
 [ext_resource type="Script" path="res://shared/fur/fur_quality.gd" id="7_quality"]
+[ext_resource type="Script" path="res://shared/animation/curve_layer.gd" id="8_curve"]
 
 [sub_resource type="Resource" id="happy"]
 script = ExtResource("4_mood")
@@ -60,6 +61,15 @@ skeleton = NodePath("../Model/fox_rig/Skeleton3D")
 moods = Array[ExtResource("4_mood")]([SubResource("happy"), SubResource("curious"), SubResource("sad")])
 tail_bones = PackedStringArray("tail_01", "tail_02", "tail_03", "tail_04", "tail_05", "tail_06")
 wag_in = Dictionary[StringName, float]({&"sit": 0.4, &"sleep": 0.0, &"walk": 0.5, &"run": 0.2})
+
+[node name="CurveLayer" type="Node" parent="." node_paths=PackedStringArray("life", "skeleton")]
+script = ExtResource("8_curve")
+life = NodePath("../IdleLife")
+skeleton = NodePath("../Model/fox_rig/Skeleton3D")
+feet = PackedStringArray("front_paw_L", "front_paw_R", "hind_paw_L", "hind_paw_R")
+bends = Dictionary[StringName, float]({&"hips": -4.0, &"spine": 4.0, &"chest": 4.0})
+looks = Dictionary[StringName, float]({&"neck": 10.0, &"nod": 10.0})
+tail_bones = PackedStringArray("tail_01", "tail_02", "tail_03", "tail_04", "tail_05", "tail_06")
 
 [node name="FurMotion" type="Node" parent="." node_paths=PackedStringArray("skeleton", "meshes")]
 script = ExtResource("6_motion")

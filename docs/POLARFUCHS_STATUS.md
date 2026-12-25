@@ -1,6 +1,6 @@
 # Baby-Polarfuchs: Status
 
-Stand: Prototyp 13 (Fell-Qualitätsstufen)
+Stand: Prototyp 14 (Kurven)
 
 ![Gesicht](bilder/polarfuchs_gesicht.png)
 
@@ -26,6 +26,17 @@ Stand: Prototyp 13 (Fell-Qualitätsstufen)
 
 **Testszene**
 - [x] Fuchs mittig, Orbit-Kamera mit Zoom (Maus und Touch), Dreipunktlicht, neutraler Hintergrund, Boden
+
+## Neu in Prototyp 14: Kurven
+
+- Kurven beim Laufen (Radius ab etwa 45 cm) und beim Rennen (ab 1 m), stufenlos nach links und rechts
+- Pfoten folgen dem Kreisbogen und rutschen nicht mehr als geradeaus; ein Test misst das
+- Körper biegt sich in die Kurve, beim Rennen neigt er sich, der Kopf blickt voraus, der Schwanz zieht nach
+- Testszene: beim Laufen oder Rennen A oder D gedrückt halten
+
+![Kurven](bilder/kurven.png)
+
+Video: [kurven.mp4](bilder/kurven.mp4)
 
 ## Neu in Prototyp 13: Fell-Qualitätsstufen
 
@@ -174,7 +185,7 @@ Links vorher, rechts nachher:
 
 ## Fehlt noch
 
-- [ ] Weitere Animationen (Kurven im Laufen, zum Futter bücken)
+- [ ] Weitere Animationen (zum Futter bücken)
 - [ ] Weitere Stimmungen (müde, erschrocken, beleidigt)
 - [ ] IK und Steuerknochen zum Animieren in Blender
 - [ ] Test auf einem echten Smartphone (bisher nur der Mobil-Renderer am Rechner)

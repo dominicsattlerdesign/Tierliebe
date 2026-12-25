@@ -28,7 +28,10 @@ signal posture_reached(posture: StringName)
 @export var walk_speed := 0.333
 ## Dasselbe beim Rennen.
 @export var run_speed := 1.313
-## Das ganze Tier; turn() dreht es um die Hochachse. Leer = nur die Schritte, jemand anderes dreht.
+## Engste Kurve beim Laufen und beim Rennen, als 1 / Radius in Metern.
+@export var walk_curve_limit := 2.2
+@export var run_curve_limit := 1.0
+## Das ganze Tier; turn() und steer drehen es um die Hochachse. Leer = nur die Schritte, jemand anderes dreht.
 @export var body: Node3D
 ## Winkel, fuer die es Clips zum Umdrehen gibt (turn_left_90, turn_right_90 ...).
 @export var turn_angles: Array[int] = [45, 90, 180]
@@ -61,6 +64,12 @@ var posture: StringName:
 	get:
 		return postures[_current]
 
+## Gewuenschte Kurve beim Laufen und Rennen als 1 / Radius in Metern; positiv = nach links, 0 = geradeaus.
+## Das Tier biegt weich ein und nimmt hoechstens die engste Kurve, die zum Tempo passt.
+var steer := 0.0
+
+var _curve := 0.0
+var _curve_goal := 0.0
 var _current := 0
 var _target := -1
 ## Haltung, zu der gerade gewechselt wird; -1 = kein Uebergang.
@@ -147,6 +156,34 @@ func current_speed() -> float:
 	return lerpf(from, _speed_in(postures[_next]), smoothstep(0.0, 1.0, player.current_animation_position / player.current_animation_length))
 
 
+## Kurve, die das Tier gerade geht (1 / Radius, positiv = links).
+func current_curve() -> float:
+	return _curve
+
+
+## Dieselbe Kurve im Verhaeltnis zur engsten moeglichen, -1 bis 1.
+func curve_share() -> float:
+	return clampf(_curve / _curve_limit(), -1.0, 1.0)
+
+
+## Laeuft oder rennt gerade, auch beim Anlaufen und Abbremsen, aber nicht mehr auf dem Weg in den Stand.
+func is_moving() -> bool:
+	return not _acting and _speed_in(heading_for()) > 0.0
+
+
+func _curve_limit() -> float:
+	return remap(clampf(current_speed(), walk_speed, run_speed), walk_speed, run_speed, walk_curve_limit, run_curve_limit)
+
+
+func _follow_curve(delta: float) -> void:
+	var limit := _curve_limit()
+	var ease_in := 1.0 - exp(-delta * 7.0)
+	_curve_goal = lerpf(_curve_goal, clampf(steer, -limit, limit) if is_moving() else 0.0, ease_in)
+	_curve = lerpf(_curve, _curve_goal, ease_in)
+	if body:
+		body.rotate_y(_curve * current_speed() * delta)
+
+
 func _speed_in(which: StringName) -> float:
 	return walk_speed if which == &"walk" else run_speed if which == &"run" else 0.0
 
@@ -189,6 +226,7 @@ func gesture(animation: StringName) -> bool:
 
 
 func _process(delta: float) -> void:
+	_follow_curve(delta)
 	if _acting and _turn != 0.0 and player.is_playing():
 		_turn_to(smoothstep(0.0, 1.0, player.current_animation_position / player.current_animation_length))
 	if _next < 0 and not _acting and _target != _current:

@@ -17,6 +17,7 @@
 | 1 / 2 / 3 / 4 | Stehen / Sitzen / Schlafen / Laufen (auf der Stelle) |
 | R | Rennen (auf der Stelle) |
 | A / D / S | Nach links / nach rechts / ganz umdrehen |
+| A / D halten beim Laufen oder Rennen | Kurve nach links / nach rechts |
 | 5 / 6 / 7 / 8 | Gähnen / Hecheln / Kauen / Schlecken |
 | 9 | Freudentanz |
 | F / G / T / N | Fröhlich / neugierig / traurig / neutral |

@@ -22,6 +22,7 @@ func _initialize() -> void:
 	await _test_postures()
 	await _test_mouth_and_walk()
 	await _test_moods()
+	await _test_curves()
 	await _test_fur_motion()
 	await _test_fur_quality()
 	await _test_camera()
@@ -392,6 +393,81 @@ func _test_moods() -> void:
 	await _until(func() -> bool: return life.player.current_animation == "sit")
 	_check(life.current_speed() == 0.0, "haelt vom Rennen bis zum Sitzen an")
 	fox.queue_free()
+
+
+## Laeuft mit festen Zeitschritten Kurven und misst, ob die Pfoten stehen und kein Bein umschlaegt.
+func _test_curves() -> void:
+	print("Kurven")
+	const STEP := 1.0 / 60.0
+	var straight := {}
+	for spec: Array in [[&"walk", 0.0], [&"walk", 9.0], [&"walk", -9.0], [&"run", 0.0], [&"run", 9.0]]:
+		var fox: Node3D = load("res://animals/arctic_fox/arctic_fox.tscn").instantiate()
+		root.add_child(fox)
+		await process_frame
+		await process_frame
+		var life: IdleLife = fox.get_node("IdleLife")
+		var skeleton: Skeleton3D = fox.get_node("Model/fox_rig/Skeleton3D")
+		life.set_process(false)
+		life.player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		skeleton.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
+		var feet: Array[int] = []
+		var legs: Array[int] = []
+		for side in ["L", "R"]:
+			for kind in ["front", "hind"]:
+				feet.append(skeleton.find_bone("%s_paw_%s" % [kind, side]))
+				for part in ["upper_leg", "lower_leg", "paw"]:
+					legs.append(skeleton.find_bone("%s_%s_%s" % [kind, part, side]))
+		var toes := {}
+		var turns := {}
+		var read := func() -> void:
+			for foot in feet:
+				toes[foot] = skeleton.get_bone_global_pose(foot) * Vector3(0, 0.05, 0)
+			for leg in legs:
+				turns[leg] = skeleton.get_bone_pose_rotation(leg)
+		skeleton.skeleton_updated.connect(read)
+		life.go_to(spec[0])
+		life.steer = spec[1]
+		var last := {}
+		var last_turns := {}
+		var slide := 0.0
+		var contacts := 0
+		var flip := 0.0
+		for frame in 300:
+			life._process(STEP)
+			life.player.advance(STEP)
+			fox.position += fox.basis.z * life.current_speed() * STEP
+			skeleton.advance(STEP)
+			await process_frame
+			if frame < 150:
+				last.clear()
+			for foot in feet:
+				var place: Vector3 = fox.transform * toes[foot]
+				var ground: float = (skeleton.get_bone_global_rest(foot) * Vector3(0, 0.05, 0)).y + 0.0015
+				if last.has(foot) and maxf(place.y, last[foot].y) < ground:
+					slide += Vector2(place.x - last[foot].x, place.z - last[foot].z).length()
+					contacts += 1
+				last[foot] = place
+			for leg in legs:
+				if last_turns.has(leg):
+					flip = maxf(flip, rad_to_deg(turns[leg].angle_to(last_turns[leg])))
+			last_turns = turns.duplicate()
+		var label := "%s %s" % [spec[0], "geradeaus" if spec[1] == 0.0 else "links" if spec[1] > 0.0 else "rechts"]
+		var mean := 1000.0 * slide / maxi(contacts, 1)
+		if spec[1] == 0.0:
+			straight[spec[0]] = [mean, flip]
+		else:
+			var limit := life.walk_curve_limit if spec[0] == &"walk" else life.run_curve_limit
+			_check(absf(life.current_curve() - signf(spec[1]) * limit) < 0.02, "%s: engste Kurve %.2f" % [label, life.current_curve()])
+			_check(contacts > 50 and mean < straight[spec[0]][0] + 0.5, "%s: Pfoten stehen wie geradeaus (%.1f zu %.1f mm je Bild)" % [label, mean, straight[spec[0]][0]])
+			# Das aeussere Bein schwingt im Galopp schnell vor (um 55 Grad); beim Umschlagen waren es ueber 100
+			_check(flip < 65.0, "%s: kein Bein schlaegt um (%.0f zu %.0f Grad je Bild)" % [label, flip, straight[spec[0]][1]])
+			life.go_to(&"stand")
+			for frame in 180:
+				life._process(STEP)
+				life.player.advance(STEP)
+				skeleton.advance(STEP)
+			_check(life.posture == &"stand" and absf(life.current_curve()) < 0.001, "%s: steht danach wieder gerade" % label)
+		fox.queue_free()
 
 
 func _test_fur_motion() -> void:
