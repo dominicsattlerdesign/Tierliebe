@@ -1,6 +1,6 @@
 extends Node
 ## Nur fuer die Testszene: Tasten 1-4 wechseln die Haltung, 5-8 spielen Mundgesten,
-## 9 der Freudentanz; F froehlich, G neugierig, T traurig, N neutral;
+## 9 der Freudentanz, E fressen; F froehlich, G neugierig, T traurig, N neutral;
 ## R rennen, A und D links und rechts umdrehen, S ganz umdrehen; W Wind;
 ## beim Laufen und Rennen A und D gedrueckt halten fuer eine Kurve;
 ## Q Fell-Qualitaet (automatisch, hoch, mittel, niedrig). Stufe und Bildrate stehen im Fenstertitel.
@@ -58,6 +58,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif key.keycode == KEY_Q:
 		quality.level = ((quality.level + 1) % LEVEL_NAMES.size()) as FurQuality.Level
 		_title_wait = 0.0
+	elif key.keycode == KEY_E:
+		life.eat()
 	elif key.keycode == KEY_9:
 		moods.show_mood(&"happy")
 		life.act(&"joy")

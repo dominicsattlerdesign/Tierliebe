@@ -284,6 +284,25 @@ def _joy(rig):
         c.pose(p, f, _posture_bones(p), _breathe(0))
 
 
+def _eat(rig, clip):
+    c = _Clip(rig, clip)
+    for f in range(round(postures.EAT_SECONDS[clip] * FPS) + 1):
+        p = postures.eat(rig, clip, f / FPS)
+        c.pose(p, f, _posture_bones(p), _breathe(0))
+
+
+def _eat_mouth(rig):
+    """Mund zu eat_bite: aufmachen beim Senken, zuschnappen, dann dreimal kauen und schlucken."""
+    def keys(t):
+        wide = _bump(t, .08, .32, .40, .54)
+        k, w = _bump(t, .85, 1.0, 1.65, 1.85), TAU * 2.9 * (t - .85)
+        bite = .5 - .5 * np.cos(w)
+        return dict(jaw=17 * wide + 7 * k * bite, slide=2.6 * k * np.sin(w - .9), out=.35 * _bump(t, .16, .36, .40, .52),
+                    curl=(4 * wide, 8 * wide, 10 * wide), corner=(.002 * (wide + k * bite), 0, .004 * k * (1 - bite)),
+                    nod=(-3 * wide, 0, 0))
+    _mouth_clip(rig, "eat_bite_mouth", postures.EAT_SECONDS["eat_bite"], keys, lambda t: .34 * _bump(t, .75, 1.05, 1.6, 1.95))
+
+
 def _mood(rig, name, lids, mouth, ears, tail=0., gaze=0.):
     """Stimmung als stehende Pose; das Spiel legt sie als Unterschied zur Ruhepose ueber alles andere.
 
@@ -331,6 +350,7 @@ def build(rig):
               lambda r: _transition(r, "wake_up", "sleep", "sit", 1.8, eyes=(.45, .1)),
               _run, lambda r: _run_ramp(r, "run_start", True), lambda r: _run_ramp(r, "run_stop", False),
               *[lambda r, a=side * a: _turn(r, a) for a in postures.TURNS for side in (1, -1)],
+              *[lambda r, n=n: _eat(r, n) for n in postures.EAT_SECONDS], _eat_mouth,
               _joy, lambda r: _mood(r, "happy", **MOODS["happy"]), lambda r: _mood(r, "curious", **MOODS["curious"]),
               lambda r: _mood(r, "sad", **MOODS["sad"]), _yawn, _pant, _chew, _lick, _blink, lambda r: _ear_twitch(r, "L"), lambda r: _ear_twitch(r, "R")]
     for make in makers:

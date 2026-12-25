@@ -1,6 +1,6 @@
 # Baby-Polarfuchs: Status
 
-Stand: Prototyp 14 (Kurven)
+Stand: Prototyp 15 (Fressen)
 
 ![Gesicht](bilder/polarfuchs_gesicht.png)
 
@@ -26,6 +26,17 @@ Stand: Prototyp 14 (Kurven)
 
 **Testszene**
 - [x] Fuchs mittig, Orbit-Kamera mit Zoom (Maus und Touch), Dreipunktlicht, neutraler Hintergrund, Boden
+
+## Neu in Prototyp 15: Fressen
+
+- Der Fuchs bückt sich und schnuppert, schnappt mit offenem Maul zu, zupft, hebt den Kopf, kaut und schluckt
+- Beliebig viele Bissen; danach richtet er sich auf und schleckt sich das Maul
+- Dabei wedelt er leicht, und die Augen werden beim Kauen genüsslich schmal
+- Taste E: drei Bissen. Nur die Bewegung, es gibt noch kein Futter (die Beeren im Video dienen nur der Anschauung)
+
+![Fressen](bilder/fressen.png)
+
+Video: [fressen.mp4](bilder/fressen.mp4)
 
 ## Neu in Prototyp 14: Kurven
 
@@ -185,7 +196,7 @@ Links vorher, rechts nachher:
 
 ## Fehlt noch
 
-- [ ] Weitere Animationen (zum Futter bücken)
+- [ ] Weitere Animationen (trinken, spielen, sich strecken)
 - [ ] Weitere Stimmungen (müde, erschrocken, beleidigt)
 - [ ] IK und Steuerknochen zum Animieren in Blender
 - [ ] Test auf einem echten Smartphone (bisher nur der Mobil-Renderer am Rechner)

@@ -88,6 +88,12 @@ laufenden Geste gibt der Aufruf `false` zurück.
 
 Einmalige Auftritte startet `IdleLife.act(&"joy")`: Der Fuchs geht dafür erst in den Stand und bleibt danach dort.
 
+**Fressen:** `IdleLife.eat(3)` spielt `eat_start`, dreimal `eat_bite` und `eat_stop`, danach schleckt sich der Fuchs das Maul.
+`bite_taken(left)` meldet jeden geschluckten Bissen, `stop_eating()` oder eine neue Haltung beendet das Fressen nach dem laufenden
+Bissen. Das Futter gehört auf den Boden, 46 cm vor den Ursprung des Fuchses und höchstens etwa 4 cm hoch; das Maul schnappt
+0,5 Sekunden nach Beginn eines Bissens zu. Den Mund bewegt der eigene Clip `eat_bite_mouth`: Zu jedem Auftritt startet `IdleLife`
+von selbst eine Mundgeste gleichen Namens mit der Endung `_mouth`, falls es sie gibt.
+
 **Stimmungen:** Der Node `MoodLayer` legt eine Stimmung über alles, was gerade läuft: `MoodLayer.show_mood(&"happy")`
 (`happy`, `curious`, `sad`, leer = neutral), mit zweitem Argument klingt sie nach so vielen Sekunden ab. Er rechnet nach den
 Animationen (`SkeletonModifier3D`) und addiert den Unterschied zwischen Stimmungspose und Ruhepose. Beim Blinzeln geben die Lider

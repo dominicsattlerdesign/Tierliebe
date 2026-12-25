@@ -20,6 +20,7 @@
 | A / D halten beim Laufen oder Rennen | Kurve nach links / nach rechts |
 | 5 / 6 / 7 / 8 | Gähnen / Hecheln / Kauen / Schlecken |
 | 9 | Freudentanz |
+| E | Fressen (drei Bissen vom Boden) |
 | F / G / T / N | Fröhlich / neugierig / traurig / neutral |
 | W | Starker Wind an und aus |
 | Q | Fell-Qualität: automatisch / hoch / mittel / niedrig |

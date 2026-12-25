@@ -10,6 +10,8 @@ extends Node
 
 ## Eine Haltung ist erreicht und ihre Schleife laeuft.
 signal posture_reached(posture: StringName)
+## Ein Bissen ist gekaut und geschluckt; left = wie viele noch folgen.
+signal bite_taken(left: int)
 
 ## AnimationPlayer aus dem GLB.
 @export var player: AnimationPlayer
@@ -45,6 +47,11 @@ signal posture_reached(posture: StringName)
 @export var gesture_after_sleep: StringName = &""
 ## Einmalige Auftritte wie der Freudentanz beginnen und enden in dieser Haltung.
 @export var act_posture: StringName = &"stand"
+## Clips fuers Fressen: hinunter, ein Bissen (wird wiederholt), wieder hoch. Gibt es zu einem Auftritt eine
+## Mundgeste mit der Endung "_mouth", laeuft sie von selbst mit.
+@export var eat_clips: Array[StringName] = [&"eat_start", &"eat_bite", &"eat_stop"]
+## Diese Geste folgt auf das Fressen; leer = keine.
+@export var gesture_after_eating: StringName = &"lick"
 ## Kuerzeste und laengste Pause in Sekunden.
 @export var blink_pause := Vector2(1.8, 5.5)
 @export var twitch_pause := Vector2(4.0, 11.0)
@@ -77,6 +84,8 @@ var _next := -1
 ## Gewuenschter Auftritt, der auf act_posture wartet, und ob gerade einer laeuft.
 var _act: StringName = &""
 var _acting := false
+## Clips, die nach dem laufenden Auftritt noch folgen.
+var _act_queue: Array[StringName] = []
 ## Drehung des naechsten bzw. laufenden Auftritts im Bogenmass und wie viel davon schon geschehen ist.
 var _turn := 0.0
 var _turned := 0.0
@@ -108,6 +117,9 @@ func go_to(new_posture: StringName) -> void:
 		return
 	_target = index
 	_act = &""
+	stop_eating()
+	if not _acting:
+		_act_queue.clear()
 	_try_step()
 
 
@@ -124,6 +136,29 @@ func act(animation: StringName) -> void:
 	_turn = 0.0
 	if _current == _target:
 		_try_step()
+
+
+## Frisst etwas vom Boden direkt vor den Pfoten: bueckt sich, nimmt so viele Bissen und richtet sich wieder auf.
+func eat(bites := 3) -> void:
+	if _acting or bites < 1:
+		return
+	act(eat_clips[0])
+	if _act == eat_clips[0] or current_act() == eat_clips[0]:
+		_act_queue.clear()
+		for i in bites:
+			_act_queue.append(eat_clips[1])
+		_act_queue.append(eat_clips[2])
+
+
+## Hoert nach dem laufenden Bissen auf zu fressen.
+func stop_eating() -> void:
+	if is_eating():
+		_act_queue = _act_queue.filter(func(clip: StringName) -> bool: return clip != eat_clips[1])
+
+
+## Frisst gerade, vom Buecken bis zum Aufrichten.
+func is_eating() -> bool:
+	return current_act() in eat_clips
 
 
 ## Dreht sich mit kleinen Schritten auf der Stelle um; positiv = nach links. Bei den Winkeln aus turn_angles
@@ -256,8 +291,9 @@ func _step() -> void:
 	if _act and _current == _target and posture == act_posture:
 		_acting = true
 		_turned = 0.0
-		_play(player, _act, _blend())
+		var clip := _act
 		_act = &""
+		_play_act(clip, _blend())
 		return
 	var ahead := _current + signi(_target - _current)
 	if _current == _target or _gesture_blocks(ahead):
@@ -274,9 +310,15 @@ func _step() -> void:
 		_play(player, transitions_up[_next], blend_time)
 
 
-func _on_animation_finished(_animation: StringName) -> void:
-	if active and _acting:
+func _on_animation_finished(finished: StringName) -> void:
+	if active and _acting and not _act_queue.is_empty():
+		if finished == eat_clips[1]:
+			bite_taken.emit(_act_queue.count(eat_clips[1]))
+		_play_act(_act_queue.pop_front(), 0.0)
+	elif active and _acting:
 		_acting = false
+		if finished == eat_clips[2] and gesture_after_eating:
+			gesture(gesture_after_eating)
 		_turn_to(1.0)
 		_turn = 0.0
 		_step()
@@ -287,6 +329,15 @@ func _on_animation_finished(_animation: StringName) -> void:
 		if slept and _target == _current and gesture_after_sleep:
 			gesture(gesture_after_sleep)
 		_step()
+
+
+## Auftritt samt passender Mundgeste. Die geht vor, damit sie genau im Takt des Koerpers laeuft.
+func _play_act(clip: StringName, blend: float) -> void:
+	_play(player, clip, blend)
+	var mouth := StringName(clip + "_mouth")
+	if _gesture_player.has_animation(mouth):
+		_gesture_player.stop()
+		_gesture_player.play(mouth, -1.0, player.speed_scale)
 
 
 ## Dieselbe Kurve wie in foxbuild/postures.py turn(), sonst rutschen die Pfoten.

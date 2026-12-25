@@ -267,6 +267,48 @@ def joy(rig, t):
     return p
 
 
+EAT_SECONDS = {"eat_start": 1.3, "eat_bite": 2.0, "eat_stop": 1.0}
+# Beugung in Grad (Huefte, Ruecken, Brust, Hals, Kopf) und wie weit die Huefte sinkt
+EAT_CHEW = np.array([11, 4.5, 5.5, 28, -12, .011])                      # Schnauze etwa 11 cm ueber dem Boden
+EAT_DIP = np.array([13, 5, 6, 35.7, -9, .012])                          # Schnauze am Futter, etwa 2 cm ueber dem Boden
+
+
+def eat(rig, clip, t):
+    """Fressen vom Boden. eat_start fuehrt vom Stand zur Kauhaltung, eat_bite von dort zu einem Bissen und
+    zurueck (beliebig oft), eat_stop wieder in den Stand. t in Sekunden."""
+    p = Pose(rig)
+    end = EAT_SECONDS[clip]
+    ease = lambda a, b, c, d: float(smoothstep(a, b, t) * smoothstep(d, c, t))
+    low, dip, sniff, tug, chew = 1., 0., 0., 0., 0.
+    if clip == "eat_start":
+        low = float(smoothstep(0, .85, t))
+        sniff = ease(.55, .80, 1.05, end) * np.sin(2 * np.pi * 4.5 * t)
+    elif clip == "eat_stop":
+        low = float(smoothstep(.85, 0, t))
+    else:
+        dip = ease(0, .36, .55, .95)
+        tug = ease(.42, .52, .55, .72)                                  # zupft den Bissen los
+        chew = ease(.90, 1.10, 1.75, end)
+    bow = low * EAT_CHEW + dip * (EAT_DIP - EAT_CHEW)
+    beat = 2 * (t - end if clip == "eat_start" else t)                  # Schwanz wedelt durch alle Clips im selben Takt
+    wag = low * (.6 + .4 * chew if clip == "eat_bite" else .6)
+    p.shift["hips"] = np.array([0, 0, -bow[5]])
+    p.turn("hips", x=bow[0])
+    p.turn("spine", x=bow[1])
+    p.turn("chest", x=bow[2])
+    p.turn("neck", x=bow[3] - 1.5 * tug)
+    p.turn("head", x=bow[4] + 1.6 * sniff + 1.0 * chew * np.sin(2 * np.pi * 2.4 * t),
+           y=2.5 * chew * np.sin(2 * np.pi * 1.2 * (t - .9)), z=4 * tug + 3 * chew)
+    for i in range(1, 7):
+        p.turn(f"tail_{i:02d}", x=-1.5 * low, z=wag * (2.5 + .8 * i) * np.sin(2 * np.pi * beat - .45 * i))
+    for (kind, s), (ankle, _) in _stand(p).items():
+        p.leg(kind, s, ankle, 1 if kind == "hind" else -1)
+    rest = float(1 - smoothstep(0, .15, low))
+    for bone in LEG_BONES:
+        p.local[bone] = _slerp(p.local[bone], np.eye(3), rest)
+    return p
+
+
 def _heel(p, bone):
     m = p.rest[bone][:3, 3]
     return np.array([m[0], m[1] + .035, .005])
