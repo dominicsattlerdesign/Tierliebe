@@ -24,7 +24,9 @@ signal mood_changed(mood: StringName)
 @export var tilt_bone: StringName = &"nod"
 ## So stark bewegt die Stimmung den Schwanz je Haltung; fehlt eine, dann voll. Am Boden wuerde er sonst einsinken.
 @export var wag_in: Dictionary[StringName, float] = {}
-@export var lift_tail_in: Array[StringName] = [&"stand", &"walk"]
+@export var lift_tail_in: Array[StringName] = [&"stand", &"walk", &"run"]
+## Auftritte, die den Schwanz selbst wedeln lassen.
+@export var own_wag_acts: Array[StringName] = [&"joy"]
 
 ## Aktuelle Stimmung; leer = neutral.
 var mood: StringName = &""
@@ -132,7 +134,7 @@ class _Layer extends SkeletonModifier3D:
 		_awake = move_toward(_awake, 1.0 if life.is_awake() else 0.0, step)
 		_mouth_free = move_toward(_mouth_free, 0.0 if life.is_gesturing() else 1.0, delta / 0.15)
 		var posture := life.heading_for()
-		_wag_factor = move_toward(_wag_factor, owner_node.wag_in.get(posture, 1.0) if not life.is_acting() else 0.0, step)
+		_wag_factor = move_toward(_wag_factor, owner_node.wag_in.get(posture, 1.0) if not life.current_act() in owner_node.own_wag_acts else 0.0, step)
 		_lift_factor = move_toward(_lift_factor, 1.0 if posture in owner_node.lift_tail_in else 0.0, step)
 		_tilt_in -= delta
 		if _tilt_in <= 0.0:

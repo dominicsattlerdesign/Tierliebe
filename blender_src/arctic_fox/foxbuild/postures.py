@@ -101,13 +101,13 @@ WALK_LIFT = {"front": .062, "hind": .050}
 WALK_OFFSET = {("hind", "L"): 0., ("front", "L"): .22, ("hind", "R"): .5, ("front", "R"): .72}
 
 
-def _step(u):
+def _step(u, stance=WALK_STANCE):
     """Weg einer Pfote im Zyklus: (vor/zurueck -1..1, Hoehe 0..1, Pfotenneigung in Grad, + = Zehen nach unten)."""
-    if u < WALK_STANCE:
-        v = u / WALK_STANCE
+    if u < stance:
+        v = u / stance
         # setzt mit der Ferse zuerst auf und rollt am Ende ueber die Zehen ab
         return -1 + 2 * v, 0., -10 * float(smoothstep(.12, 0, v)) + 27 * float(smoothstep(.62, 1, v))
-    v = (u - WALK_STANCE) / (1 - WALK_STANCE)
+    v = (u - stance) / (1 - stance)
     lift = np.sin(np.pi * v ** .85)
     return 1 - 2 * float(smoothstep(0, 1, v)), float(lift), 27 + 20 * float(np.sin(np.pi * min(v * 1.6, 1))) - 37 * float(smoothstep(.25, 1, v))
 
@@ -137,6 +137,98 @@ def walk(rig, phase, amount=1.):
     if amount < .25:                                                 # im Stand exakt die Ruhepose
         for bone in LEG_BONES:
             p.local[bone] = _slerp(np.eye(3), p.local[bone], float(smoothstep(0, .25, amount)))
+    return p
+
+
+# Welpengalopp: Hinterpfoten stossen fast zusammen ab, Flug, Vorderpfoten landen fast zusammen
+RUN_SECONDS = 14 / 30
+RUN_STANCE = .32
+RUN_REACH = .098
+RUN_SPEED = 2 * RUN_REACH / (RUN_STANCE * RUN_SECONDS)
+RUN_LIFT = {"front": .085, "hind": .070}
+RUN_OFFSET = {("front", "L"): 0., ("front", "R"): .09, ("hind", "L"): .52, ("hind", "R"): .60}
+
+
+def run(rig, phase):
+    p = Pose(rig)
+    wave = lambda peak, k=1: np.cos(2 * np.pi * k * (phase - peak))      # 1 bei Phase peak
+    p.shift["hips"] = np.array([0, 0, -.010 + .032 * wave(.90)])
+    p.turn("hips", x=3 + 11 * wave(.20), z=2 * wave(.45))
+    p.turn("spine", x=9 * wave(.42), z=-2 * wave(.45))                   # rund beim Sammeln, lang im Flug
+    p.turn("chest", x=6 * wave(.45))
+    p.turn("neck", x=6 - 5 * wave(.30))
+    p.orient("head", rot(x=-3 + 5 * wave(.12), z=1.5 * wave(.45)))       # Blick bleibt ruhig nach vorn
+    for i in range(1, 7):
+        p.turn(f"tail_{i:02d}", x=-5 + (3 + .9 * i) * wave(.35 + .07 * i), z=2 * wave(.4 + .08 * i))
+    for (kind, s), (ankle, _) in _stand(p).items():
+        u = (phase + RUN_OFFSET[kind, s]) % 1
+        y, lift, pitch = _step(u, RUN_STANCE)
+        # in der Luft weiter ausgreifen als am Boden: vorn vor der Landung, hinten nach dem Abstoss
+        y += -.55 * np.exp(-((u - .84) / .09) ** 2) if kind == "front" else .55 * np.exp(-((u - .47) / .09) ** 2)
+        p.shift[f"{kind}_upper_leg_{s}"] = np.array([0, (.034 if kind == "front" else .026) * y, .012 * lift])
+        bone = f"{kind}_paw_{s}"
+        toe = (_toe(p, bone) if pitch > 0 else _heel(p, bone)) - p.rest[bone][:3, 3]
+        ankle += np.array([0, RUN_REACH * y, RUN_LIFT[kind] * lift])
+        ankle += toe - rot(x=pitch) @ toe
+        p.leg(kind, s, ankle, 1 if kind == "hind" else -1, paw=pitch)
+    return p
+
+
+def speed_up(rig, phase, amount):
+    """Zwischen Laufen (0) und Rennen (1); beide in derselben Phase."""
+    if amount in (0, 1):
+        return run(rig, phase) if amount else walk(rig, phase)
+    a, b, p = walk(rig, phase), run(rig, phase), Pose(rig)
+    for bone in set(a.local) | set(b.local):
+        p.local[bone] = _slerp(a.local.get(bone, np.eye(3)), b.local.get(bone, np.eye(3)), amount)
+    for bone in set(a.shift) | set(b.shift):
+        p.shift[bone] = (1 - amount) * a.shift.get(bone, np.zeros(3)) + amount * b.shift.get(bone, np.zeros(3))
+    return p
+
+
+TURNS = {45: (1, .75), 90: (2, 1.2), 180: (4, 2.1)}                     # Winkel: (Schritte je Pfote, Sekunden)
+TURN_OFFSET = {("hind", "L"): 0., ("front", "L"): .2, ("hind", "R"): .4, ("front", "R"): .6}
+
+
+def turn(rig, angle, t):
+    """Umdrehen auf der Stelle mit kleinen Schritten, t 0..1; angle > 0 = nach links.
+
+    Der Koerper selbst bleibt in der Animation gerade: Das Spiel dreht das Tier dabei um angle * smoothstep(t),
+    dann stehen die Pfoten in der Welt still."""
+    p = Pose(rig)
+    steps, seconds = TURNS[abs(angle)]
+    side = np.sign(angle)
+    body = lambda u: angle * float(smoothstep(0, 1, u))
+    on = float(smoothstep(0, .18, t) * smoothstep(1, .80, t))
+    bob = on * np.sin(2 * np.pi * (2 * steps * t))
+    sway = on * np.sin(2 * np.pi * steps * t)
+    p.shift["hips"] = np.array([.007 * sway, 0, -.014 * on + .006 * bob])
+    p.turn("hips", y=3 * sway, z=-side * 5 * on)                          # Po folgt etwas spaeter
+    p.turn("spine", z=side * 5 * on)
+    p.turn("chest", y=-2.5 * sway, z=side * 5 * on)
+    early = float(smoothstep(0, .14, t) * smoothstep(.96, .62, t))        # Kopf schaut zuerst in die neue Richtung
+    p.turn("neck", x=2 * on, y=side * 10 * early)                        # Hals und Kopf stehen aufrecht: y = zur Seite schauen
+    p.turn("head", x=-2 * on + 1.5 * bob, y=side * 17 * early, z=side * 3 * early)
+    late = float(smoothstep(.05, .35, t) * smoothstep(1, .75, t))
+    for i in range(1, 7):
+        p.turn(f"tail_{i:02d}", z=-side * (3 + 1.2 * i) * late + 2 * on * np.sin(2 * np.pi * steps * t - .4 * i))
+    for (kind, s), (ankle, _) in _stand(p).items():
+        starts = [(c + TURN_OFFSET[kind, s]) / steps for c in range(steps)]
+        swing = .38 / steps
+        plants = [0.] + [body((a + swing + b) / 2) for a, b in zip(starts, starts[1:])] + [angle]
+        now, lift = plants[0], 0.
+        for c, a in enumerate(starts):
+            k = float(np.clip((t - a) / swing, 0, 1))
+            now += (plants[c + 1] - plants[c]) * float(smoothstep(0, 1, k))
+            lift += np.sin(np.pi * k)
+        yaw = now - body(t)
+        place = rot(z=yaw) @ ankle
+        place[2] += .040 * lift
+        p.shift[f"{kind}_upper_leg_{s}"] = .30 * (place - ankle) * [1, 1, 0]
+        p.leg(kind, s, place, 1 if kind == "hind" else -1, yaw=yaw)
+    rest = float(1 - smoothstep(0, .08, t) * smoothstep(1, .92, t))
+    for bone in LEG_BONES:
+        p.local[bone] = _slerp(p.local[bone], np.eye(3), rest)
     return p
 
 

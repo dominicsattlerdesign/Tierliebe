@@ -180,7 +180,7 @@ func _test_postures() -> void:
 		for track in player.get_animation(clip).get_track_count():
 			ear[player.get_animation(clip).track_get_path(track).get_concatenated_subnames()] = true
 	var clash := []
-	for clip: StringName in [&"sit", &"sleep", &"sit_down", &"stand_up", &"lie_down", &"wake_up", &"walk", &"walk_start", &"walk_stop"]:
+	for clip: StringName in [&"sit", &"sleep", &"sit_down", &"stand_up", &"lie_down", &"wake_up", &"walk", &"walk_start", &"walk_stop", &"run", &"run_start", &"run_stop", &"turn_left_90", &"turn_right_90", &"joy"]:
 		for track in player.get_animation(clip).get_track_count():
 			var bone := player.get_animation(clip).track_get_path(track).get_concatenated_subnames()
 			var lids := clip in [&"sleep", &"lie_down", &"wake_up"] and bone.begins_with("eye")
@@ -349,6 +349,31 @@ func _test_moods() -> void:
 	await _until(func() -> bool: return not life.is_acting())
 	await process_frame
 	_check(life.player.current_animation == "idle", "danach wieder Ruheanimation")
+
+	# Umdrehen: Pfoten stehen in der Welt still, das Tier dreht genau um den Winkel
+	life.player.speed_scale = 1.0
+	var paw := skeleton.find_bone("hind_paw_R")
+	life.turn(90.0)
+	var last := Vector3.INF
+	var slip := 0.0
+	while life.is_acting():
+		await process_frame
+		var place: Vector3 = fox.global_transform * skeleton.get_bone_global_pose(paw).origin
+		if last != Vector3.INF and maxf(place.y, last.y) < skeleton.get_bone_global_rest(paw).origin.y + 0.001:
+			slip = maxf(slip, Vector2(place.x - last.x, place.z - last.z).length())
+		last = place
+	_check(absf(rad_to_deg(fox.rotation.y) - 90.0) < 0.1, "dreht nach links um 90 Grad (%.1f)" % rad_to_deg(fox.rotation.y))
+	_check(slip < 0.01, "Pfote bleibt beim Umdrehen stehen (%.3f m)" % slip)
+	life.turn(-60.0)
+	await _until(func() -> bool: return not life.is_acting())
+	_check(absf(rad_to_deg(fox.rotation.y) - 30.0) < 0.1, "Zwischenwinkel nach rechts (%.1f)" % rad_to_deg(fox.rotation.y))
+	life.player.speed_scale = 3.0
+	life.go_to(&"run")
+	await _until(func() -> bool: return life.player.current_animation == "run")
+	_check(is_equal_approx(life.current_speed(), life.run_speed), "rennt mit run_speed")
+	life.go_to(&"sit")
+	await _until(func() -> bool: return life.player.current_animation == "sit")
+	_check(life.current_speed() == 0.0, "haelt vom Rennen bis zum Sitzen an")
 	fox.queue_free()
 
 

@@ -124,6 +124,37 @@ def _walk_ramp(rig, name, start):
         c.pose(p, f, _posture_bones(p), _breathe(0))
 
 
+def _run(rig):
+    c = _Clip(rig, "run-loop")
+    n = round(postures.RUN_SECONDS * FPS)
+    for f in range(n + 1):
+        p = postures.run(rig, f / n)
+        p.shift["neck"] = np.zeros(3)
+        c.pose(p, f, _posture_bones(p), _breathe(0))
+
+
+def _run_ramp(rig, name, start):
+    """Vom Laufen ins Rennen und zurueck, je ein Zyklus von Phase 0 bis 0; das Tempo der Schritte wechselt gleitend."""
+    c = _Clip(rig, name)
+    n = round((postures.WALK_SECONDS + postures.RUN_SECONDS) / 2 * FPS)
+    ratio = postures.WALK_SECONDS / postures.RUN_SECONDS
+    for f in range(n + 1):
+        t = f / n
+        u = t if start else 1 - t
+        phase = (u + (ratio - 1) * u * u / 2) / (1 + (ratio - 1) / 2)     # wird mit u schneller
+        p = postures.speed_up(rig, phase if start else 1 - phase, float(smoothstep(0, 1, u)))
+        p.shift["neck"] = np.zeros(3)
+        c.pose(p, f, _posture_bones(p), _breathe(0))
+
+
+def _turn(rig, angle):
+    c = _Clip(rig, f"turn_{'left' if angle > 0 else 'right'}_{abs(angle)}")
+    n = round(postures.TURNS[abs(angle)][1] * FPS)
+    for f in range(n + 1):
+        p = postures.turn(rig, angle, f / n)
+        c.pose(p, f, _posture_bones(p), _breathe(0))
+
+
 def _idle(rig):
     """8 Sekunden: atmen, Kopf wiegt und schaut kurz neugierig, Schwanz schwingt weich nach."""
     c = _Clip(rig, "idle-loop")
@@ -298,6 +329,8 @@ def build(rig):
               lambda r: _transition(r, "stand_up", "sit", "stand", 1.0, nod=8),
               lambda r: _transition(r, "lie_down", "sit", "sleep", 2.0, eyes=(.45, .95)),
               lambda r: _transition(r, "wake_up", "sleep", "sit", 1.8, eyes=(.45, .1)),
+              _run, lambda r: _run_ramp(r, "run_start", True), lambda r: _run_ramp(r, "run_stop", False),
+              *[lambda r, a=side * a: _turn(r, a) for a in postures.TURNS for side in (1, -1)],
               _joy, lambda r: _mood(r, "happy", **MOODS["happy"]), lambda r: _mood(r, "curious", **MOODS["curious"]),
               lambda r: _mood(r, "sad", **MOODS["sad"]), _yawn, _pant, _chew, _lick, _blink, lambda r: _ear_twitch(r, "L"), lambda r: _ear_twitch(r, "R")]
     for make in makers:

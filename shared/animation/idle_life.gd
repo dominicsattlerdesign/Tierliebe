@@ -4,7 +4,7 @@ extends Node
 ## Blinzeln, Zucken und Mundgesten wie Gaehnen.
 ##
 ## Reine Darstellung ohne Spiellogik: Wann das Tier sitzt oder schlaeft, entscheidet jemand
-## anderes ueber go_to(). Die Haltungen bilden eine Reihe (laufen, stehen, sitzen, schlafen); der Weg
+## anderes ueber go_to(). Die Haltungen bilden eine Reihe (rennen, laufen, stehen, sitzen, schlafen); der Weg
 ## fuehrt immer ueber die Nachbarn. Blinzeln, Zucken und Gesten laufen auf eigenen AnimationPlayern und
 ## duerfen nur Knochen bewegen, die die Haltungen nicht nutzen.
 
@@ -13,19 +13,25 @@ signal posture_reached(posture: StringName)
 
 ## AnimationPlayer aus dem GLB.
 @export var player: AnimationPlayer
-## Haltungen der Reihe nach, von bewegt zu schlafend. Laufen geschieht auf der Stelle.
-@export var postures: Array[StringName] = [&"walk", &"stand", &"sit", &"sleep"]
+## Haltungen der Reihe nach, von bewegt zu schlafend. Laufen und Rennen geschehen auf der Stelle.
+@export var postures: Array[StringName] = [&"run", &"walk", &"stand", &"sit", &"sleep"]
 ## Schleife je Haltung.
-@export var loops: Array[StringName] = [&"walk", &"idle", &"sit", &"sleep"]
+@export var loops: Array[StringName] = [&"run", &"walk", &"idle", &"sit", &"sleep"]
 ## Uebergang von jeder Haltung zur naechsten; einer weniger als Haltungen.
-@export var transitions_down: Array[StringName] = [&"walk_stop", &"sit_down", &"lie_down"]
+@export var transitions_down: Array[StringName] = [&"run_stop", &"walk_stop", &"sit_down", &"lie_down"]
 ## Derselbe Weg zurueck.
-@export var transitions_up: Array[StringName] = [&"walk_start", &"stand_up", &"wake_up"]
+@export var transitions_up: Array[StringName] = [&"run_start", &"walk_start", &"stand_up", &"wake_up"]
 @export var start_posture: StringName = &"stand"
 ## Diese Schleifen laufen erst zu Ende, bevor gewechselt wird (sonst rutschen die Pfoten).
-@export var finish_loop_of: Array[StringName] = [&"walk"]
+@export var finish_loop_of: Array[StringName] = [&"run", &"walk"]
 ## Tempo in m/s, bei dem die Pfoten beim Laufen nicht rutschen; fuer alle, die das Tier bewegen.
 @export var walk_speed := 0.333
+## Dasselbe beim Rennen.
+@export var run_speed := 1.313
+## Das ganze Tier; turn() dreht es um die Hochachse. Leer = nur die Schritte, jemand anderes dreht.
+@export var body: Node3D
+## Winkel, fuer die es Clips zum Umdrehen gibt (turn_left_90, turn_right_90 ...).
+@export var turn_angles: Array[int] = [45, 90, 180]
 ## In diesen Haltungen sind die Augen zu, es wird also nicht geblinzelt.
 @export var eyes_closed_in: Array[StringName] = [&"sleep"]
 @export var blink: StringName = &"blink"
@@ -62,6 +68,9 @@ var _next := -1
 ## Gewuenschter Auftritt, der auf act_posture wartet, und ob gerade einer laeuft.
 var _act: StringName = &""
 var _acting := false
+## Drehung des naechsten bzw. laufenden Auftritts im Bogenmass und wie viel davon schon geschehen ist.
+var _turn := 0.0
+var _turned := 0.0
 var _blink_player: AnimationPlayer
 var _twitch_player: AnimationPlayer
 var _gesture_player: AnimationPlayer
@@ -103,8 +112,43 @@ func act(animation: StringName) -> void:
 		return
 	go_to(act_posture)
 	_act = animation
+	_turn = 0.0
 	if _current == _target:
 		_try_step()
+
+
+## Dreht sich mit kleinen Schritten auf der Stelle um; positiv = nach links. Bei den Winkeln aus turn_angles
+## stehen die Pfoten dabei still, dazwischen wird der naechste Clip genommen und sie rutschen etwas.
+func turn(degrees: float) -> void:
+	if _acting or is_zero_approx(degrees):
+		return
+	var nearest := turn_angles[0]
+	for angle in turn_angles:
+		if absf(angle - absf(degrees)) < absf(nearest - absf(degrees)):
+			nearest = angle
+	var clip := StringName("turn_%s_%d" % ["left" if degrees > 0.0 else "right", nearest])
+	if not player.has_animation(clip):
+		push_warning("IdleLife: Animation '%s' fehlt." % clip)
+		return
+	go_to(act_posture)
+	_act = clip
+	_turn = deg_to_rad(degrees)
+	if _current == _target:
+		_try_step()
+
+
+## Tempo in m/s, das zu den Pfoten passt, auch beim Anlaufen und Anhalten; damit bewegt das Spiel das Tier vorwaerts.
+func current_speed() -> float:
+	if _acting:
+		return 0.0
+	var from := _speed_in(posture)
+	if _next < 0 or player.current_animation_length <= 0.0:
+		return from
+	return lerpf(from, _speed_in(postures[_next]), smoothstep(0.0, 1.0, player.current_animation_position / player.current_animation_length))
+
+
+func _speed_in(which: StringName) -> float:
+	return walk_speed if which == &"walk" else run_speed if which == &"run" else 0.0
 
 
 ## Augen offen und nicht dabei einzuschlafen.
@@ -118,6 +162,11 @@ func is_gesturing() -> bool:
 
 func is_acting() -> bool:
 	return _acting
+
+
+## Name des laufenden Auftritts, sonst leer.
+func current_act() -> StringName:
+	return player.current_animation if _acting else &""
 
 
 ## Haltung, die gilt oder in die gerade gewechselt wird.
@@ -140,6 +189,8 @@ func gesture(animation: StringName) -> bool:
 
 
 func _process(delta: float) -> void:
+	if _acting and _turn != 0.0 and player.is_playing():
+		_turn_to(smoothstep(0.0, 1.0, player.current_animation_position / player.current_animation_length))
 	if _next < 0 and not _acting and _target != _current:
 		# Auf das Ende der Laufschleife oder einer Geste gewartet
 		if not _must_finish_loop() or player.current_animation_position < _last_position:
@@ -166,6 +217,7 @@ func _process(delta: float) -> void:
 func _step() -> void:
 	if _act and _current == _target and posture == act_posture:
 		_acting = true
+		_turned = 0.0
 		_play(player, _act, _blend())
 		_act = &""
 		return
@@ -187,6 +239,8 @@ func _step() -> void:
 func _on_animation_finished(_animation: StringName) -> void:
 	if active and _acting:
 		_acting = false
+		_turn_to(1.0)
+		_turn = 0.0
 		_step()
 	elif active and _next >= 0:
 		var slept := posture in eyes_closed_in
@@ -195,6 +249,13 @@ func _on_animation_finished(_animation: StringName) -> void:
 		if slept and _target == _current and gesture_after_sleep:
 			gesture(gesture_after_sleep)
 		_step()
+
+
+## Dieselbe Kurve wie in foxbuild/postures.py turn(), sonst rutschen die Pfoten.
+func _turn_to(progress: float) -> void:
+	if body and _turn != 0.0:
+		body.rotate_y(_turn * progress - _turned)
+		_turned = _turn * progress
 
 
 ## Laufschleifen beginnen und enden genau in der Pose des Uebergangs, Ueberblenden wuerde die Pfoten ziehen.

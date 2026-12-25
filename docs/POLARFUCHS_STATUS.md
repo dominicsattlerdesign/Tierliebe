@@ -1,6 +1,6 @@
 # Baby-Polarfuchs: Status
 
-Stand: Prototyp 10 (Freude und Mimik)
+Stand: Prototyp 11 (Rennen und Umdrehen)
 
 ![Gesicht](bilder/polarfuchs_gesicht.png)
 
@@ -20,12 +20,23 @@ Stand: Prototyp 10 (Freude und Mimik)
 - [x] Skelett mit 57 Knochen und Gewichten, Blinzeln über Lidknochen, 4 Mimik-Formen
 - [x] PBR-Materialien: Körper (Albedo, Normal, ORM je 2048²), Auge (1024²), Nase, Lid, Lidkante, Lidrand, Glanzpunkt
 - [x] Animationen im GLB: `idle`, `sit`, `sleep` (je 8 s Schleife), `walk` (0,8 s Schleife), `walk_start`,
-  `walk_stop`, `yawn`, `pant`, `chew`, `lick`, `sit_down`, `stand_up`, `lie_down`, `wake_up`,
+  `walk_stop`, `run` (0,47 s Schleife), `run_start`, `run_stop`, `turn_left_*` und `turn_right_*` (45, 90, 180 Grad), `yawn`, `pant`, `chew`, `lick`, `sit_down`, `stand_up`, `lie_down`, `wake_up`,
   `blink`, `ear_twitch_L`, `ear_twitch_R`, `joy` und die Posen `mood_happy`, `mood_curious`, `mood_sad`
 - [x] GLB-Export; das GLB funktioniert auch ohne den Fell-Shader
 
 **Testszene**
 - [x] Fuchs mittig, Orbit-Kamera mit Zoom (Maus und Touch), Dreipunktlicht, neutraler Hintergrund, Boden
+
+## Neu in Prototyp 11: Rennen und Umdrehen
+
+- Rennen `run` (Taste R): Welpengalopp mit Flugphase, Rücken beugt und streckt sich, Kopf bleibt ruhig; 1,31 m/s
+- Weiche Übergänge zwischen Laufen und Rennen; `IdleLife.current_speed()` liefert das passende Tempo
+- Umdrehen auf der Stelle (Tasten A links, D rechts, S ganz herum): Der Kopf schaut voraus, die Pfoten machen echte
+  Schritte und rutschen höchstens rund 3 mm je Bild
+
+![Rennen](bilder/rennen.png)
+
+Video: [rennen_umdrehen.mp4](bilder/rennen_umdrehen.mp4)
 
 ## Neu in Prototyp 10: Freude und Mimik
 
@@ -139,7 +150,7 @@ Links vorher, rechts nachher:
 
 ## Fehlt noch
 
-- [ ] Weitere Animationen (Rennen, Umdrehen, zum Futter bücken)
+- [ ] Weitere Animationen (Kurven im Laufen, zum Futter bücken)
 - [ ] Weitere Stimmungen (müde, erschrocken, beleidigt)
 - [ ] IK und Steuerknochen zum Animieren in Blender
 - [ ] Bewegung im Fell (Wind, Nachschwingen)

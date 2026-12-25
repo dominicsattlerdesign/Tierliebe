@@ -75,7 +75,7 @@ startet Blinzeln, Ohrenzucken und Mundgesten auf eigenen AnimationPlayern. Desha
 Lid-, Ohr- und Mundknochen bewegen** (der Test prüft das). Ausnahme sind die Schlafclips: Sie steuern die Lider selbst, solange
 ist das Blinzeln aus.
 
-Haltungen wechselt man mit `IdleLife.go_to(&"sit")` (`walk`, `stand`, `sit`, `sleep`). Der Weg führt immer über die Nachbarn,
+Haltungen wechselt man mit `IdleLife.go_to(&"sit")` (`run`, `walk`, `stand`, `sit`, `sleep`). Der Weg führt immer über die Nachbarn,
 das Signal `posture_reached` meldet die Ankunft. Übergänge nicht direkt am AnimationPlayer überspringen: `idle` bewegt
 die Beine nicht und würde sie sonst in der Sitzhaltung stehen lassen.
  `IdleLife.active = false` schaltet das Ruheverhalten ab.
@@ -94,8 +94,14 @@ Animationen (`SkeletonModifier3D`) und addiert den Unterschied zwischen Stimmung
 nach, bei Mundgesten der Mund, im Schlaf ruht die Stimmung. Eine Stimmung ist eine `Mood`-Ressource in `arctic_fox.tscn`:
 Pose (`mood_*` aus `MOODS` in `foxbuild/animations.py`), Gesichtsformen, Wedeln und Kopfneigung.
 
-`walk` läuft auf der Stelle. Wer den Fuchs durch die Welt bewegt, verschiebt ihn mit `IdleLife.walk_speed`, dann rutschen
-die Pfoten nicht. Schrittlänge und Takt stehen oben beim Laufzyklus in `foxbuild/postures.py`.
+`walk` und `run` laufen auf der Stelle. Wer den Fuchs durch die Welt bewegt, verschiebt ihn je Bild mit
+`IdleLife.current_speed()` in Blickrichtung (`global_basis.z`). Das Tempo passt auch beim Anlaufen und Abbremsen, sodass die
+Pfoten kaum rutschen. Schrittlänge und Takt stehen bei `WALK_*` und `RUN_*` in `foxbuild/postures.py`; wer sie ändert, passt
+`walk_speed` und `run_speed` an.
+
+**Umdrehen:** `IdleLife.turn(90.0)` dreht den Node aus `body` mit kleinen Schritten, positiv = nach links. Clips gibt es
+für 45, 90 und 180 Grad; bei anderen Winkeln rutschen die Pfoten etwas. Der Clip enthält nur die Schritte, die Drehung selbst
+macht `IdleLife` mit derselben Kurve wie `turn` in `foxbuild/postures.py`.
 
 Der Kiefer öffnet mit positiver X-Drehung von `jaw`. `lip_lower` senkt dabei die Lippenmitte (siehe `_mouth` in
 `foxbuild/animations.py`), sonst behält die Unterlippe ihre Herzform.

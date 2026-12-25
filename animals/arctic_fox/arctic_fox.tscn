@@ -43,9 +43,10 @@ script = ExtResource("2_fur")
 target = NodePath("../Model/fox_rig/Skeleton3D/arctic_fox_eyelids")
 layers = 8
 
-[node name="IdleLife" type="Node" parent="." node_paths=PackedStringArray("player")]
+[node name="IdleLife" type="Node" parent="." node_paths=PackedStringArray("player", "body")]
 script = ExtResource("3_idle")
 player = NodePath("../Model/AnimationPlayer")
+body = NodePath("..")
 twitches = Array[StringName]([&"ear_twitch_L", &"ear_twitch_R"])
 random_gestures = Array[StringName]([&"lick", &"yawn"])
 gesture_after_sleep = &"yawn"
@@ -56,4 +57,4 @@ life = NodePath("../IdleLife")
 skeleton = NodePath("../Model/fox_rig/Skeleton3D")
 moods = Array[ExtResource("4_mood")]([SubResource("happy"), SubResource("curious"), SubResource("sad")])
 tail_bones = PackedStringArray("tail_01", "tail_02", "tail_03", "tail_04", "tail_05", "tail_06")
-wag_in = Dictionary[StringName, float]({&"sit": 0.4, &"sleep": 0.0, &"walk": 0.5})
+wag_in = Dictionary[StringName, float]({&"sit": 0.4, &"sleep": 0.0, &"walk": 0.5, &"run": 0.2})
