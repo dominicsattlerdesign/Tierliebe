@@ -49,7 +49,8 @@ class Pose:
         v = np.asarray(ankle, float) - hip
         dist = np.clip(np.linalg.norm(v), abs(l1 - l2) + 1e-3, l1 + l2 - 1e-4)
         v /= np.linalg.norm(v)
-        pole = rot(z=yaw) @ np.array([0, -bend, .02])
+        # quer zum Bein in seiner Schwingebene: schlaegt auch nicht um, wenn das Bein fast waagerecht steht
+        pole = -bend * np.cross(rot(z=yaw) @ np.array([1., 0, 0]), v)
         pole -= v * (pole @ v)
         pole /= np.linalg.norm(pole)
         cos = np.clip((l1 ** 2 + dist ** 2 - l2 ** 2) / (2 * l1 * dist), -1, 1)

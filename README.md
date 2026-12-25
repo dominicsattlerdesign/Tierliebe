@@ -13,9 +13,14 @@
 | --- | --- |
 | Ziehen mit linker oder mittlerer Maustaste / ein Finger | Kamera drehen |
 | Mausrad / zwei Finger | Zoom |
-| R oder Doppelklick | Startansicht |
+| C oder Doppelklick | Startansicht |
 | 1 / 2 / 3 / 4 | Stehen / Sitzen / Schlafen / Laufen (auf der Stelle) |
+| R | Rennen (auf der Stelle) |
+| A / D / S | Nach links / nach rechts / ganz umdrehen |
 | 5 / 6 / 7 / 8 | Gähnen / Hecheln / Kauen / Schlecken |
+| 9 | Freudentanz |
+| F / G / T / N | Fröhlich / neugierig / traurig / neutral |
+| W | Starker Wind an und aus |
 
 ## Dokumentation
 

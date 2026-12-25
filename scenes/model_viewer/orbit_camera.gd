@@ -2,7 +2,7 @@ class_name OrbitCamera
 extends Node3D
 ## Orbit-Kamera: dreht sich um die eigene Position, zoomt auf dieses Ziel.
 ##
-## Maus: Ziehen (links/Mitte) = drehen, Mausrad = Zoom, R oder Doppelklick = Startansicht.
+## Maus: Ziehen (links/Mitte) = drehen, Mausrad = Zoom, C oder Doppelklick = Startansicht.
 ## Touch: ein Finger = drehen, zwei Finger = Zoom.
 
 @export var start_yaw_deg := 28.0
@@ -77,7 +77,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventPanGesture:
 		_zoom(pow(zoom_step, event.delta.y))
 	elif event is InputEventKey:
-		if event.pressed and not event.echo and event.keycode == KEY_R:
+		if event.pressed and not event.echo and event.keycode == KEY_C:
 			reset_view()
 	elif event is InputEventMouse and event.device != InputEvent.DEVICE_ID_EMULATION:
 		_on_mouse(event)

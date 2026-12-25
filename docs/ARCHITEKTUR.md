@@ -126,3 +126,9 @@ Standard sind 42, weil langes Fell mit weniger Schichten stufig wirkt. Startwert
 
 Die Felllänge je Körperregion steht als Tabelle `FUR` in `foxbuild/shape.py`. Alles zusammen kürzer oder länger
 macht `length_scale` am Fell-Node, ohne das Modell neu zu bauen.
+
+**Bewegung:** Der Node `FurMotion` lässt langes Fell nachschwingen. Bis zu sechs Messpunkte (`points`: Knochen, Ort in der
+Ruhepose, Reichweite) ziehen das Fell um sich herum wie an einer gedämpften Feder mit, dazu kommt `wind`. Er schreibt nur
+Instanz-Parameter des Fell-Shaders, die Kosten hängen also nicht von der Schichtzahl ab; im Vertex-Shader kommt je Schicht etwas
+Rechnung dazu. `softness`, `frequency` und `damping` stellen das Gefühl ein, `active = false` hält das Fell still. Läuft das
+Tier nur auf der Stelle, gibt `travel` den Fahrtwind vor (so macht es die Testszene).

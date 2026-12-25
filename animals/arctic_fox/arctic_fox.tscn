@@ -6,6 +6,7 @@
 
 [ext_resource type="Script" path="res://shared/animation/mood.gd" id="4_mood"]
 [ext_resource type="Script" path="res://shared/animation/mood_layer.gd" id="5_layer"]
+[ext_resource type="Script" path="res://shared/fur/fur_motion.gd" id="6_motion"]
 
 [sub_resource type="Resource" id="happy"]
 script = ExtResource("4_mood")
@@ -58,3 +59,9 @@ skeleton = NodePath("../Model/fox_rig/Skeleton3D")
 moods = Array[ExtResource("4_mood")]([SubResource("happy"), SubResource("curious"), SubResource("sad")])
 tail_bones = PackedStringArray("tail_01", "tail_02", "tail_03", "tail_04", "tail_05", "tail_06")
 wag_in = Dictionary[StringName, float]({&"sit": 0.4, &"sleep": 0.0, &"walk": 0.5, &"run": 0.2})
+
+[node name="FurMotion" type="Node" parent="." node_paths=PackedStringArray("skeleton", "meshes")]
+script = ExtResource("6_motion")
+skeleton = NodePath("../Model/fox_rig/Skeleton3D")
+meshes = [NodePath("../Model/fox_rig/Skeleton3D/arctic_fox_body")]
+points = Dictionary[StringName, Vector4]({&"chest": Vector4(0, 0.34, 0.08, 0.14), &"head": Vector4(0, 0.6, 0.2, 0.2), &"hips": Vector4(0, 0.27, -0.2, 0.14), &"tail_02": Vector4(0, 0.29, -0.47, 0.12), &"tail_04": Vector4(0, 0.48, -0.65, 0.12), &"tail_06": Vector4(0, 0.74, -0.61, 0.13)})

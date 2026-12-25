@@ -22,6 +22,7 @@ func _initialize() -> void:
 	await _test_postures()
 	await _test_mouth_and_walk()
 	await _test_moods()
+	await _test_fur_motion()
 	await _test_camera()
 	print("ERGEBNIS: %s" % ("OK" if _failed == 0 else "%d Fehler" % _failed))
 	quit(mini(_failed, 1))
@@ -186,6 +187,21 @@ func _test_postures() -> void:
 			var lids := clip in [&"sleep", &"lie_down", &"wake_up"] and bone.begins_with("eye")
 			if ear.has(bone) and not lids:
 				clash.append("%s/%s" % [clip, bone])
+	# Ein umschlagendes Gelenk dreht sich zwischen zwei Bildern um weit mehr als 90 Grad und zerreisst das Mesh
+	var fastest := 0.0
+	var where := ""
+	for clip in player.get_animation_list():
+		var animation := player.get_animation(clip)
+		for track in animation.get_track_count():
+			if animation.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+				continue
+			for frame in roundi(animation.length * 30.0):
+				var turn := rad_to_deg(animation.rotation_track_interpolate(track, frame / 30.0).angle_to(
+						animation.rotation_track_interpolate(track, (frame + 1) / 30.0)))
+				if turn > fastest:
+					fastest = turn
+					where = "%s/%s" % [clip, animation.track_get_path(track).get_concatenated_subnames()]
+	_check(fastest < 95.0, "kein Gelenk schlaegt um (hoechstens %.0f Grad je Bild, %s)" % [fastest, where])
 	_check(clash.is_empty(), "Haltungen lassen Lider, Ohren und Mund frei %s" % [clash])
 
 	var reached := []
@@ -377,6 +393,32 @@ func _test_moods() -> void:
 	fox.queue_free()
 
 
+func _test_fur_motion() -> void:
+	print("Fell in Bewegung")
+	var fox: Node3D = load("res://animals/arctic_fox/arctic_fox.tscn").instantiate()
+	var motion: FurMotion = fox.get_node("FurMotion")
+	motion.wind = Vector3.ZERO
+	root.add_child(fox)
+	await create_timer(0.3).timeout
+	_check(motion.bend_at(&"tail_06").length() < 0.4, "steht im Stand fast still (%.2f)" % motion.bend_at(&"tail_06").length())
+	var end := Time.get_ticks_msec() + 800
+	while Time.get_ticks_msec() < end:
+		fox.position.z += 1.3 * root.get_process_delta_time()
+		await process_frame
+	var back := motion.bend_at(&"chest")
+	_check(back.z < -0.8 and back.length() < 3.4, "weht beim Vorwaertslaufen nach hinten %s" % back)
+	fox.position += Vector3(50, 0, 0)
+	await process_frame
+	await process_frame
+	_check(absf(motion.bend_at(&"chest").x) < 0.4, "Versetzen reisst nicht am Fell")
+	await create_timer(1.5).timeout
+	_check(motion.bend_at(&"chest").length() < 0.15, "kommt wieder zur Ruhe (%.2f)" % motion.bend_at(&"chest").length())
+	motion.active = false
+	var body: MeshInstance3D = motion.meshes[0]
+	_check(body.get_instance_shader_parameter("sway_0") == Vector3.ZERO, "abgeschaltet steht das Fell still")
+	fox.queue_free()
+
+
 func _test_camera() -> void:
 	print("Testszene und Kamera")
 	var viewer: Node = load("res://scenes/model_viewer/model_viewer.tscn").instantiate()
@@ -407,7 +449,7 @@ func _test_camera() -> void:
 	_check(camera.global_position.y > 0.0, "Kamera bleibt ueber dem Boden")
 
 	var key := InputEventKey.new()
-	key.keycode = KEY_R
+	key.keycode = KEY_C
 	key.pressed = true
 	root.push_input(key)
 	await create_timer(1.0).timeout

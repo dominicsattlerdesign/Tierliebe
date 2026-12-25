@@ -1,6 +1,6 @@
 # Baby-Polarfuchs: Status
 
-Stand: Prototyp 11 (Rennen und Umdrehen)
+Stand: Prototyp 12 (Fell in Bewegung)
 
 ![Gesicht](bilder/polarfuchs_gesicht.png)
 
@@ -26,6 +26,18 @@ Stand: Prototyp 11 (Rennen und Umdrehen)
 
 **Testszene**
 - [x] Fuchs mittig, Orbit-Kamera mit Zoom (Maus und Touch), Dreipunktlicht, neutraler Hintergrund, Boden
+
+## Neu in Prototyp 12: Fell in Bewegung
+
+- Langes Fell (Kragen, Wangen, Brust, Schwanz) schwingt bei jeder Bewegung nach und legt sich beim Rennen nach hinten
+- Leichter Wind in Böen; Taste W schaltet auf starken Wind und zurück
+- Kurzes Fell im Gesicht und an den Beinen bleibt ruhig
+- Behoben: Taste R setzte beim Rennen auch die Kamera zurück; die Startansicht liegt jetzt auf C
+- Behoben: Im Galopp schlug das rechte Vorderbein für ein bis zwei Bilder um und verzog die Flanke; ein Test achtet jetzt darauf
+
+![Fell in Bewegung](bilder/fell_bewegung.png)
+
+Links ohne Bewegung, Mitte Fahrtwind, rechts Seitenwind. Video: [fell_bewegung.mp4](bilder/fell_bewegung.mp4)
 
 ## Neu in Prototyp 11: Rennen und Umdrehen
 
@@ -153,7 +165,6 @@ Links vorher, rechts nachher:
 - [ ] Weitere Animationen (Kurven im Laufen, zum Futter bücken)
 - [ ] Weitere Stimmungen (müde, erschrocken, beleidigt)
 - [ ] IK und Steuerknochen zum Animieren in Blender
-- [ ] Bewegung im Fell (Wind, Nachschwingen)
 - [ ] Fell-Qualitätsstufen je Gerät und Entfernung
 - [ ] Handgemachte Retopologie und UVs für die Endfassung
 
