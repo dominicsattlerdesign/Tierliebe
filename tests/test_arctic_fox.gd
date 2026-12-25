@@ -3,7 +3,7 @@ extends SceneTree
 ##   godot --headless --path . --script res://tests/test_arctic_fox.gd
 
 const BONES := [
-	"root", "hips", "spine", "chest", "neck", "head", "jaw", "nose", "ribcage",
+	"root", "hips", "spine", "chest", "neck", "head", "jaw", "nose", "ribcage", "lip_lower", "tongue_01", "tongue_02",
 	"tail_01", "tail_02", "tail_03", "tail_04", "tail_05", "tail_06",
 ]
 const PAIRED_BONES := [
@@ -20,6 +20,7 @@ func _initialize() -> void:
 	await _test_fox_scene()
 	await _test_idle()
 	await _test_postures()
+	await _test_mouth_and_walk()
 	await _test_camera()
 	print("ERGEBNIS: %s" % ("OK" if _failed == 0 else "%d Fehler" % _failed))
 	quit(mini(_failed, 1))
@@ -174,17 +175,17 @@ func _test_postures() -> void:
 	var player := life.player
 	var skeleton: Skeleton3D = fox.get_node("Model/fox_rig/Skeleton3D")
 	var ear := {}
-	for clip: StringName in [&"ear_twitch_L", &"ear_twitch_R", &"blink"]:
+	for clip: StringName in [&"ear_twitch_L", &"ear_twitch_R", &"blink", &"yawn", &"pant", &"chew", &"lick"]:
 		for track in player.get_animation(clip).get_track_count():
 			ear[player.get_animation(clip).track_get_path(track).get_concatenated_subnames()] = true
 	var clash := []
-	for clip: StringName in [&"sit", &"sleep", &"sit_down", &"stand_up", &"lie_down", &"wake_up"]:
+	for clip: StringName in [&"sit", &"sleep", &"sit_down", &"stand_up", &"lie_down", &"wake_up", &"walk", &"walk_start", &"walk_stop"]:
 		for track in player.get_animation(clip).get_track_count():
 			var bone := player.get_animation(clip).track_get_path(track).get_concatenated_subnames()
 			var lids := clip in [&"sleep", &"lie_down", &"wake_up"] and bone.begins_with("eye")
 			if ear.has(bone) and not lids:
 				clash.append("%s/%s" % [clip, bone])
-	_check(clash.is_empty(), "Haltungen lassen Lider und Ohren frei %s" % [clash])
+	_check(clash.is_empty(), "Haltungen lassen Lider, Ohren und Mund frei %s" % [clash])
 
 	var reached := []
 	life.posture_reached.connect(func(p: StringName) -> void: reached.append(p))
@@ -220,6 +221,72 @@ func _test_postures() -> void:
 		var i := skeleton.find_bone(bone)
 		off = maxf(off, skeleton.get_bone_global_pose(i).origin.distance_to(skeleton.get_bone_global_rest(i).origin))
 	_check(off < 0.001, "steht danach wieder genau wie am Anfang (%.4f)" % off)
+	fox.queue_free()
+
+
+func _test_mouth_and_walk() -> void:
+	print("Mund und Laufen")
+	var fox: Node3D = load("res://animals/arctic_fox/arctic_fox.tscn").instantiate()
+	var life: IdleLife = fox.get_node("IdleLife")
+	life.gesture_pause = Vector2(99, 99)
+	root.add_child(fox)
+	var skeleton: Skeleton3D = fox.get_node("Model/fox_rig/Skeleton3D")
+	var turned := func(bone: String) -> float:
+		var i := skeleton.find_bone(bone)
+		return rad_to_deg(skeleton.get_bone_pose_rotation(i).angle_to(skeleton.get_bone_rest(i).basis.get_rotation_quaternion()))
+	for clip: StringName in [&"yawn", &"pant", &"chew", &"lick"]:
+		_check(life.gesture(clip), "%s startet" % clip)
+		var widest := 0.0
+		var playing: AnimationPlayer = life.get_node("Gesture")
+		playing.speed_scale = 3.0
+		while playing.is_playing():
+			await process_frame
+			widest = maxf(widest, turned.call("jaw"))
+		await process_frame
+		_check(widest > 6.0 and turned.call("jaw") < 0.1, "%s oeffnet den Mund (%.0f Grad) und schliesst ihn" % [clip, widest])
+
+	# Gaehnen direkt vor dem Einschlafen darf die Augen nicht wieder oeffnen
+	life.get_node("Gesture").speed_scale = 1.0
+	life.player.speed_scale = 3.0
+	life.gesture(&"yawn")
+	life.go_to(&"sleep")
+	await _until(func() -> bool: return life.player.current_animation == "sleep")
+	var smallest := INF
+	var end := Time.get_ticks_msec() + 1500
+	while Time.get_ticks_msec() < end:
+		await process_frame
+		smallest = minf(smallest, turned.call("eyelid_upper_L"))
+	_check(smallest > 80.0, "Gaehnen vor dem Einschlafen: Augen bleiben danach zu (%.0f Grad)" % smallest)
+	_check(not life.gesture(&"lick"), "im Schlaf keine Gesten")
+
+	life.gesture_after_sleep = &""
+	life.go_to(&"walk")
+	await _until(func() -> bool: return life.player.current_animation == "walk")
+	life.player.speed_scale = 1.0
+	# Stuetzpfoten muessen gleichmaessig mit walk_speed nach hinten laufen
+	var paw := skeleton.find_bone("front_paw_L")
+	var walk := life.player.get_animation(&"walk")
+	life.player.pause()
+	var places: Array[Vector3] = []
+	for k in 25:
+		life.player.seek(walk.length * k / 24.0, true)
+		places.append(skeleton.get_bone_global_pose(paw).origin)
+	var ground := INF
+	for p in places:
+		ground = minf(ground, p.y)
+	var error := 0.0
+	var steps := 0
+	for k in 24:
+		if places[k].y < ground + 0.002 and places[k + 1].y < ground + 0.002:
+			error = maxf(error, absf(absf(places[k + 1].z - places[k].z) / (walk.length / 24.0) - life.walk_speed))
+			steps += 1
+	_check(steps > 8 and error < 0.03, "Pfoten passen zu walk_speed (Abweichung %.3f m/s, %d Messungen)" % [error, steps])
+	life.player.play()
+	await create_timer(0.3).timeout
+	life.go_to(&"stand")
+	await _until(func() -> bool: return life.player.current_animation == "idle")
+	await create_timer(0.4).timeout
+	_check(turned.call("front_upper_leg_L") < 0.1 and turned.call("hind_lower_leg_R") < 0.1, "steht nach dem Laufen wieder gerade")
 	fox.queue_free()
 
 

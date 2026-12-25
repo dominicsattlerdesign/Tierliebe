@@ -1,11 +1,11 @@
 class_name IdleLife
 extends Node
 ## Laesst ein Tier lebendig wirken: Haltungen mit Schleife und Uebergaengen, dazu zufaelliges
-## Blinzeln und Zucken.
+## Blinzeln, Zucken und Mundgesten wie Gaehnen.
 ##
 ## Reine Darstellung ohne Spiellogik: Wann das Tier sitzt oder schlaeft, entscheidet jemand
-## anderes ueber go_to(). Die Haltungen bilden eine Reihe (stehen, sitzen, schlafen); der Weg
-## fuehrt immer ueber die Nachbarn. Blinzeln und Zucken laufen auf eigenen AnimationPlayern und
+## anderes ueber go_to(). Die Haltungen bilden eine Reihe (laufen, stehen, sitzen, schlafen); der Weg
+## fuehrt immer ueber die Nachbarn. Blinzeln, Zucken und Gesten laufen auf eigenen AnimationPlayern und
 ## duerfen nur Knochen bewegen, die die Haltungen nicht nutzen.
 
 ## Eine Haltung ist erreicht und ihre Schleife laeuft.
@@ -13,21 +13,31 @@ signal posture_reached(posture: StringName)
 
 ## AnimationPlayer aus dem GLB.
 @export var player: AnimationPlayer
-## Haltungen der Reihe nach, von wach zu schlafend.
-@export var postures: Array[StringName] = [&"stand", &"sit", &"sleep"]
+## Haltungen der Reihe nach, von bewegt zu schlafend. Laufen geschieht auf der Stelle.
+@export var postures: Array[StringName] = [&"walk", &"stand", &"sit", &"sleep"]
 ## Schleife je Haltung.
-@export var loops: Array[StringName] = [&"idle", &"sit", &"sleep"]
+@export var loops: Array[StringName] = [&"walk", &"idle", &"sit", &"sleep"]
 ## Uebergang von jeder Haltung zur naechsten; einer weniger als Haltungen.
-@export var transitions_down: Array[StringName] = [&"sit_down", &"lie_down"]
+@export var transitions_down: Array[StringName] = [&"walk_stop", &"sit_down", &"lie_down"]
 ## Derselbe Weg zurueck.
-@export var transitions_up: Array[StringName] = [&"stand_up", &"wake_up"]
+@export var transitions_up: Array[StringName] = [&"walk_start", &"stand_up", &"wake_up"]
+@export var start_posture: StringName = &"stand"
+## Diese Schleifen laufen erst zu Ende, bevor gewechselt wird (sonst rutschen die Pfoten).
+@export var finish_loop_of: Array[StringName] = [&"walk"]
+## Tempo in m/s, bei dem die Pfoten beim Laufen nicht rutschen; fuer alle, die das Tier bewegen.
+@export var walk_speed := 0.185
 ## In diesen Haltungen sind die Augen zu, es wird also nicht geblinzelt.
 @export var eyes_closed_in: Array[StringName] = [&"sleep"]
 @export var blink: StringName = &"blink"
 @export var twitches: Array[StringName] = []
+## Mundgesten, die im Stehen und Sitzen ab und zu von selbst kommen.
+@export var random_gestures: Array[StringName] = []
+## Diese Geste folgt auf das Aufwachen; leer = keine.
+@export var gesture_after_sleep: StringName = &""
 ## Kuerzeste und laengste Pause in Sekunden.
 @export var blink_pause := Vector2(1.8, 5.5)
 @export var twitch_pause := Vector2(4.0, 11.0)
+@export var gesture_pause := Vector2(12.0, 28.0)
 @export_range(0.0, 1.0, 0.05) var double_blink_chance := 0.2
 ## Weicher Wechsel zwischen Schleife und Uebergang in Sekunden.
 @export_range(0.0, 1.0, 0.05) var blend_time := 0.25
@@ -44,18 +54,25 @@ var posture: StringName:
 		return postures[_current]
 
 var _current := 0
-var _target := 0
+var _target := -1
 ## Haltung, zu der gerade gewechselt wird; -1 = kein Uebergang.
 var _next := -1
 var _blink_player: AnimationPlayer
 var _twitch_player: AnimationPlayer
+var _gesture_player: AnimationPlayer
 var _blink_in := 1.0
 var _twitch_in := 3.0
+var _gesture_in := 10.0
+var _last_position := 0.0
 
 
 func _ready() -> void:
 	_blink_player = _make_overlay("Blink")
 	_twitch_player = _make_overlay("Twitch")
+	_gesture_player = _make_overlay("Gesture")
+	_current = maxi(postures.find(start_posture), 0)
+	if _target < 0:
+		_target = _current
 	player.animation_finished.connect(_on_animation_finished)
 	_apply_active()
 
@@ -67,14 +84,33 @@ func go_to(new_posture: StringName) -> void:
 		push_warning("IdleLife: Haltung '%s' gibt es nicht." % new_posture)
 		return
 	_target = index
-	if is_node_ready() and active and _next < 0:
+	if is_node_ready() and active and _next < 0 and not _must_finish_loop():
 		_step()
 
 
+## Spielt eine Mundgeste (gaehnen, hecheln, kauen, schlecken) ueber die laufende Haltung.
+## Gibt false zurueck, wenn das Tier schlaeft oder gerade eine andere Geste laeuft.
+func gesture(animation: StringName) -> bool:
+	if not is_node_ready() or not active or not _eyes_free() or _gesture_player.is_playing():
+		return false
+	_play(_gesture_player, animation)
+	return true
+
+
 func _process(delta: float) -> void:
+	if _next < 0 and _target != _current:
+		# Auf das Ende der Laufschleife oder einer Geste gewartet
+		if not _must_finish_loop() or player.current_animation_position < _last_position:
+			_step()
+	_last_position = player.current_animation_position if player.is_playing() else 0.0
+	_gesture_in -= delta
+	if _gesture_in <= 0.0 and not random_gestures.is_empty():
+		if _next < 0 and not loops[_current] in finish_loop_of:
+			gesture(random_gestures.pick_random())
+		_gesture_in = randf_range(gesture_pause.x, gesture_pause.y)
 	_blink_in -= delta
 	if _blink_in <= 0.0:
-		if _eyes_free():
+		if _eyes_free() and not _gesture_player.is_playing():
 			_play(_blink_player, blink)
 		var again := randf() < double_blink_chance
 		_blink_in = 0.45 if again else randf_range(blink_pause.x, blink_pause.y)
@@ -86,14 +122,16 @@ func _process(delta: float) -> void:
 
 ## Einen Schritt Richtung Ziel gehen oder die Schleife der aktuellen Haltung spielen.
 func _step() -> void:
-	if _current == _target:
+	var ahead := _current + signi(_target - _current)
+	if _current == _target or _gesture_blocks(ahead):
 		_next = -1
 		if player.current_animation != loops[_current]:
-			_play(player, loops[_current], blend_time)
-			posture_reached.emit(posture)
+			_play(player, loops[_current], _blend())
+			if _current == _target:
+				posture_reached.emit(posture)
 	elif _target > _current:
 		_next = _current + 1
-		_play(player, transitions_down[_current], blend_time)
+		_play(player, transitions_down[_current], _blend())
 	else:
 		_next = _current - 1
 		_play(player, transitions_up[_next], blend_time)
@@ -101,9 +139,27 @@ func _step() -> void:
 
 func _on_animation_finished(_animation: StringName) -> void:
 	if active and _next >= 0:
+		var slept := posture in eyes_closed_in
 		_current = _next
 		_next = -1
+		if slept and _target == _current and gesture_after_sleep:
+			gesture(gesture_after_sleep)
 		_step()
+
+
+## Laufschleifen beginnen und enden genau in der Pose des Uebergangs, Ueberblenden wuerde die Pfoten ziehen.
+func _blend() -> float:
+	return 0.0 if loops[_current] in finish_loop_of else blend_time
+
+
+func _must_finish_loop() -> bool:
+	return _next < 0 and _target != _current and loops[_current] in finish_loop_of \
+			and player.is_playing() and player.current_animation == loops[_current]
+
+
+## Gesten bewegen auch die Lider; vor dem Einschlafen muessen sie fertig sein.
+func _gesture_blocks(index: int) -> bool:
+	return postures[index] in eyes_closed_in and _gesture_player.is_playing()
 
 
 func _eyes_free() -> bool:

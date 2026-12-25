@@ -14,7 +14,7 @@ sys.path.insert(0, HERE)
 
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
-from foxbuild import animations, materials, mesh, rig, shape, textures  # noqa: E402
+from foxbuild import animations, materials, mesh, mouth, rig, shape, textures  # noqa: E402
 
 TARGET_FACES = 9000
 TEXTURE_SIZE = int(os.environ.get("FOX_TEXTURE_SIZE", 2048))   # 512 fuer schnelle Probelaeufe
@@ -39,6 +39,7 @@ def main():
 
     body = mesh.build_body(TARGET_FACES)
     log(f"Koerper: {len(body.data.vertices)} Vertices, {len(body.data.polygons)} Flaechen")
+    lip_edge = mouth.cut(body)
     textures.unwrap(body)
     tex = textures.body_textures(body, TEXTURE_SIZE, tmp)
     sdf_co = mesh.get_co(body.data)
@@ -60,8 +61,16 @@ def main():
     for s, x in (("L", 1), ("R", -1)):
         side = np.nonzero(rim_co[:, 0] * x > 0)[0].tolist()
         rim.vertex_groups.new(name=f"eye_rim_{s}").add(side, 1.0, "REPLACE")
-    mesh.join([body, rim])
-    rig.add_shape_keys(body, np.concatenate([sdf_co, rim_co]))
+    cavity, weights = mouth.build_cavity(*lip_edge)
+    cavity.data.materials.append(mats["mouth"])
+    cavity_co = mesh.get_co(cavity.data)
+    rig.bind_weights(finalize(cavity), None, weights)
+    mesh.join([body, rim, cavity])
+    rig.add_shape_keys(body, np.concatenate([sdf_co, rim_co, cavity_co]))
+    tongue = mouth.build_tongue()
+    tongue.data.materials.append(mats["tongue"])
+    weights = mouth.tongue_weights(mesh.get_co(tongue.data))
+    rig.bind_weights(finalize(tongue), skeleton, weights)
 
     eye_mat = materials.eye(eye_img)
     lids = []

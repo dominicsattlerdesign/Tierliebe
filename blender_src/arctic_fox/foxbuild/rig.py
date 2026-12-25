@@ -2,9 +2,9 @@
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
-from . import shape
+from . import mouth, shape
 from .mesh import activate, get_co, yaw
-from .sdf import ellipsoid, smoothstep
+from .sdf import smoothstep
 
 LID_OPEN = {"upper": 84.0, "lower": 84.0}   # Grad, um die die Lider in Ruhe geoeffnet sind
 
@@ -25,6 +25,10 @@ def bone_table():
         "jaw": ((0, -.24, .545), (0, -.39, .530), "head", True),
         "nose": (tuple(shape.NOSE_C + [0, .03, 0]), tuple(shape.NOSE_C + [0, -.02, 0]), "head", False),
     }
+    t = mouth.TONGUE
+    b["lip_lower"] = ((0, -.400, .550), (0, -.430, .550), "jaw", True)
+    b["tongue_01"] = (t[0], t[1], "jaw", False)
+    b["tongue_02"] = (t[1], t[2], "tongue_01", False)
     for i in range(len(n) - 1):
         b[f"tail_{i + 1:02d}"] = (n[i], n[i + 1], f"tail_{i:02d}" if i else "hips", True)
     for s, x in (("L", 1), ("R", -1)):
@@ -107,11 +111,17 @@ def bind_body(body, rig, co):
         W[:, ix[k]] -= moved
         W[:, ix["ribcage"]] += moved
     # Kiefer: nur Kinn und Unterlippe
-    chin = smoothstep(.030, -.004, ellipsoid(q, (0, -.345, .522), (.052, .062, .024))) * smoothstep(.552, .536, co[:, 2])
-    W[:, ix["head"]] += W[:, ix["jaw"]]
-    W[:, ix["jaw"]] = 0
+    lip = np.empty(len(co), int)
+    body.data.attributes["lip"].data.foreach_get("value", lip)
+    chin = mouth.jaw_share(co, lip)
+    for k in ("jaw", "lip_lower"):
+        W[:, ix["head"]] += W[:, ix[k]]
+        W[:, ix[k]] = 0
     W = W * (1 - chin[:, None])
-    W[:, ix["jaw"]] = chin * np.maximum(W.sum(1) + chin, 1e-6)
+    total = np.maximum(W.sum(1) + chin, 1e-6)
+    lower_lip = chin * mouth.lip_part(co)
+    W[:, ix["lip_lower"]] = lower_lip * total
+    W[:, ix["jaw"]] = (chin - lower_lip) * total
     # auf 4 Einfluesse begrenzen, normalisieren
     order = np.argsort(-W, 1)
     np.put_along_axis(W, order[:, 4:], 0, 1)
@@ -123,6 +133,17 @@ def bind_body(body, rig, co):
         for v in np.nonzero(W[:, i] > 1e-4)[0]:
             g.add([int(v)], float(W[v, i]), "REPLACE")
     return empty
+
+
+def bind_weights(ob, rig, weights):
+    """weights: Knochen -> Gewicht je Vertex. Ohne rig nur Gruppen anlegen."""
+    for bone, w in weights.items():
+        g = ob.vertex_groups.new(name=bone)
+        for i in np.nonzero(w > 1e-4)[0]:
+            g.add([int(i)], float(w[i]), "REPLACE")
+    if rig:
+        ob.parent = rig
+        ob.modifiers.new("Armature", "ARMATURE").object = rig
 
 
 def bind_rigid(ob, rig, bone):

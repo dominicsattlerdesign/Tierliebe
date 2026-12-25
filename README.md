@@ -14,7 +14,8 @@
 | Ziehen mit linker oder mittlerer Maustaste / ein Finger | Kamera drehen |
 | Mausrad / zwei Finger | Zoom |
 | R oder Doppelklick | Startansicht |
-| 1 / 2 / 3 | Stehen / Sitzen / Schlafen |
+| 1 / 2 / 3 / 4 | Stehen / Sitzen / Schlafen / Laufen (auf der Stelle) |
+| 5 / 6 / 7 / 8 | Gähnen / Hecheln / Kauen / Schlecken |
 
 ## Dokumentation
 

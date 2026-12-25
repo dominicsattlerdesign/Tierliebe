@@ -15,8 +15,9 @@ blender_src/arctic_fox/  Quelle des Modells (von Godot ignoriert)
   foxbuild/mesh.py       Oberfläche, Augen, Lider, Nase
   foxbuild/textures.py   UVs, Farben, Texturen
   foxbuild/rig.py        Knochen und Gewichte
+  foxbuild/mouth.py      Lippen, Mundhöhle und Zunge
   foxbuild/posing.py     Posen rechnen: Vorwärtskinematik, Bein-IK, Schwanzführung
-  foxbuild/postures.py   Haltungen stehen, sitzen, schlafen und Zwischenstufen
+  foxbuild/postures.py   Haltungen stehen, sitzen, schlafen, Zwischenstufen und Laufzyklus
   foxbuild/animations.py Animationen
   foxbuild/materials.py  PBR-Materialien
 ```
@@ -46,13 +47,13 @@ Beim Verformen des Meshes bleiben die Fell-UV-Ebenen gültig, bei neuer Topologi
 Der Fuchs ist 1 Einheit hoch, steht auf y = 0 und schaut in Godot nach +Z (Blender: −Y). Die reale Größe
 im Spiel wird später über eine gleichmäßige Skalierung der Szene gesetzt.
 
-## Rig (39 Knochen)
+## Rig (42 Knochen)
 
 ```
 root
 └ hips
   ├ spine › chest › neck › head        (ribcage hängt an chest, nur zum Atmen)
-  │         │              ├ jaw, nose
+  │         │              ├ jaw › lip_lower, tongue_01 › tongue_02; nose
   │         │              ├ ear_01 › ear_02            (L/R)
   │         │              └ eye, eyelid_upper, eyelid_lower, eye_rim (L/R)
   │         └ front_upper_leg › front_lower_leg › front_paw  (L/R)
@@ -69,17 +70,26 @@ root
 ## Animationen
 
 Die Clips entstehen in `foxbuild/animations.py` und stecken im GLB. Der Node `IdleLife` spielt die Ruheschleife und
-startet Blinzeln und Ohrenzucken zufällig auf eigenen AnimationPlayern. Deshalb gilt: **Haltungen dürfen keine Lid-
-und Ohrknochen bewegen** (der Test prüft das). Ausnahme sind die Schlafclips: Sie steuern die Lider selbst, solange
+startet Blinzeln, Ohrenzucken und Mundgesten auf eigenen AnimationPlayern. Deshalb gilt: **Haltungen dürfen keine
+Lid-, Ohr- und Mundknochen bewegen** (der Test prüft das). Ausnahme sind die Schlafclips: Sie steuern die Lider selbst, solange
 ist das Blinzeln aus.
 
-Haltungen wechselt man mit `IdleLife.go_to(&"sit")` (`stand`, `sit`, `sleep`). Der Weg führt immer über die Nachbarn,
+Haltungen wechselt man mit `IdleLife.go_to(&"sit")` (`walk`, `stand`, `sit`, `sleep`). Der Weg führt immer über die Nachbarn,
 das Signal `posture_reached` meldet die Ankunft. Übergänge nicht direkt am AnimationPlayer überspringen: `idle` bewegt
 die Beine nicht und würde sie sonst in der Sitzhaltung stehen lassen.
  `IdleLife.active = false` schaltet das Ruheverhalten ab.
 
 Godot ergänzt beim Import in jedem Clip Spuren für alle animierten Knochen. Das Import-Skript
 `shared/animation/strip_rest_tracks.gd` entfernt sie wieder; es ist in den Import-Einstellungen des GLB eingetragen.
+
+Mundgesten startet man mit `IdleLife.gesture(&"yawn")` (`yawn`, `pant`, `chew`, `lick`). Im Schlaf und während einer
+laufenden Geste gibt der Aufruf `false` zurück.
+
+`walk` läuft auf der Stelle. Wer den Fuchs durch die Welt bewegt, verschiebt ihn mit `IdleLife.walk_speed`, dann rutschen
+die Pfoten nicht. Schrittlänge und Takt stehen oben beim Laufzyklus in `foxbuild/postures.py`.
+
+Der Kiefer öffnet mit positiver X-Drehung von `jaw`. `lip_lower` senkt dabei die Lippenmitte (siehe `_mouth` in
+`foxbuild/animations.py`), sonst behält die Unterlippe ihre Herzform.
 
 ## Fell
 

@@ -60,8 +60,12 @@ def simple():
     lid.use_backface_culling = False
     edge = _principled("fox_eyelid_edge", (.016, .009, .008), .45)[0]
     edge.use_backface_culling = False
+    mouth = _principled("fox_mouth", (.050, .007, .011), .7)[0]
+    mouth.use_backface_culling = False
     return {
         "nose": _principled("fox_nose", (.010, .008, .009), .26)[0],
+        "mouth": mouth,
+        "tongue": _principled("fox_tongue", (.78, .20, .22), .42)[0],
         "lid": lid,
         "lid_edge": edge,
         "rim": _principled("fox_eye_rim", (.016, .009, .008), .85)[0],

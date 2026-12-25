@@ -91,6 +91,41 @@ def between(rig, a, b, t):
     return p
 
 
+# Gang auf der Stelle: linke Hinter-, linke Vorder-, rechte Hinter-, rechte Vorderpfote
+WALK_SECONDS = .8
+WALK_STANCE = .62                                                    # Anteil des Zyklus mit Bodenkontakt
+WALK_REACH = .046                                                    # Pfote schwingt so weit vor und zurueck
+WALK_SPEED = 2 * WALK_REACH / (WALK_STANCE * WALK_SECONDS)           # hierbei rutschen die Pfoten nicht
+WALK_OFFSET = {("hind", "L"): 0., ("front", "L"): .25, ("hind", "R"): .5, ("front", "R"): .75}
+
+
+def walk(rig, phase, amount=1.):
+    """Laufpose; phase 0..1 im Zyklus, amount blendet zwischen Stand (0) und vollem Gang (1)."""
+    p = Pose(rig)
+    wave = lambda k, shift=0.: amount * np.sin(2 * np.pi * (k * phase + shift))
+    p.shift["hips"] = np.array([.006 * wave(1, .20), 0, -.012 * amount + .005 * wave(2, .10)])
+    p.turn("hips", x=1.2 * wave(2), y=3.5 * wave(1, .20), z=3.5 * wave(1, .05))
+    p.turn("spine", y=-2 * wave(1, .20), z=-3 * wave(1, .05))
+    p.turn("chest", y=-3 * wave(1, .20), z=-2 * wave(1, .05))
+    p.turn("neck", x=3 * amount + 1.5 * wave(2, .25))
+    p.turn("head", x=-3 * amount - 2.2 * wave(2, .18), y=2 * wave(1, .15), z=1.5 * wave(1, .05))
+    for i in range(1, 7):
+        p.turn(f"tail_{i:02d}", x=.8 * wave(2, -.06 * i), z=(1.6 + .9 * i) * wave(1, -.07 * i))
+    for (kind, s), (ankle, _) in _stand(p).items():
+        u = (phase + WALK_OFFSET[kind, s]) % 1
+        if u < WALK_STANCE:
+            y, lift = -1 + 2 * u / WALK_STANCE, 0.
+        else:
+            v = (u - WALK_STANCE) / (1 - WALK_STANCE)
+            y, lift = 1 - 2 * float(smoothstep(0, 1, v)), float(np.sin(np.pi * v))
+        ankle += amount * np.array([0, WALK_REACH * y, .036 * lift])
+        p.leg(kind, s, ankle, 1 if kind == "hind" else -1, paw=amount * 24 * lift)
+    if amount < .25:                                                 # im Stand exakt die Ruhepose
+        for bone in LEG_BONES:
+            p.local[bone] = _slerp(np.eye(3), p.local[bone], float(smoothstep(0, .25, amount)))
+    return p
+
+
 def hold(rig, name):
     p = Pose(rig)
     _place_feet(p, POSTURES[name](p))

@@ -1,6 +1,6 @@
 """Animationen des Fuchses als Blender-Actions; jede landet unter ihrem Namen im GLB.
 
-Regel: Blinzeln und Ohrenzucken bewegen nur Knochen, die Haltungen nicht nutzen, damit alles
+Regel: Blinzeln, Ohrenzucken und Mundgesten bewegen nur Knochen, die Haltungen nicht nutzen, damit alles
 gleichzeitig laufen kann. Ausnahme: Beim Schlafen steuern die Schlafclips selbst die Lider. "-loop" markiert Schleifen fuer Godot.
 """
 import bpy
@@ -45,7 +45,7 @@ class _Clip:
 
 
 def _posture_bones(p):
-    return [b for b in p.rest if b != "root" and not b.startswith(("ear_", "eye", "jaw", "nose", "ribcage"))]
+    return [b for b in p.rest if b != "root" and not b.startswith(("ear_", "eye", "jaw", "lip_", "tongue", "nose", "ribcage"))]
 
 
 LIDS = [f"eyelid_{k}_{s}" for k in ("upper", "lower") for s in "LR"]
@@ -104,6 +104,26 @@ def _sleep(rig):
         c.pose(p, f, _posture_bones(p) + LIDS, scales)
 
 
+def _walk(rig):
+    c = _Clip(rig, "walk-loop")
+    n = round(postures.WALK_SECONDS * FPS)
+    for f in range(n + 1):
+        p = postures.walk(rig, f / n)
+        p.shift["neck"] = np.zeros(3)
+        c.pose(p, f, _posture_bones(p), _breathe(0))
+
+
+def _walk_ramp(rig, name, start):
+    """Anlaufen endet und Anhalten beginnt bei Phase 0 der Laufschleife."""
+    c = _Clip(rig, name)
+    n = round(postures.WALK_SECONDS * .75 * FPS)
+    for f in range(n + 1):
+        t = f / n
+        p = postures.walk(rig, (t - 1 if start else t) * .75 % 1, float(smoothstep(0, 1, t if start else 1 - t)))
+        p.shift["neck"] = np.zeros(3)
+        c.pose(p, f, _posture_bones(p), _breathe(0))
+
+
 def _idle(rig):
     """8 Sekunden: atmen, Kopf wiegt und schaut kurz neugierig, Schwanz schwingt weich nach."""
     c = _Clip(rig, "idle-loop")
@@ -131,6 +151,61 @@ def _blink(rig):
         c.pose(p, f, LIDS, scales)
 
 
+MOUTH_BONES = ["jaw", "lip_lower", "tongue_01", "tongue_02"]
+
+
+def _mouth(p, open_deg=0., out=0., tip=0., lift=0., slide=0.):
+    """open_deg: Kiefer; out: Zunge heraus (0..1); tip: Zungenspitze neigen (+ nach unten); lift: ganze Zunge anheben."""
+    p.turn("jaw", x=open_deg, z=slide)
+    p.shift["lip_lower"] = np.array([0, 0, -.011 * float(smoothstep(0, 9, open_deg))])
+    p.shift["tongue_01"] = np.array([0, -.044 * out, .025 * min(out, 1)])
+    p.turn("tongue_01", x=-lift)
+    p.turn("tongue_02", x=tip)
+
+
+def _mouth_clip(rig, name, seconds, keys, eyes=None):
+    """keys(t) liefert die Argumente fuer _mouth, eyes(t) wie weit die Augen zu sind."""
+    c = _Clip(rig, name)
+    n = round(seconds * FPS)
+    for f in range(n + 1):
+        p = Pose(rig)
+        _mouth(p, **keys(f / n))
+        c.pose(p, f, MOUTH_BONES + (LIDS if eyes else []), postures.close_eyes(p, eyes(f / n)) if eyes else None)
+
+
+def _bump(t, a, b, c, d):
+    """0 bis a, 1 von b bis c, 0 ab d."""
+    return float(smoothstep(a, b, t) * smoothstep(d, c, t))
+
+
+def _yawn(rig):
+    def keys(t):
+        k = _bump(t, .0, .38, .62, .95)
+        return dict(open_deg=27 * k + 1.5 * k * np.sin(TAU * 5 * t), out=.35 * k, tip=-34 * k, lift=6 * k)
+    _mouth_clip(rig, "yawn", 2.4, keys, lambda t: _bump(t, .10, .36, .66, .90))
+
+
+def _pant(rig):
+    def keys(t):
+        k, w = _bump(t, 0, .10, .90, 1), TAU * 13 * t
+        return dict(open_deg=k * (15 + 2.5 * np.sin(w)), out=k * (1.45 + .12 * np.sin(w - .8)), tip=k * (48 + 5 * np.sin(w - 1.2)))
+    _mouth_clip(rig, "pant", 4., keys)
+
+
+def _chew(rig):
+    def keys(t):
+        k = _bump(t, 0, .08, .92, 1)
+        return dict(open_deg=8 * k * (.5 - .5 * np.cos(TAU * 6 * t)), slide=1.8 * k * np.sin(TAU * 6 * t))
+    _mouth_clip(rig, "chew", 2.4, keys)
+
+
+def _lick(rig):
+    def keys(t):
+        k = _bump(t, .10, .35, .60, .85)
+        return dict(open_deg=13 * _bump(t, .0, .22, .72, 1.), out=2. * k, tip=-74 * k, lift=9 * k)
+    _mouth_clip(rig, "lick", .9, keys)
+
+
 def _ear_twitch(rig, side):
     c = _Clip(rig, f"ear_twitch_{side}")
     sign = 1 if side == "L" else -1
@@ -142,12 +217,14 @@ def _ear_twitch(rig, side):
 
 def build(rig):
     bpy.context.scene.render.fps = FPS
-    makers = [_idle, _sit, _sleep,
+    makers = [_idle, _sit, _sleep, _walk,
+              lambda r: _walk_ramp(r, "walk_start", True),
+              lambda r: _walk_ramp(r, "walk_stop", False),
               lambda r: _transition(r, "sit_down", "stand", "sit", 1.1, nod=6),
               lambda r: _transition(r, "stand_up", "sit", "stand", 1.0, nod=8),
               lambda r: _transition(r, "lie_down", "sit", "sleep", 2.0, eyes=(.45, .95)),
               lambda r: _transition(r, "wake_up", "sleep", "sit", 1.8, eyes=(.45, .1)),
-              _blink, lambda r: _ear_twitch(r, "L"), lambda r: _ear_twitch(r, "R")]
+              _yawn, _pant, _chew, _lick, _blink, lambda r: _ear_twitch(r, "L"), lambda r: _ear_twitch(r, "R")]
     for make in makers:
         make(rig)
         rig.animation_data.action = None

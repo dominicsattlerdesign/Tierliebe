@@ -1,6 +1,6 @@
 # Baby-Polarfuchs: Status
 
-Stand: Prototyp 6 (Sitzen und Schlafen)
+Stand: Prototyp 7 (Mund, Zunge und Laufen)
 
 ![Gesicht](bilder/polarfuchs_gesicht.png)
 
@@ -17,14 +17,25 @@ Stand: Prototyp 6 (Sitzen und Schlafen)
 
 **Technik**
 - [x] Geschlossenes, symmetrisches Mesh aus Quads (rund 9.000), zusammen etwa 25.000 Dreiecke ohne Fellschichten
-- [x] Skelett mit 39 Knochen und Gewichten, Blinzeln über Lidknochen, 3 Mimik-Formen
+- [x] Skelett mit 42 Knochen und Gewichten, Blinzeln über Lidknochen, 3 Mimik-Formen
 - [x] PBR-Materialien: Körper (Albedo, Normal, ORM je 2048²), Auge (1024²), Nase, Lid, Lidkante, Lidrand, Glanzpunkt
-- [x] Animationen im GLB: `idle`, `sit`, `sleep` (je 8 s Schleife), `sit_down`, `stand_up`, `lie_down`, `wake_up`,
+- [x] Animationen im GLB: `idle`, `sit`, `sleep` (je 8 s Schleife), `walk` (0,8 s Schleife), `walk_start`,
+  `walk_stop`, `yawn`, `pant`, `chew`, `lick`, `sit_down`, `stand_up`, `lie_down`, `wake_up`,
   `blink`, `ear_twitch_L`, `ear_twitch_R`
 - [x] GLB-Export; das GLB funktioniert auch ohne den Fell-Shader
 
 **Testszene**
 - [x] Fuchs mittig, Orbit-Kamera mit Zoom (Maus und Touch), Dreipunktlicht, neutraler Hintergrund, Boden
+
+## Neu in Prototyp 7: Mund, Zunge und Laufen
+
+- Der Mund lässt sich öffnen: Lippen, Mundhöhle und bewegliche Zunge. Geschlossen sieht das Gesicht aus wie vorher
+- Gesten: gähnen, hecheln, kauen, Nase schlecken. Schlecken und Gähnen kommen ab und zu von selbst, Gähnen auch nach dem Aufwachen
+- Laufen auf der Stelle, mit Anlaufen und Anhalten. Bei 0,185 m/s rutschen die Pfoten nicht
+- In der Testszene: Taste 4 laufen, 5 bis 8 Gesten
+- Bekannt: An den Mundwinkeln liegen 12 winzige gefaltete Kanten (unter 7 mm), im Bild nicht zu sehen
+
+![Mund und Laufen](bilder/mund_laufen.png)
 
 ## Neu in Prototyp 6: Sitzen und Schlafen
 
@@ -88,7 +99,7 @@ Links vorher, rechts nachher:
 
 ## Bekannte Schwächen
 
-- Der Mund lässt sich nicht öffnen: Es gibt keine Mundhöhle, Zunge oder Zähne. `jaw` bewegt nur das Kinn.
+- Der Mund hat keine Zähne.
 - Aus nächster Nähe sind an langen Haarspitzen feine Treppenstufen sichtbar (Eigenheit von Schichtfell).
 - Die Pfotenballen sind nur Farbe, nicht modelliert.
 - Die UVs sind automatisch zerlegt (viele kleine Inseln) und zum Bemalen von Hand unpraktisch.
@@ -97,8 +108,8 @@ Links vorher, rechts nachher:
 
 ## Fehlt noch
 
-- [ ] Weitere Animationen (Laufen, freudiges Wedeln, Fressen, Gähnen)
-- [ ] Mundhöhle, Zunge und mehr Mimik
+- [ ] Weitere Animationen (Rennen, Umdrehen, freudiges Wedeln, zum Futter bücken)
+- [ ] Zähne und mehr Mimik
 - [ ] IK und Steuerknochen zum Animieren in Blender
 - [ ] Bewegung im Fell (Wind, Nachschwingen)
 - [ ] Fell-Qualitätsstufen je Gerät und Entfernung

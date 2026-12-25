@@ -21,3 +21,5 @@ layers = 8
 script = ExtResource("3_idle")
 player = NodePath("../Model/AnimationPlayer")
 twitches = Array[StringName]([&"ear_twitch_L", &"ear_twitch_R"])
+random_gestures = Array[StringName]([&"lick", &"yawn"])
+gesture_after_sleep = &"yawn"
