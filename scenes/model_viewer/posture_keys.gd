@@ -17,6 +17,9 @@ const MOODS: Dictionary[Key, StringName] = {KEY_F: &"happy", KEY_G: &"curious", 
 @export var quality: FurQuality
 @export var strong_wind := Vector3(1.2, 0.0, 0.5)
 
+## Kurve, die ohne Tasten gilt, etwa beim Test auf dem Handy.
+var held_steer := 0.0
+
 @onready var _calm_wind := fur.wind
 
 const LEVEL_NAMES: Array[String] = ["automatisch", "hoch", "mittel", "niedrig"]
@@ -28,7 +31,7 @@ func _process(delta: float) -> void:
 	life.steer = 0.0
 	if life.is_moving():
 		# Reichlich; IdleLife begrenzt auf die engste Kurve, die zum Tempo passt
-		life.steer = 9.0 * (float(Input.is_physical_key_pressed(KEY_A)) - float(Input.is_physical_key_pressed(KEY_D)))
+		life.steer = held_steer + 9.0 * (float(Input.is_physical_key_pressed(KEY_A)) - float(Input.is_physical_key_pressed(KEY_D)))
 	fur.travel = life.body.global_basis.z * life.current_speed()
 	_title_wait -= delta
 	if _title_wait <= 0.0:

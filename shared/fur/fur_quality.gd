@@ -103,7 +103,9 @@ func _apply() -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera != null and target != null and camera.projection == Camera3D.PROJECTION_PERSPECTIVE:
 		var distance := camera.global_position.distance_to(target.global_transform * target.get_aabb().get_center())
-		var height := get_viewport().get_visible_rect().size.y * get_viewport().get_final_transform().get_scale().y
+		# Der Blickwinkel gilt je nach Kamera fuer die Hoehe oder die Breite des Bildes
+		var side := get_viewport().get_visible_rect().size * get_viewport().get_final_transform().get_scale()
+		var height := (side.y if camera.keep_aspect == Camera3D.KEEP_HEIGHT else side.x) * get_viewport().scaling_3d_scale
 		share = share_for(height / (2.0 * maxf(distance, 0.01) * tan(deg_to_rad(camera.fov * 0.5))))
 	for fur in furs:
 		fur.coarse = COARSE[current]

@@ -199,7 +199,7 @@ Links vorher, rechts nachher:
 - [ ] Weitere Animationen (trinken, spielen, sich strecken)
 - [ ] Weitere Stimmungen (müde, erschrocken, beleidigt)
 - [ ] IK und Steuerknochen zum Animieren in Blender
-- [ ] Test auf einem echten Smartphone (bisher nur der Mobil-Renderer am Rechner)
+- [ ] Test auf einem echten Smartphone (Test-App für Android ist gebaut, siehe [ANDROID_TEST.md](ANDROID_TEST.md), Ergebnis steht aus)
 - [ ] Handgemachte Retopologie und UVs für die Endfassung
 
 ## Geprüft
@@ -210,4 +210,4 @@ Links vorher, rechts nachher:
 **Vom Auftraggeber geprüft:** Testszene mit langem Fell (Prototyp 7) läuft auf dem eigenen Rechner flüssig.
 
 **Nicht geprüft:** Bildrate und Aussehen auf einem Smartphone (hier wurde nur per Software gerendert),
-Touch-Bedienung auf einem Gerät sowie der Bau mit einer installierten Blender-Version statt `bpy`.
+Touch-Bedienung und Start der Test-App auf einem Gerät sowie der Bau mit einer installierten Blender-Version statt `bpy`.
