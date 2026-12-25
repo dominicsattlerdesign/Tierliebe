@@ -1,6 +1,6 @@
 # Baby-Polarfuchs: Status
 
-Stand: Prototyp 1
+Stand: Prototyp 2 (Aussehen verfeinert)
 
 ![Gesicht](bilder/polarfuchs_gesicht.png)
 
@@ -16,19 +16,27 @@ Stand: Prototyp 1
 - [x] Weißes bis cremefarbenes Fell, gekämmt und je nach Körperstelle unterschiedlich lang
 
 **Technik**
-- [x] Geschlossenes, symmetrisches Mesh aus Quads (rund 10.000), zusammen etwa 26.000 Dreiecke ohne Fellschichten
+- [x] Geschlossenes, symmetrisches Mesh aus Quads (rund 10.000), zusammen etwa 28.000 Dreiecke ohne Fellschichten
 - [x] Skelett mit 36 Knochen und Gewichten, Blinzeln über Lidknochen, 3 Mimik-Formen
-- [x] PBR-Materialien: Körper (Albedo, Normal, ORM je 2048²), Auge (1024²), Nase, Lid, Lidkante, Glanzpunkt
+- [x] PBR-Materialien: Körper (Albedo, Normal, ORM je 2048²), Auge (1024²), Nase, Lid, Lidkante, Lidrand, Glanzpunkt
 - [x] GLB-Export; das GLB funktioniert auch ohne den Fell-Shader
 
 **Testszene**
 - [x] Fuchs mittig, Orbit-Kamera mit Zoom (Maus und Touch), Dreipunktlicht, neutraler Hintergrund, Boden
 
+## Neu in Prototyp 2
+
+- Kompakter und babyhafter: größerer Kopf, niedrigere Beine, breiterer Körper
+- Lidrand als eigene, glatte Geometrie statt gemalter Linie; macht die Mimik mit
+- Kurzes Fell auf den Lidern
+- Größere Iris und Schatten unter dem Oberlid für einen weicheren Blick
+- Mundlinie wird nicht mehr vom Fell zerfranst
+- Schopf aus längerem Fell
+
 ## Bekannte Schwächen
 
-- Die Lider haben kein Fell und wirken geschlossen glatt.
+- Bei geschlossenen Augen bleibt der dunkle Lidrand als voller Ring sichtbar.
 - Der Mund lässt sich nicht öffnen: Es gibt keine Mundhöhle, Zunge oder Zähne. `jaw` bewegt nur das Kinn.
-- Der dunkle Lidrand ist aus der Nähe leicht ausgefranst.
 - Die Pfotenballen sind nur Farbe, nicht modelliert.
 - Die UVs sind automatisch zerlegt (viele kleine Inseln) und zum Bemalen von Hand unpraktisch.
 - Topologie automatisch erzeugt: keine gezielten Kantenringe um Augen, Maul und Gelenke. Starke Beugung kann Falten zeigen.

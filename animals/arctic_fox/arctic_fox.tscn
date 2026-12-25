@@ -7,6 +7,11 @@
 
 [node name="Model" parent="." instance=ExtResource("1_model")]
 
-[node name="FurShells" type="Node" parent="." node_paths=PackedStringArray("target")]
+[node name="BodyFur" type="Node" parent="." node_paths=PackedStringArray("target")]
 script = ExtResource("2_fur")
 target = NodePath("../Model/fox_rig/Skeleton3D/arctic_fox_body")
+
+[node name="EyelidFur" type="Node" parent="." node_paths=PackedStringArray("target")]
+script = ExtResource("2_fur")
+target = NodePath("../Model/fox_rig/Skeleton3D/arctic_fox_eyelids")
+layers = 8

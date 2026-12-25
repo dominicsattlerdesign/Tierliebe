@@ -88,7 +88,7 @@ func _test_fox_scene() -> void:
 	var fox: Node3D = load("res://animals/arctic_fox/arctic_fox.tscn").instantiate()
 	root.add_child(fox)
 	await process_frame
-	var fur: FurShells = fox.get_node("FurShells")
+	var fur: FurShells = fox.get_node("BodyFur")
 	var count := func() -> int:
 		var n := 0
 		var m: Material = fur.target.get_surface_override_material(0).next_pass

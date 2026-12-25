@@ -6,7 +6,7 @@ from . import shape
 from .mesh import activate, get_co, yaw
 from .sdf import ellipsoid, smoothstep
 
-LID_OPEN = {"upper": 88.0, "lower": 70.0}   # Grad, um die die Lider in Ruhe geoeffnet sind
+LID_OPEN = {"upper": 80.0, "lower": 84.0}   # Grad, um die die Lider in Ruhe geoeffnet sind
 
 
 def bone_table():
@@ -51,6 +51,7 @@ def build_armature():
     bpy.ops.object.mode_set(mode="EDIT")
     for name, (h, t, parent, deform) in bone_table().items():
         eb = arm.edit_bones.new(name)
+        h, t = (tuple(v) for v in shape.proportions([h, t]))
         eb.head, eb.tail = h, t
         # Lokale X-Achse = Fuchs-Querachse: positive X-Drehung ist bei allen Gelenken dieselbe Bewegung
         y = (Vector(t) - Vector(h)).normalized()
@@ -58,19 +59,20 @@ def build_armature():
         eb.use_deform = deform
         if parent:
             eb.parent = arm.edit_bones[parent]
-            eb.use_connect = (Vector(h) - eb.parent.tail).length < 1e-6
+            eb.use_connect = (Vector(h) - eb.parent.tail).length < 1e-5
     bpy.ops.object.mode_set(mode="OBJECT")
     return ob
 
 
-def bind_body(body, rig):
-    """Automatische Bone-Heat-Gewichte, danach gezielte Korrekturen; max. 4 Einfluesse."""
+def bind_body(body, rig, co):
+    """co: Vertices vor shape.proportions (die Masken rechnen in SDF-Koordinaten).
+
+    Automatische Bone-Heat-Gewichte, danach gezielte Korrekturen; max. 4 Einfluesse."""
     activate(body)
     rig.select_set(True)
     bpy.context.view_layer.objects.active = rig
     bpy.ops.object.parent_set(type="ARMATURE_AUTO")
     names = [g.name for g in body.vertex_groups]
-    co = get_co(body.data)
     W = np.zeros((len(co), len(names)))
     for v in body.data.vertices:
         for g in v.groups:
@@ -126,10 +128,10 @@ def open_lid(ob, side, upper):
     ob.data.transform(Matrix.Translation(c) @ Matrix.Rotation(-ang, 4, Vector(yaw([1, 0, 0], side * shape.EYE_YAW))) @ Matrix.Translation(-c))
 
 
-def add_shape_keys(body):
-    co = get_co(body.data)
+def add_shape_keys(body, co):
+    """co: Vertices vor shape.proportions."""
     body.shape_key_add(name="Basis")
     for name, d in shape.shape_keys(co).items():
         k = body.shape_key_add(name=name)
-        k.data.foreach_set("co", (co + d).ravel())
+        k.data.foreach_set("co", shape.proportions(co + d).ravel())
         k.value = 0

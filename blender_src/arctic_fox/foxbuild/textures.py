@@ -3,7 +3,7 @@ import os
 import bpy
 import numpy as np
 from . import shape
-from .mesh import activate, get_co, smooth_normals
+from .mesh import activate, get_co, set_co, smooth_normals
 from .sdf import normalize, smoothstep
 
 FUR_WARM = np.array([.925, .875, .805])
@@ -30,27 +30,48 @@ def _loops(me, layer=0):
     return vi, uv.reshape(-1, 2)
 
 
-def fur_attributes(ob):
+def write_fur_layers(ob, rest, length, direction):
     """UV1 = Fellrichtung im Tangentenraum, UV2/UV3 = Ruheposition xyz + Felllaenge.
 
     V wird beim glTF-Export gespiegelt (v -> 1-v), deshalb liegt hier 1-Wert in V.
     """
     me = ob.data
-    co = get_co(me)
-    n = smooth_normals(co)
-    length, direction = shape.fur_length(co, n), shape.comb(co, n)
     me.calc_tangents(uvmap="UVMap")
     vi, _ = _loops(me)
     t = np.empty(len(vi) * 3); me.loops.foreach_get("tangent", t); t = t.reshape(-1, 3)
     b = np.empty(len(vi) * 3); me.loops.foreach_get("bitangent", b); b = b.reshape(-1, 3)
     d = direction[vi]
     sets = {"fur_comb": np.stack([np.sum(d * t, 1), 1 - np.sum(d * b, 1)], 1),
-            "fur_rest_xy": np.stack([co[vi, 0], 1 - co[vi, 1]], 1),
-            "fur_rest_z_len": np.stack([co[vi, 2], 1 - length[vi]], 1)}
+            "fur_rest_xy": np.stack([rest[vi, 0], 1 - rest[vi, 1]], 1),
+            "fur_rest_z_len": np.stack([rest[vi, 2], 1 - length[vi]], 1)}
     me.free_tangents()
     for name, data in sets.items():
         me.uv_layers.new(name=name).data.foreach_set("uv", data.ravel())
     me.uv_layers.active_index = 0
+
+
+def body_fur(ob):
+    """Fell-Attribute des Koerpers; bringt das Mesh dabei auf die endgueltigen Proportionen."""
+    co = get_co(ob.data)
+    n = smooth_normals(co)
+    length, direction = shape.fur_length(co, n), shape.comb(co, n)
+    rest = shape.proportions(co)
+    set_co(ob.data, rest)
+    write_fur_layers(ob, rest, length, direction)
+
+
+def lid_fur(ob, side, upper):
+    """Kurzes Fell auf dem geschlossenen Lid, zur Lidkante hin auslaufend."""
+    co = get_co(ob.data)
+    c = shape.EYE_C * [side, 1, 1]
+    vi, uv = _loops(ob.data)
+    u, v = np.zeros(len(co)), np.zeros(len(co))
+    u[vi], v[vi] = uv[:, 0], uv[:, 1]
+    length = .0065 * smoothstep(.05, .22, v) * smoothstep(.0, .12, u) * smoothstep(1., .88, u)
+    n = normalize(co - c)
+    d = np.tile([0, 0, -1. if upper else 1.], (len(co), 1))
+    d = normalize(d - n * np.sum(d * n, 1, keepdims=True))
+    write_fur_layers(ob, co, length, d)
 
 
 def rasterize(me, size, attrs):
@@ -172,7 +193,7 @@ def body_textures(ob, size, folder):
     pads = smoothstep(-.75, -.92, nn[:, 2]) * smoothstep(.016, .006, p[:, 2])
     blend(PAD, .9 * pads)
     eye = np.linalg.norm(q - shape.EYE_C, axis=1) - shape.SOCKET_R
-    blend(SKIN_DARK, smoothstep(.0125, .0080, eye))                          # dunkler Lidrand
+    blend(SKIN_DARK, smoothstep(.0085, .0050, eye))                          # dunkler Lidrand
     nose = np.linalg.norm((q - shape.NOSE_C) / [1.25, 1, 1], axis=1)
     blend(SKIN_DARK, .85 * smoothstep(.034, .028, nose))
     md = shape.mouth_distance(p)
@@ -214,7 +235,7 @@ def eye_texture(folder, size=1024):
     up = np.sin(th) * np.clip(a / 45, 0, 1)
     rng = np.random.default_rng(3)
     fib = sum(rng.uniform(.3, 1) * np.sin(th * k + rng.uniform(0, 6.3)) for k in (17, 29, 41, 58, 73, 97)) / 6
-    white, iris_r, pupil_r = np.array([.93, .91, .89]), 53.0, 30.0
+    white, iris_r, pupil_r = np.array([.93, .91, .89]), 55.0, 32.0
     top, low = np.array([.135, .060, .035]), np.array([.720, .400, .155])
     t = smoothstep(.55, -.85, up)[..., None]
     iris = top + (low - top) * t
@@ -226,6 +247,8 @@ def eye_texture(folder, size=1024):
     m = smoothstep(iris_r - .8, iris_r + 1.2, a)[..., None]
     sclera = white * (1 - .45 * smoothstep(iris_r + 12, iris_r, a) * .5)[..., None]
     col = col * (1 - m) + sclera * m
+    # Schatten des Oberlids: nimmt dem Blick das Starre
+    col = col * (1 - .42 * smoothstep(22, 62, np.sin(th) * a))[..., None]
     return save_png("fox_eye_albedo", col, folder)
 
 

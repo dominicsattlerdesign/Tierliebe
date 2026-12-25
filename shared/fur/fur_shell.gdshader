@@ -5,7 +5,8 @@ shader_type spatial;
 //   CUSTOM0 xyz = Ruheposition, w = Felllaenge   (aus TEXCOORD_2/3 des GLB)
 render_mode cull_back, diffuse_burley, specular_schlick_ggx, alpha_to_coverage;
 
-uniform sampler2D albedo_texture : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D albedo_texture : source_color, hint_default_white, filter_linear_mipmap_anisotropic;
+uniform vec4 albedo_color : source_color = vec4(1.0);
 uniform sampler2D orm_texture : hint_default_white, filter_linear_mipmap;
 uniform sampler3D strands : filter_linear_mipmap, repeat_enable;
 
@@ -41,6 +42,11 @@ void fragment() {
 	if (fur_len < 0.0015) {
 		discard;
 	}
+	vec3 base = texture(albedo_texture, UV).rgb * albedo_color.rgb;
+	if (max(base.r, base.g) < 0.22) {
+		// Aufgemalte dunkle Linien (Mund, Nasenrand) nicht mit Fell verdecken
+		discard;
+	}
 	vec3 p = TWIST * rest_pos;
 	vec2 clump = texture(strands, p * clump_scale).rg;
 	vec2 hair = texture(strands, p.zxy * strand_scale).rg;
@@ -56,7 +62,6 @@ void fragment() {
 	ALPHA_ANTIALIASING_EDGE = 0.3;
 	ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(albedo_texture, 0));
 
-	vec3 base = texture(albedo_texture, UV).rgb;
 	float ao = texture(orm_texture, UV).r;
 	float shade = mix(root_shade, 1.0, smoothstep(0.0, 0.9, mix(layer, h, 0.6)))
 			* mix(0.96, 1.04, hair.g) * mix(0.90, 1.05, lock.r);

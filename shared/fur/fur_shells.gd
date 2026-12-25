@@ -59,6 +59,7 @@ func rebuild() -> void:
 		var shell := ShaderMaterial.new()
 		shell.shader = SHELL_SHADER
 		shell.set_shader_parameter("albedo_texture", source.albedo_texture)
+		shell.set_shader_parameter("albedo_color", source.albedo_color)
 		shell.set_shader_parameter("orm_texture", source.ao_texture)
 		shell.set_shader_parameter("strands", STRANDS)
 		shell.set_shader_parameter("layer", float(i) / layers)

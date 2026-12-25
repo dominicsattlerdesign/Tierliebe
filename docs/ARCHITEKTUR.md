@@ -9,7 +9,8 @@ scenes/model_viewer/     Testszene mit Kamera, Licht, Boden
 tests/                   Automatischer Struktur- und Kameratest
 blender_src/arctic_fox/  Quelle des Modells (von Godot ignoriert)
   build.py               Baut .blend und .glb
-  foxbuild/shape.py      Proportionen, Gesicht, Felllänge, Fellrichtung, Mimik
+  foxbuild/shape.py      Proportionen, Gesicht, Felllänge, Fellrichtung, Mimik,
+                         Kopfgröße (HEAD_SCALE), Stauchung (BODY_SQUASH)
   foxbuild/mesh.py       Oberfläche, Augen, Lider, Nase
   foxbuild/textures.py   UVs, Farben, Texturen
   foxbuild/rig.py        Knochen und Gewichte
@@ -56,11 +57,13 @@ root
 ```
 
 - Die lokale X-Achse ist die Beugeachse der Gelenke.
-- **Blinzeln:** `eyelid_upper_*` um +88° und `eyelid_lower_*` um −70° um lokal X drehen. In der Ruhepose sind die Augen offen.
+- **Blinzeln:** `eyelid_upper_*` um +80° und `eyelid_lower_*` um −84° um lokal X drehen. In der Ruhepose sind die Augen offen.
 - **Mimik (Blend Shapes):** `mouth_smile`, `brow_raise`, `brow_worry`.
 - Höchstens 4 Knochen beeinflussen einen Vertex.
 
 ## Fell
+
+In `arctic_fox.tscn` gibt es zwei Fell-Nodes: `BodyFur` (Körper) und `EyelidFur` (Lider).
 
 `FurShells` legt mehrere leicht nach außen versetzte Schichten über das Mesh (Shell-Fell). Es liest seine Daten aus dem GLB:
 

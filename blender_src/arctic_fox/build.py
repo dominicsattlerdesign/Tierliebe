@@ -13,13 +13,20 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 
 import bpy  # noqa: E402
-from foxbuild import materials, mesh, rig, textures  # noqa: E402
+import numpy as np  # noqa: E402
+from foxbuild import materials, mesh, rig, shape, textures  # noqa: E402
 
 TARGET_FACES = 9000
 TEXTURE_SIZE = int(os.environ.get("FOX_TEXTURE_SIZE", 2048))   # 512 fuer schnelle Probelaeufe
 GLB = os.path.join(REPO, "animals", "arctic_fox", "model", "arctic_fox.glb")
 BLEND = os.path.join(HERE, "arctic_fox.blend")
 STRANDS = os.path.join(REPO, "shared", "fur", "fur_strands_3d.png")
+
+
+def finalize(ob):
+    """Einzelteil auf die endgueltigen Proportionen bringen."""
+    mesh.set_co(ob.data, shape.proportions(mesh.get_co(ob.data)))
+    return ob
 
 
 def main():
@@ -33,8 +40,9 @@ def main():
     body = mesh.build_body(TARGET_FACES)
     log(f"Koerper: {len(body.data.vertices)} Vertices, {len(body.data.polygons)} Flaechen")
     textures.unwrap(body)
-    textures.fur_attributes(body)
     tex = textures.body_textures(body, TEXTURE_SIZE, tmp)
+    sdf_co = mesh.get_co(body.data)
+    textures.body_fur(body)                                     # ab hier endgueltige Proportionen
     eye_img = textures.eye_texture(tmp)
     textures.strand_volume(STRANDS)
     log("Texturen fertig")
@@ -42,30 +50,43 @@ def main():
     mats = materials.simple()
     body.data.materials.append(materials.body(tex))
     skeleton = rig.build_armature()
-    log(f"Skelett: {len(skeleton.data.bones)} Knochen, Vertices ohne Auto-Gewicht: {rig.bind_body(body, skeleton)}")
-    rig.add_shape_keys(body)
+    log(f"Skelett: {len(skeleton.data.bones)} Knochen, Vertices ohne Auto-Gewicht: {rig.bind_body(body, skeleton, sdf_co)}")
+
+    # Lidrand als zweite Surface des Koerpers, damit er die Mimik mitmacht
+    rim = mesh.build_eye_rim()
+    rim.data.materials.append(mats["rim"])
+    rim_co = mesh.get_co(rim.data)
+    finalize(rim)
+    rim.vertex_groups.new(name="head").add(range(len(rim_co)), 1.0, "REPLACE")
+    mesh.join([body, rim])
+    rig.add_shape_keys(body, np.concatenate([sdf_co, rim_co]))
 
     eye_mat = materials.eye(eye_img)
+    lids = []
     for s, x in (("L", 1), ("R", -1)):
         eye = mesh.build_eye(x, f"arctic_fox_eye_{s}")
         eye.data.materials.append(eye_mat)
-        rig.bind_rigid(eye, skeleton, f"eye_{s}")
+        rig.bind_rigid(finalize(eye), skeleton, f"eye_{s}")
         for part in ("upper", "lower"):
-            lid = mesh.build_lid(x, part == "upper", f"arctic_fox_eyelid_{part}_{s}")
+            upper = part == "upper"
+            lid = mesh.build_lid(x, upper, f"lid_{part}_{s}")
             lid.data.materials.append(mats["lid"])
-            if part == "upper":
-                lid.data.materials.append(mats["lid_edge"])
+            lid.data.materials.append(mats["lid_edge"])
             uv = lid.data.uv_layers[0].data
             for p in lid.data.polygons:
-                p.material_index = int(part == "upper" and max(uv[i].uv[1] for i in p.loop_indices) < .11)
-            rig.open_lid(lid, x, part == "upper")
-            rig.bind_rigid(lid, skeleton, f"eyelid_{part}_{s}")
+                p.material_index = int(upper and max(uv[i].uv[1] for i in p.loop_indices) < .11)
+            textures.lid_fur(lid, x, upper)
+            rig.open_lid(lid, x, upper)
+            rig.bind_rigid(finalize(lid), skeleton, f"eyelid_{part}_{s}")
+            lids.append(lid)
+    lids = mesh.join(lids)
+    lids.name = lids.data.name = "arctic_fox_eyelids"
     glints = mesh.build_glints()
     glints.data.materials.append(mats["glint"])
-    rig.bind_rigid(glints, skeleton, "head")
+    rig.bind_rigid(finalize(glints), skeleton, "head")
     nose = mesh.build_nose()
     nose.data.materials.append(mats["nose"])
-    rig.bind_rigid(nose, skeleton, "nose")
+    rig.bind_rigid(finalize(nose), skeleton, "nose")
 
     bpy.ops.file.pack_all()
     bpy.context.preferences.filepaths.save_version = 0

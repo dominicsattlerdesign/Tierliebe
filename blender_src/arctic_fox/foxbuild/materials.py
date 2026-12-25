@@ -56,7 +56,7 @@ def eye(img):
 
 
 def simple():
-    lid = _principled("fox_eyelid", (.66, .57, .50), .9)[0]
+    lid = _principled("fox_eyelid", (.93, .90, .85), .9)[0]
     lid.use_backface_culling = False
     edge = _principled("fox_eyelid_edge", (.016, .009, .008), .45)[0]
     edge.use_backface_culling = False
@@ -64,5 +64,6 @@ def simple():
         "nose": _principled("fox_nose", (.010, .008, .009), .26)[0],
         "lid": lid,
         "lid_edge": edge,
+        "rim": _principled("fox_eye_rim", (.016, .009, .008), .85)[0],
         "glint": _principled("fox_eye_glint", (1, 1, 1), .3, 1.0)[0],
     }

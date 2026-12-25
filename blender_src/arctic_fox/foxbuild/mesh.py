@@ -29,14 +29,19 @@ def set_co(me, co):
     me.update()
 
 
-def project(me, rounds, relax=.5):
-    """Vertices auf die SDF-Oberflaeche ziehen, dazwischen tangential glaetten."""
+def project(me, rounds, relax=.5, seam=False):
+    """Vertices auf die SDF-Oberflaeche ziehen, dazwischen tangential glaetten.
+
+    seam: Vertices auf x = 0 bleiben auf der Mittelebene (fuer das halbe Mesh).
+    """
     co = get_co(me)
     ed = np.empty(len(me.edges) * 2, int)
     me.edges.foreach_get("vertices", ed)
     ed = ed.reshape(-1, 2)
     deg = np.bincount(ed.ravel(), minlength=len(co))[:, None]
+    mid = np.abs(co[:, 0]) < 1e-6 if seam else np.zeros(len(co), bool)
     for i in range(rounds + 10):
+        co[mid, 0] = 0
         if i < rounds and relax:
             avg = np.stack([np.bincount(ed[:, 0], co[ed[:, 1], k], len(co)) + np.bincount(ed[:, 1], co[ed[:, 0], k], len(co))
                             for k in range(3)], 1) / deg
@@ -44,17 +49,48 @@ def project(me, rounds, relax=.5):
         g = gradient(shape.fox, co)
         step = shape.fox(co)[:, None] * g / np.maximum(np.sum(g * g, 1, keepdims=True), .2)
         co -= np.clip(step, -.02, .02)
+    co[mid, 0] = 0
     set_co(me, co)
 
 
+def _close_ambiguous(ins):
+    """Diagonal belegte Gitterflaechen und Zellen auffuellen; sie wuerden nicht-manifolde Kanten erzeugen."""
+    for _ in range(20):
+        add = np.zeros_like(ins)
+        for ax in range(3):
+            g, a = np.moveaxis(ins, ax, 0), np.moveaxis(add, ax, 0)
+            p, q, r, t = g[:, :-1, :-1], g[:, 1:, 1:], g[:, 1:, :-1], g[:, :-1, 1:]
+            bad = (p & q & ~r & ~t) | (~p & ~q & r & t)
+            for i, j in np.ndindex(2, 2):
+                a[:, i:g.shape[1] - 1 + i, j:g.shape[2] - 1 + j] |= bad
+        n = ins.shape
+        part = lambda m, o: m[o[0]:n[0] - 1 + o[0], o[1]:n[1] - 1 + o[1], o[2]:n[2] - 1 + o[2]]
+        corners = list(np.ndindex(2, 2, 2))
+        total = sum(part(ins, o).astype(int) for o in corners)
+        for o in corners[:4]:
+            opp = tuple(1 - k for k in o)
+            both, none = part(ins, o) & part(ins, opp), ~part(ins, o) & ~part(ins, opp)
+            bad = (both & (total == 2)) | (none & (total == 6))
+            for c in corners:
+                part(add, c)[...] |= bad
+        if not (add & ~ins).any():
+            break
+        ins = ins | add
+    return ins
+
+
 def _surface_nets(voxel):
-    """Isoflaeche der SDF als Quad-Mesh (ein Vertex je geschnittener Zelle)."""
+    """Rechte Haelfte (x >= 0) der SDF-Isoflaeche als Quad-Mesh, ein Vertex je geschnittener Zelle.
+
+    Das Gitter liegt so, dass die mittleren Zellen genau auf x = 0 sitzen: Der Rand ist ohne Schnitt gerade.
+    """
     lo, hi = (np.array(b) for b in shape.BOUNDS)
+    lo[0] = -1.5 * voxel
     n = np.ceil((hi - lo) / voxel).astype(int) + 1
     axes = [lo[a] + voxel * np.arange(n[a]) for a in range(3)]
     grid = np.stack(np.meshgrid(*axes, indexing="ij"), -1).reshape(-1, 3)
     val = np.concatenate([shape.fox(c) for c in np.array_split(grid, 24)]).reshape(n)
-    ins = val < 0
+    ins = _close_ambiguous(val < 0)
     count = sum(ins[a:n[0] - 1 + a, b:n[1] - 1 + b, c:n[2] - 1 + c].astype(int) for a, b, c in np.ndindex(2, 2, 2))
     cut = (count > 0) & (count < 8)
     index = np.full(cut.shape, -1)
@@ -73,24 +109,28 @@ def _surface_nets(voxel):
             ring.append(index[c[:, 0], c[:, 1], c[:, 2]])
         faces.append(np.stack(ring, 1))
     me = bpy.data.meshes.new("arctic_fox_body")
-    me.from_pydata(verts.tolist(), [], np.concatenate(faces).tolist())
+    faces = np.concatenate(faces)
+    faces = faces[verts[faces][:, :, 0].min(1) > -voxel * .5]
+    me.from_pydata(verts.tolist(), [], faces.tolist())
     ob = _link("arctic_fox_body", me)
     activate(ob)
     return ob
 
 
 def _quad_half(voxel, target_faces):
-    """Voxel-Mesh auf die SDF ziehen, bei x=0 halbieren und die Haelfte in Quads neu vernetzen.
+    """Halbes Voxel-Mesh auf die SDF ziehen und gleichmaessig in Quads neu vernetzen.
 
     Gibt None zurueck, wenn die Haelfte nicht sauber genug fuer QuadriFlow ist.
     """
     ob = _surface_nets(voxel)
-    project(ob.data, 4, .5)
     bm = bmesh.new()
     bm.from_mesh(ob.data)
-    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0), plane_no=(1, 0, 0),
-                           clear_inner=True, dist=1e-3)
-    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=voxel * .12)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bm.to_mesh(ob.data)
+    bm.free()
+    project(ob.data, 4, .5, seam=True)
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
     bmesh.ops.triangulate(bm, faces=bm.faces)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(ob.data)
@@ -113,6 +153,8 @@ def _mirror_half(ob):
         if e.is_boundary:
             for v in e.verts:
                 v.co.x = 0
+    # Flaechen, die ganz in der Spiegelebene liegen, laegen nach dem Spiegeln doppelt
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(v.co.x == 0 for v in f.verts)], context="FACES")
     bmesh.ops.mirror(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], axis="X", merge_dist=1e-4)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     clean = all(e.is_manifold for e in bm.edges) and all(len(f.verts) == 4 for f in bm.faces)
@@ -123,7 +165,7 @@ def _mirror_half(ob):
 
 def build_body(target_faces):
     """Symmetrisches, geschlossenes Quad-Mesh. QuadriFlow ist empfindlich, daher mehrere Voxelgroessen."""
-    for voxel in (.0075, .0070, .0080, .0085, .0090):
+    for voxel in (.0080, .0075, .0085, .0090, .0070):
         ob = _quad_half(voxel, target_faces)
         if ob and _mirror_half(ob):
             break
@@ -229,6 +271,49 @@ def build_glints():
     bm.to_mesh(me)
     bm.free()
     return _link("arctic_fox_eye_glints", me)
+
+
+def build_eye_rim():
+    """Glatter, dunkler Lidrand: Rohr auf der Kante zwischen Augenhoehle und Kopf, oben kraeftiger."""
+    bm = bmesh.new()
+    count, ring = 72, 8
+    ts = np.linspace(0, 2 * np.pi, count, endpoint=False)
+    for side in (1, -1):
+        c = shape.EYE_C * [side, 1, 1]
+        a = yaw([0, -1, 0], side * shape.EYE_YAW)
+        w = np.array([0, 0, 1.])
+        u = np.cross(w, a) * -side                                      # t=0 zeigt zum aeusseren Augenwinkel
+        around = np.cos(ts)[:, None] * u + np.sin(ts)[:, None] * w
+        at = lambda th: c + (shape.SOCKET_R + .0050) * (np.cos(th)[:, None] * a + np.sin(th)[:, None] * around)
+        lo, hi = np.full(count, np.radians(15)), np.full(count, np.radians(115))
+        for _ in range(30):
+            mid = (lo + hi) / 2
+            out = shape.fox(at(mid)) > 0
+            lo, hi = np.where(out, mid, lo), np.where(out, hi, mid)
+        f = np.fft.rfft((lo + hi) / 2)
+        f[10:] = 0                                                       # Kurve glaetten
+        th = np.fft.irfft(f, count)
+        pts = at(th)
+        rad = .0026 + .0030 * np.clip(np.sin(ts) * .8 + np.cos(ts) * .35, 0, 1)
+        n = normalize(pts - c)
+        tan = normalize(np.roll(pts, -1, 0) - np.roll(pts, 1, 0))
+        b = np.cross(tan, n)
+        rows = [[bm.verts.new(pts[i] + rad[i] * (np.cos(p) * n[i] + np.sin(p) * b[i]))
+                 for p in np.linspace(0, 2 * np.pi, ring, endpoint=False)] for i in range(count)]
+        for i in range(count):
+            for j in range(ring):
+                bm.faces.new((rows[i][j], rows[(i + 1) % count][j], rows[(i + 1) % count][(j + 1) % ring], rows[i][(j + 1) % ring]))
+    return _finish(bm, "arctic_fox_eye_rim")
+
+
+def join(objects):
+    """Objekte in das erste zusammenfuehren (Materialien und Gewichte bleiben erhalten)."""
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in objects:
+        ob.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+    bpy.ops.object.join()
+    return objects[0]
 
 
 def build_nose():
