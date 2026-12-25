@@ -13,7 +13,7 @@ const STRANDS := preload("res://shared/fur/fur_strands_3d.png")
 @export var target: MeshInstance3D
 ## Surface-Index des Fell-Materials.
 @export var surface := 0
-## Anzahl Schichten: Desktop 32-48, Mobil 10-16, 0 = Fell aus.
+## Anzahl Schichten bei voller Qualitaet, 0 = Fell aus. FurQuality zeichnet davon je nach Lage nur einen Teil.
 @export_range(0, 48) var layers := 42:
 	set(value):
 		layers = value
@@ -31,7 +31,31 @@ const STRANDS := preload("res://shared/fur/fur_strands_3d.png")
 		gravity = value
 		_queue_rebuild()
 
+## 0 = feine Haare, 1 = dickere, die auch mit wenigen Schichten geschlossen wirken.
+@export_range(0.0, 1.0, 0.05) var coarse := 0.0:
+	set(value):
+		if not is_equal_approx(coarse, value):
+			coarse = value
+			_queue_rebuild()
+
 var _queued := false
+var _detail := 1.0
+var _shells: Array[ShaderMaterial] = []
+var _skin: BaseMaterial3D
+
+
+## Welcher Anteil der Schichten gezeichnet wird. Kleine Aenderungen werden uebergangen, damit das Fell
+## bei langsamer Kamerafahrt nicht staendig umspringt.
+func set_detail(value: float) -> void:
+	var wanted := roundi(layers * value)
+	if absi(wanted - layer_count()) > layer_count() * 0.1 or (value >= 1.0 and _detail < 1.0):
+		_detail = value
+		_queue_rebuild()
+
+
+## So viele Schichten werden gerade gezeichnet.
+func layer_count() -> int:
+	return clampi(roundi(layers * _detail), mini(layers, 2), layers)
 
 
 func _ready() -> void:
@@ -44,7 +68,8 @@ func _queue_rebuild() -> void:
 		rebuild.call_deferred()
 
 
-## Baut die Materialkette neu auf. Das Material aus dem GLB bleibt unveraendert.
+## Stellt die Materialkette neu ein. Das Material aus dem GLB bleibt unveraendert, vorhandene Schichten
+## werden weiterverwendet, damit ein Wechsel im laufenden Spiel nicht stockt.
 func rebuild() -> void:
 	_queued = false
 	if target == null or target.mesh == null:
@@ -54,24 +79,28 @@ func rebuild() -> void:
 	if source == null:
 		push_warning("FurShells: Surface %d hat kein Standardmaterial." % surface)
 		return
-	var next: Material = null
-	for i in range(layers, 0, -1):
+	var count := layer_count()
+	while _shells.size() < count:
 		var shell := ShaderMaterial.new()
 		shell.shader = SHELL_SHADER
 		shell.set_shader_parameter("albedo_texture", source.albedo_texture)
 		shell.set_shader_parameter("albedo_color", source.albedo_color)
 		shell.set_shader_parameter("orm_texture", source.ao_texture)
 		shell.set_shader_parameter("strands", STRANDS)
-		shell.set_shader_parameter("layer", float(i) / layers)
-		shell.set_shader_parameter("length_scale", length_scale)
-		shell.set_shader_parameter("comb_strength", comb_strength)
-		shell.set_shader_parameter("gravity", gravity)
-		shell.next_pass = next
-		next = shell
-	var skin := source.duplicate() as BaseMaterial3D
+		_shells.append(shell)
+	for i in _shells.size():
+		var shell := _shells[i]
+		shell.next_pass = _shells[i + 1] if i + 1 < count else null
+		if i < count:
+			shell.set_shader_parameter("layer", float(i + 1) / count)
+			shell.set_shader_parameter("length_scale", length_scale)
+			shell.set_shader_parameter("comb_strength", comb_strength)
+			shell.set_shader_parameter("gravity", gravity)
+			shell.set_shader_parameter("coarse", coarse)
+	if _skin == null:
+		_skin = source.duplicate() as BaseMaterial3D
 	# Haut minimal abdunkeln, damit kurzhaarige Stellen nicht heller als das Fell wirken
-	if layers > 0:
-		skin.albedo_color *= Color(0.93, 0.93, 0.93)
-	skin.next_pass = next
-	target.set_surface_override_material(surface, skin)
+	_skin.albedo_color = source.albedo_color * (Color(0.93, 0.93, 0.93) if count > 0 else Color.WHITE)
+	_skin.next_pass = _shells[0] if count > 0 else null
+	target.set_surface_override_material(surface, _skin)
 	target.extra_cull_margin = maxf(target.extra_cull_margin, 0.2 * length_scale)

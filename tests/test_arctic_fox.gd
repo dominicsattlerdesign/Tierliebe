@@ -23,6 +23,7 @@ func _initialize() -> void:
 	await _test_mouth_and_walk()
 	await _test_moods()
 	await _test_fur_motion()
+	await _test_fur_quality()
 	await _test_camera()
 	print("ERGEBNIS: %s" % ("OK" if _failed == 0 else "%d Fehler" % _failed))
 	quit(mini(_failed, 1))
@@ -417,6 +418,60 @@ func _test_fur_motion() -> void:
 	var body: MeshInstance3D = motion.meshes[0]
 	_check(body.get_instance_shader_parameter("sway_0") == Vector3.ZERO, "abgeschaltet steht das Fell still")
 	fox.queue_free()
+
+
+func _test_fur_quality() -> void:
+	print("Fell-Qualitaet")
+	var fox: Node3D = load("res://animals/arctic_fox/arctic_fox.tscn").instantiate()
+	var quality: FurQuality = fox.get_node("FurQuality")
+	var fur: FurShells = fox.get_node("BodyFur")
+	quality.level = FurQuality.Level.HIGH
+	# Eigenes Bild fester Groesse, denn ohne Bildschirm ist das Fenster winzig
+	var view := SubViewport.new()
+	view.size = Vector2i(1280, 800)
+	root.add_child(view)
+	view.add_child(fox)
+	var camera := Camera3D.new()
+	camera.fov = 32.0
+	view.add_child(camera)
+	camera.make_current()
+	var chain := func() -> int:
+		var number := -1
+		var material := fur.target.get_surface_override_material(fur.surface)
+		while material != null:
+			number += 1
+			material = material.next_pass
+		return number
+	var at := func(distance: float) -> int:
+		camera.position = fur.target.global_transform * fur.target.get_aabb().get_center() + Vector3(0, 0, distance)
+		await process_frame
+		await process_frame
+		return chain.call()
+	var near := {}
+	for level in [FurQuality.Level.HIGH, FurQuality.Level.MEDIUM, FurQuality.Level.LOW]:
+		quality.level = level
+		near[level] = await at.call(0.8)
+	_check(near[1] == fur.layers and near[1] > near[2] and near[2] > near[3] and near[3] >= 10,
+			"Schichten je Stufe: hoch %d, mittel %d, niedrig %d" % [near[1], near[2], near[3]])
+	quality.level = FurQuality.Level.HIGH
+	var far: int = await at.call(12.0)
+	var very_far: int = await at.call(80.0)
+	_check(far < near[1] and very_far <= far and very_far >= 3, "weniger Schichten in der Ferne (12 m: %d, 80 m: %d)" % [far, very_far])
+	_check(await at.call(0.8) == near[1], "aus der Naehe wieder alle Schichten")
+	# Bildrate: gleichmaessig 60 aendert nichts, einzelne Haenger auch nicht, dauerhaft 20 schaltet herunter
+	quality.set_process(false)
+	quality.level = FurQuality.Level.AUTO
+	var start := quality.current
+	for i in 600:
+		quality.watch(1.0 if i % 100 == 0 else 1.0 / 60.0)
+	_check(quality.current == start, "bleibt bei fluessigem Lauf auf der Startstufe")
+	for i in 110:
+		quality.watch(0.05)
+	_check(quality.current == FurQuality.Level.MEDIUM, "geht bei Ruckeln eine Stufe herunter")
+	for i in 400:
+		quality.watch(0.05)
+	_check(quality.current == FurQuality.Level.LOW, "und hoechstens bis niedrig")
+	view.queue_free()
 
 
 func _test_camera() -> void:

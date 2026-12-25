@@ -16,6 +16,7 @@ uniform float comb_strength = 0.9;
 uniform float gravity = 0.25;
 uniform float strand_scale = 27.0;    // Kacheln pro Meter, feine Haare
 uniform float clump_scale = 3.1;      // Kacheln pro Meter, Fellbueschel
+uniform float coarse = 0.0;           // 1 = dickere Haare fuer wenige Schichten
 uniform float root_shade = 0.50;
 uniform vec3 tip_tint : source_color = vec3(1.0);
 
@@ -61,10 +62,12 @@ vec3 sway_at(vec3 p) {
 
 void vertex() {
 	rest_pos = CUSTOM0.xyz;
+	// Je weniger Schichten, desto kuerzer langes Fell, sonst sieht man am Umriss die Stufen
 	fur_len = CUSTOM0.w * length_scale;
+	fur_len *= 1.0 - 0.28 * coarse * smoothstep(0.015, 0.05, fur_len);
 	vec3 comb = TANGENT * UV2.x + BINORMAL * UV2.y;
 	vec3 down = (inverse(MODEL_MATRIX) * vec4(0.0, -1.0, 0.0, 0.0)).xyz;
-	vec3 dir = normalize(NORMAL + comb * comb_strength * layer + down * gravity * layer * layer);
+	vec3 dir = normalize(NORMAL + comb * comb_strength * (1.0 - 0.25 * coarse) * layer + down * gravity * layer * layer);
 	// Nur langes Fell ist weich genug zum Schwingen, und die Spitzen mehr als die Wurzeln
 	vec3 bend = (vec4(sway_at(vec3(CUSTOM0.x, CUSTOM0.z, -CUSTOM0.y)), 0.0) * MODEL_MATRIX).xyz;
 	bend /= 1.0 + 0.45 * length(bend);
@@ -90,12 +93,13 @@ void fragment() {
 	}
 	vec3 p = TWIST * rest_pos;
 	vec2 clump = texture(strands, p * clump_scale).rg;
-	vec2 hair = texture(strands, p.zxy * strand_scale).rg;
+	float scale = strand_scale * mix(1.0, 0.66, coarse);
+	vec2 hair = texture(strands, p.zxy * scale).rg;
 	// Buschige Silhouette: Bueschelmitten sind lang, Raender kurz; jeder Halm variiert
-	vec2 lock = texture(strands, p.yzx * strand_scale * 0.37).rg;
+	vec2 lock = texture(strands, p.yzx * scale * 0.37).rg;
 	float reach = mix(0.55, 1.0, smoothstep(0.15, 0.75, clump.r)) * mix(0.55, 1.0, smoothstep(0.2, 0.7, lock.r)) * mix(0.75, 1.0, hair.g);
 	float h = layer / max(reach, 0.05);
-	float taper = mix(0.22, 0.86, pow(clamp(h, 0.0, 1.0), 1.3));
+	float taper = mix(mix(0.22, 0.12, coarse), mix(0.86, 0.74, coarse), pow(clamp(h, 0.0, 1.0), 1.3));
 	// Deckung pro Pixel statt pro Halm: aus der Ferne ruhig, aus der Naehe scharf
 	float edge = hair.r - taper;
 	ALPHA = clamp(edge / max(fwidth(hair.r), 0.02) + 0.5, 0.0, 1.0) * step(h, 1.0);

@@ -21,6 +21,9 @@
 | 9 | Freudentanz |
 | F / G / T / N | Fröhlich / neugierig / traurig / neutral |
 | W | Starker Wind an und aus |
+| Q | Fell-Qualität: automatisch / hoch / mittel / niedrig |
+
+Der Fenstertitel zeigt Fellstufe, Schichten und Bilder pro Sekunde.
 
 ## Dokumentation
 

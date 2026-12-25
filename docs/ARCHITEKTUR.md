@@ -132,3 +132,13 @@ Ruhepose, Reichweite) ziehen das Fell um sich herum wie an einer gedämpften Fed
 Instanz-Parameter des Fell-Shaders, die Kosten hängen also nicht von der Schichtzahl ab; im Vertex-Shader kommt je Schicht etwas
 Rechnung dazu. `softness`, `frequency` und `damping` stellen das Gefühl ein, `active = false` hält das Fell still. Läuft das
 Tier nur auf der Stelle, gibt `travel` den Fahrtwind vor (so macht es die Testszene).
+
+**Qualität:** Der Node `FurQuality` bestimmt, wie viele der Schichten gezeichnet werden (`level`: `AUTO`, `HIGH`, `MEDIUM`,
+`LOW`; beim Fuchs 42, 26 und 16). `AUTO` beginnt auf Handy und im Browser mit `MEDIUM`, sonst mit `HIGH`, und geht herunter, wenn die
+Bildrate zwei Sekunden lang unter 75 % des Möglichen liegt; hinauf geht es nicht von selbst, damit das Fell nicht hin- und
+herspringt. Je kleiner das Tier im Bild ist, desto weniger Schichten sind es (`full_detail_distance`, `least_detail`). Bei wenigen
+Schichten macht `coarse` die Haare dicker und langes Fell etwas kürzer, sonst sähe man Streifen und Stufen. Die Materialien
+werden wiederverwendet, ein Wechsel baut nichts neu.
+
+**Mobil-Renderer auf einem Rechner ohne Grafikkarte prüfen:** `GALLIVM_PERF=nopt` setzen. Sonst lässt der Software-Treiber
+llvmpipe (Mesa 25.2.8) die Richtungslichter weg, auch in einer leeren Testszene ohne Fuchs.

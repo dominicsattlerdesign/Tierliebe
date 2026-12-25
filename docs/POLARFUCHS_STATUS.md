@@ -1,6 +1,6 @@
 # Baby-Polarfuchs: Status
 
-Stand: Prototyp 12 (Fell in Bewegung)
+Stand: Prototyp 13 (Fell-Qualitätsstufen)
 
 ![Gesicht](bilder/polarfuchs_gesicht.png)
 
@@ -26,6 +26,18 @@ Stand: Prototyp 12 (Fell in Bewegung)
 
 **Testszene**
 - [x] Fuchs mittig, Orbit-Kamera mit Zoom (Maus und Touch), Dreipunktlicht, neutraler Hintergrund, Boden
+
+## Neu in Prototyp 13: Fell-Qualitätsstufen
+
+- Drei Stufen: hoch (42 Schichten, unverändert), mittel (26), niedrig (16)
+- Automatisch: Handy und Browser beginnen auf mittel, der Rechner auf hoch; ruckelt es länger, geht es eine Stufe herunter
+- Ist der Fuchs klein im Bild, werden weniger Schichten gezeichnet
+- Rechenzeit je Bild von Nahem, mit Software-Rendering gemessen: mittel etwa 64 %, niedrig etwa 44 % von hoch; auf echten Grafikchips noch nicht gemessen
+- Taste Q schaltet um; der Fenstertitel zeigt Stufe, Schichten und Bilder pro Sekunde
+
+![Fell-Stufen](bilder/fell_stufen.png)
+
+Von links: hoch, mittel, niedrig.
 
 ## Neu in Prototyp 12: Fell in Bewegung
 
@@ -165,7 +177,7 @@ Links vorher, rechts nachher:
 - [ ] Weitere Animationen (Kurven im Laufen, zum Futter bücken)
 - [ ] Weitere Stimmungen (müde, erschrocken, beleidigt)
 - [ ] IK und Steuerknochen zum Animieren in Blender
-- [ ] Fell-Qualitätsstufen je Gerät und Entfernung
+- [ ] Test auf einem echten Smartphone (bisher nur der Mobil-Renderer am Rechner)
 - [ ] Handgemachte Retopologie und UVs für die Endfassung
 
 ## Geprüft

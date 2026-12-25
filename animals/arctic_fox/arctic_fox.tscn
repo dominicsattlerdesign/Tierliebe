@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://shared/animation/mood.gd" id="4_mood"]
 [ext_resource type="Script" path="res://shared/animation/mood_layer.gd" id="5_layer"]
 [ext_resource type="Script" path="res://shared/fur/fur_motion.gd" id="6_motion"]
+[ext_resource type="Script" path="res://shared/fur/fur_quality.gd" id="7_quality"]
 
 [sub_resource type="Resource" id="happy"]
 script = ExtResource("4_mood")
@@ -65,3 +66,8 @@ script = ExtResource("6_motion")
 skeleton = NodePath("../Model/fox_rig/Skeleton3D")
 meshes = [NodePath("../Model/fox_rig/Skeleton3D/arctic_fox_body")]
 points = Dictionary[StringName, Vector4]({&"chest": Vector4(0, 0.34, 0.08, 0.14), &"head": Vector4(0, 0.6, 0.2, 0.2), &"hips": Vector4(0, 0.27, -0.2, 0.14), &"tail_02": Vector4(0, 0.29, -0.47, 0.12), &"tail_04": Vector4(0, 0.48, -0.65, 0.12), &"tail_06": Vector4(0, 0.74, -0.61, 0.13)})
+
+[node name="FurQuality" type="Node" parent="." node_paths=PackedStringArray("furs", "target")]
+script = ExtResource("7_quality")
+furs = [NodePath("../BodyFur"), NodePath("../EyelidFur")]
+target = NodePath("../Model/fox_rig/Skeleton3D/arctic_fox_body")
