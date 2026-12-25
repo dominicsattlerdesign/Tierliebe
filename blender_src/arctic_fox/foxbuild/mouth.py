@@ -13,8 +13,8 @@ from .sdf import ellipsoid, gradient, smoothstep
 CENTER, RADII = np.array([0, .553]), np.array([.072, .026])   # Bereich des Lippen-Mesh in der Frontansicht (x, z)
 CORNER = shape.MOUTH[-1][0]
 RINGS = (.28, .55, .80, 1.0)                              # 0 = Rand zum Koerper, 1 = Lippenkante
-DEPTH = (0, .006, .020, .050, .095)                            # Reihen der Mundhoehle nach hinten
-TONGUE = [(0, -.255, .548), (0, -.342, .552), (0, -.394, .550)]
+DEPTH = (0, .003, .008, .018, .036, .062, .095)                            # Reihen der Mundhoehle nach hinten
+TONGUE = [(0, -.255, .548), (0, -.312, .551), (0, -.348, .552), (0, -.378, .551), (0, -.408, .549)]
 
 
 def lip_line(x):
@@ -119,10 +119,16 @@ def cut(body):
 
 
 def build_cavity(edge, side):
-    """Mundhoehle: geschlossen liegen Gaumen und Mundboden fast aufeinander. Dazu die Gewichte."""
+    """Mundhoehle: geschlossen liegen Gaumen und Mundboden fast aufeinander. Dazu die Gewichte.
+
+    UV: u laeuft um den Mund (0 = rechter Winkel, oben, links, unten), v von der Lippe in die Tiefe.
+    """
     bm = bmesh.new()
+    uv = bm.loops.layers.uv.new("UVMap")
     n = len(edge)
-    rows, weight = [], []
+    start = int(np.nonzero(side == 0)[0][np.argmax(edge[side == 0, 0])])
+    rows, weight, corner = [], [], {"L": [], "R": []}
+    share, corners = jaw_share(edge, side), corner_part(edge)
     for y in DEPTH:
         t = y / DEPTH[-1]
         co = edge.copy()
@@ -130,34 +136,103 @@ def build_cavity(edge, side):
         co[:, 1] = co[:, 1] * (1 - t) + edge[:, 1].min() * t + y
         co[:, 2] += np.where(side > 0, .012, side * .016) * smoothstep(0, .03, y)   # Gaumen hoch, Boden tief
         rows.append([bm.verts.new(c) for c in co])
-        weight.append(jaw_share(edge, side) * (1 - .5 * (t == 1)))
-    for a, b in zip(rows[:-1], rows[1:]):
+        weight.append(share * (1 - .5 * (t == 1)))
+        for s in corner:
+            corner[s].append(corners[s] * (1 - smoothstep(0, .05, y)))
+    for r, (a, b) in enumerate(zip(rows[:-1], rows[1:])):
         for i in range(n):
             j = (i + 1) % n
-            bm.faces.new((a[i], b[i], b[j], a[j]))
-    bm.faces.new(rows[-1])
+            f = bm.faces.new((a[i], b[i], b[j], a[j]))
+            k = (i - start) % n
+            v0, v1 = r / (len(DEPTH) - 1), (r + 1) / (len(DEPTH) - 1)
+            for l, c in zip(f.loops, ((k, v0), (k, v1), (k + 1, v1), (k + 1, v0))):
+                l[uv].uv = (c[0] / n, c[1])
+    back = bm.faces.new(rows[-1])
+    for l in back.loops:
+        l[uv].uv = (.5, 1)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.verts.index_update()
     ob, jaw = _finish(bm, "arctic_fox_mouth"), np.concatenate(weight)
     lip = jaw * np.concatenate([lip_part(edge) * (1 - smoothstep(0, .05, y)) for y in DEPTH])
-    return ob, {"jaw": jaw - lip, "lip_lower": lip, "head": 1 - jaw}
+    corner = {s: np.concatenate(c) for s, c in corner.items()}
+    rest = 1 - corner["L"] - corner["R"]
+    return ob, {"jaw": (jaw - lip) * rest, "lip_lower": lip * rest, "head": (1 - jaw) * rest,
+                "mouth_corner_L": corner["L"], "mouth_corner_R": corner["R"]}
+
+
+def build_teeth(edge, side):
+    """Kleine, runde Milchzaehne: Eckzaehne oben und unten, Schneidezaehne nur oben. Geschlossen unsichtbar."""
+    bm = bmesh.new()
+    upper = bm.verts.layers.int.new("upper")
+    for s in (1, -1):
+        at = side == s
+        order = np.argsort(edge[at, 0])
+        ex, ey = edge[at, 0][order], edge[at, 1][order]
+        fang = .0265 if s > 0 else .0185
+        teeth = [(x, .0048, .0135 if s > 0 else .0085) for x in (-fang, fang)]
+        if s > 0:
+            teeth += [(x * fang, .0027, .0040) for x in (-.62, -.37, -.125, .125, .37, .62)]
+        for x, r, h in teeth:
+            tooth = bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=8, radius=1)["verts"]
+            root = np.array([x, np.interp(x, ex, ey) + (.0105 if s > 0 else .0135), lip_line(x) + s * .003])
+            for v in tooth:
+                down = (1 - v.co.z) / 2                         # 0 = Wurzel, 1 = Spitze
+                slim = 1 - .55 * down ** 1.6 if h > .008 else 1.
+                v.co = root + np.array([v.co.x * r * slim, v.co.y * r * .8 * slim + .0015 * down, -s * (down * h - .002)])
+                v[upper] = int(s > 0)
+    ob = _finish(bm, "arctic_fox_teeth")
+    up = np.array([d.value for d in ob.data.attributes["upper"].data], float)
+    co = np.array([v.co for v in ob.data.vertices])
+    jaw = (1 - up) * jaw_share(co, np.full(len(co), -1))        # wie die Unterlippe an derselben Stelle
+    return ob, {"head": 1 - jaw, "jaw": jaw}
 
 
 def build_tongue():
+    """Breite, flache Welpenzunge mit runder Spitze und Mittelfurche. UV: u quer, v von hinten nach vorn."""
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=14, radius=1)
-    a, b = np.array(TONGUE[0]), np.array(TONGUE[-1])
-    for v in bm.verts:
-        x, z, y = v.co                                         # Pole vorn und hinten
-        width = .027 * (1 - .10 * y)
-        groove = .0022 * np.exp(-(x / .22) ** 2) if z > 0 else 0
-        v.co = (a + b) / 2 + np.array([x * width, -y * .0695, z * .0075 - groove + .002 * y])
+    uv = bm.loops.layers.uv.new("UVMap")
+    path = np.array(TONGUE)
+    along = np.linspace(0, 1, len(path))
+    ring, rows = 20, []
+    ts = np.concatenate([np.linspace(0, .72, 13), .72 + .28 * np.sin(np.linspace(0, np.pi / 2, 11)[1:])])
+    for t in ts:
+        c = np.array([np.interp(t, along, path[:, k]) for k in range(3)])
+        tip = np.sqrt(max(1 - max((t - .66) / .34, 0) ** 2.4, 0))
+        width = max((.0225 + .0065 * smoothstep(0, .6, t)) * tip, 2e-4)
+        thick = max((.0082 - .0036 * smoothstep(.3, .95, t)) * tip ** .7, 1e-4)
+        row = []
+        for a in np.linspace(0, 2 * np.pi, ring, endpoint=False):
+            x, z = np.cos(a), np.sin(a)
+            top = max(z, 0)
+            dz = z * thick - .0024 * np.exp(-(x / .22) ** 2) * top * tip + .0022 * x * x * tip   # Furche, Raender leicht hoch
+            row.append(bm.verts.new(c + [x * width, 0, dz]))
+        rows.append(row)
+    for i in range(len(rows) - 1):
+        for j in range(ring):
+            k = (j + 1) % ring
+            f = bm.faces.new((rows[i][j], rows[i][k], rows[i + 1][k], rows[i + 1][j]))
+            for l, (r, q) in zip(f.loops, ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j))):
+                l[uv].uv = (q / ring, ts[r])
+    for row, v in ((rows[0], 0), (rows[-1], 1)):
+        for l in bm.faces.new(row).loops:
+            l[uv].uv = (.25, v)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return _finish(bm, "arctic_fox_tongue")
 
 
 def tongue_weights(co):
-    tip = smoothstep(-.328, -.362, co[:, 1])
-    return {"tongue_01": 1 - tip, "tongue_02": tip}
+    """Weicher Uebergang zwischen den Gliedern, damit sich die Zunge rund biegt."""
+    y = np.array(TONGUE)[:, 1]
+    mid = (y[:-1] + y[1:]) / 2
+    pos = np.interp(-co[:, 1], -mid, np.arange(len(mid)))
+    return {f"tongue_{i + 1:02d}": np.clip(1 - np.abs(pos - i), 0, 1) for i in range(len(mid))}
+
+
+def corner_part(co):
+    """Mundwinkel: eigene Hilfsknochen ziehen sie beim Hecheln und Gaehnen."""
+    d = np.exp(-((np.abs(co[:, 0]) - CORNER) / .017) ** 2 - ((co[:, 2] - lip_line(CORNER)) / .017) ** 2) * .85
+    d = d * smoothstep(-.30, -.36, co[:, 1])
+    return {"L": d * (co[:, 0] > 0), "R": d * (co[:, 0] < 0)}
 
 
 def lip_part(co):
@@ -175,5 +250,5 @@ def jaw_share(co, side):
     soft = .001 + .012 * smoothstep(.040, .056, q[:, 0])       # neben dem Mundwinkel weicher Uebergang
     t = smoothstep(soft, -soft, dz)
     below = high * (1 - t) + low * t
-    chin = smoothstep(.040, .008, ellipsoid(q, (0, -.360, .535), (.058, .078, .030)))
+    chin = smoothstep(.052, .008, ellipsoid(q, (0, -.350, .532), (.060, .095, .032)))
     return below * chin

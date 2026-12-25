@@ -55,17 +55,21 @@ def eye(img):
     return m
 
 
+def textured(name, img, rough, two_sided=False):
+    m, b, nt = _principled(name, rough=rough)
+    nt.links.new(_tex(nt, img, -500, 300).outputs[0], b.inputs["Base Color"])
+    m.use_backface_culling = not two_sided
+    return m
+
+
 def simple():
     lid = _principled("fox_eyelid", (.93, .90, .85), .9)[0]
     lid.use_backface_culling = False
     edge = _principled("fox_eyelid_edge", (.016, .009, .008), .45)[0]
     edge.use_backface_culling = False
-    mouth = _principled("fox_mouth", (.050, .007, .011), .7)[0]
-    mouth.use_backface_culling = False
     return {
         "nose": _principled("fox_nose", (.010, .008, .009), .26)[0],
-        "mouth": mouth,
-        "tongue": _principled("fox_tongue", (.78, .20, .22), .42)[0],
+        "teeth": _principled("fox_teeth", (.90, .86, .76), .28)[0],
         "lid": lid,
         "lid_edge": edge,
         "rim": _principled("fox_eye_rim", (.016, .009, .008), .85)[0],

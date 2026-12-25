@@ -45,6 +45,7 @@ def main():
     sdf_co = mesh.get_co(body.data)
     textures.body_fur(body)                                     # ab hier endgueltige Proportionen
     eye_img = textures.eye_texture(tmp)
+    mouth_img, tongue_img = textures.mouth_textures(tmp)
     textures.strand_volume(STRANDS)
     log("Texturen fertig")
 
@@ -62,15 +63,18 @@ def main():
         side = np.nonzero(rim_co[:, 0] * x > 0)[0].tolist()
         rim.vertex_groups.new(name=f"eye_rim_{s}").add(side, 1.0, "REPLACE")
     cavity, weights = mouth.build_cavity(*lip_edge)
-    cavity.data.materials.append(mats["mouth"])
+    cavity.data.materials.append(materials.textured("fox_mouth", mouth_img, .62, two_sided=True))
     cavity_co = mesh.get_co(cavity.data)
     rig.bind_weights(finalize(cavity), None, weights)
     mesh.join([body, rim, cavity])
     rig.add_shape_keys(body, np.concatenate([sdf_co, rim_co, cavity_co]))
     tongue = mouth.build_tongue()
-    tongue.data.materials.append(mats["tongue"])
+    tongue.data.materials.append(materials.textured("fox_tongue", tongue_img, .38))
     weights = mouth.tongue_weights(mesh.get_co(tongue.data))
     rig.bind_weights(finalize(tongue), skeleton, weights)
+    teeth, weights = mouth.build_teeth(*lip_edge)
+    teeth.data.materials.append(mats["teeth"])
+    rig.bind_weights(finalize(teeth), skeleton, weights)
 
     eye_mat = materials.eye(eye_img)
     lids = []

@@ -251,6 +251,33 @@ def eye_texture(folder, size=1024):
     return save_png("fox_eye_albedo", col, folder)
 
 
+def _ramp(t, stops):
+    """Farbverlauf: stops = [(Position, Farbe)]."""
+    pos = [p for p, _ in stops]
+    return np.stack([np.interp(t, pos, [c[k] for _, c in stops]) for k in range(3)], -1)
+
+
+def mouth_textures(folder, size=256):
+    """Mundhoehle (Lippe -> Zahnfleisch -> dunkler Rachen, Gaumenfalten) und Zunge (Furche, Papillen)."""
+    v, u = (np.mgrid[0:size, 0:size] + .5) / size                       # Zeile 0 = v 0
+    cavity = _ramp(v, [(0, (.17, .11, .10)), (.08, (.30, .13, .12)), (.20, (.70, .31, .31)), (.42, (.60, .21, .22)),
+                       (.66, (.44, .09, .10)), (1, (.17, .02, .03))])
+    palate = (u < .5) * smoothstep(.25, .4, v) * smoothstep(.95, .7, v)
+    cavity *= (1 - .16 * palate * (.5 + .5 * np.sin(v * 75 + 2.5 * np.cos(u * 4 * np.pi))))[..., None]
+    cavity *= (1 - .10 * (u > .5) * smoothstep(.3, .6, v))[..., None]
+
+    tongue = _ramp(v, [(0, (.42, .16, .18)), (.35, (.72, .37, .39)), (.70, (.89, .56, .56)), (1, (.93, .62, .61))])
+    x = np.cos(2 * np.pi * u)                                            # quer ueber die Zunge, oben fuer u < .5
+    top = u < .5
+    groove = np.exp(-(x / .13) ** 2) * top * smoothstep(1., .80, v)
+    tongue *= (1 - .20 * groove)[..., None]
+    tongue *= (1 - .10 * smoothstep(.6, 1., np.abs(x)) - .16 * ~top)[..., None]
+    rng = np.random.default_rng(3)
+    dots = rng.random((size // 2, size // 2)).repeat(2, 0).repeat(2, 1)
+    tongue *= (1 + .07 * (dots - .5) * top)[..., None]
+    return save_png("fox_mouth", cavity, folder), save_png("fox_tongue", tongue, folder)
+
+
 def strand_volume(path, n=64, cells=10, cols=8, seed=5):
     """Kachelbares Worley-Volumen fuer den Fell-Shader (R = Naehe zum Halm, G = Zufall je Halm), als Schichtbild."""
     rng = np.random.default_rng(seed)

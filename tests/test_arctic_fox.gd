@@ -3,7 +3,7 @@ extends SceneTree
 ##   godot --headless --path . --script res://tests/test_arctic_fox.gd
 
 const BONES := [
-	"root", "hips", "spine", "chest", "neck", "head", "jaw", "nose", "ribcage", "lip_lower", "tongue_01", "tongue_02",
+	"root", "hips", "spine", "chest", "neck", "head", "jaw", "nose", "ribcage", "nod", "lip_lower", "tongue_01", "tongue_04", "mouth_corner_L", "mouth_corner_R",
 	"tail_01", "tail_02", "tail_03", "tail_04", "tail_05", "tail_06",
 ]
 const PAIRED_BONES := [
@@ -265,12 +265,17 @@ func _test_mouth_and_walk() -> void:
 	life.player.speed_scale = 1.0
 	# Stuetzpfoten muessen gleichmaessig mit walk_speed nach hinten laufen
 	var paw := skeleton.find_bone("front_paw_L")
+	# Zehenballen statt Knoechel, weil die Pfote abrollt
+	var paw_rest := skeleton.get_bone_global_rest(paw)
+	var toe := paw_rest.origin + paw_rest.basis.y.normalized() * 0.098
+	toe.y = 0.012
+	var toe_local := paw_rest.affine_inverse() * toe
 	var walk := life.player.get_animation(&"walk")
 	life.player.pause()
 	var places: Array[Vector3] = []
 	for k in 25:
 		life.player.seek(walk.length * k / 24.0, true)
-		places.append(skeleton.get_bone_global_pose(paw).origin)
+		places.append(skeleton.get_bone_global_pose(paw) * toe_local)
 	var ground := INF
 	for p in places:
 		ground = minf(ground, p.y)

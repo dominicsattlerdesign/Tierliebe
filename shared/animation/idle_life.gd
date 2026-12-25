@@ -25,7 +25,7 @@ signal posture_reached(posture: StringName)
 ## Diese Schleifen laufen erst zu Ende, bevor gewechselt wird (sonst rutschen die Pfoten).
 @export var finish_loop_of: Array[StringName] = [&"walk"]
 ## Tempo in m/s, bei dem die Pfoten beim Laufen nicht rutschen; fuer alle, die das Tier bewegen.
-@export var walk_speed := 0.185
+@export var walk_speed := 0.333
 ## In diesen Haltungen sind die Augen zu, es wird also nicht geblinzelt.
 @export var eyes_closed_in: Array[StringName] = [&"sleep"]
 @export var blink: StringName = &"blink"
@@ -115,7 +115,7 @@ func _process(delta: float) -> void:
 		var again := randf() < double_blink_chance
 		_blink_in = 0.45 if again else randf_range(blink_pause.x, blink_pause.y)
 	_twitch_in -= delta
-	if _twitch_in <= 0.0 and not twitches.is_empty():
+	if _twitch_in <= 0.0 and not twitches.is_empty() and not _gesture_player.is_playing():
 		_play(_twitch_player, twitches.pick_random())
 		_twitch_in = randf_range(twitch_pause.x, twitch_pause.y)
 

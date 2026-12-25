@@ -45,7 +45,7 @@ class _Clip:
 
 
 def _posture_bones(p):
-    return [b for b in p.rest if b != "root" and not b.startswith(("ear_", "eye", "jaw", "lip_", "tongue", "nose", "ribcage"))]
+    return [b for b in p.rest if b != "root" and not b.startswith(("ear_", "eye", "nod", "jaw", "lip_", "mouth_", "tongue", "nose", "ribcage"))]
 
 
 LIDS = [f"eyelid_{k}_{s}" for k in ("upper", "lower") for s in "LR"]
@@ -151,26 +151,38 @@ def _blink(rig):
         c.pose(p, f, LIDS, scales)
 
 
-MOUTH_BONES = ["jaw", "lip_lower", "tongue_01", "tongue_02"]
+TONGUE = [f"tongue_{i:02d}" for i in range(1, 5)]
+CORNERS = ["mouth_corner_L", "mouth_corner_R"]
+MOUTH_BONES = ["nod", "jaw", "lip_lower"] + TONGUE + CORNERS
 
 
-def _mouth(p, open_deg=0., out=0., tip=0., lift=0., slide=0.):
-    """open_deg: Kiefer; out: Zunge heraus (0..1); tip: Zungenspitze neigen (+ nach unten); lift: ganze Zunge anheben."""
-    p.turn("jaw", x=open_deg, z=slide)
-    p.shift["lip_lower"] = np.array([0, 0, -.011 * float(smoothstep(0, 9, open_deg))])
-    p.shift["tongue_01"] = np.array([0, -.044 * out, .025 * min(out, 1)])
+def _mouth(p, jaw=0., slide=0., out=0., curl=(0., 0., 0.), lift=0., rise=.029, sweep=0., corner=(0., 0., 0.), nod=(0., 0., 0.), ears=0.):
+    """jaw: Kiefer in Grad; out: Zunge heraus (1 = haengt ueber die Lippe); curl: Biegung der drei vorderen
+    Zungenglieder (+ nach unten); rise: Hoehe der Zunge ueber der Unterlippe in Metern; sweep: Zunge zur Seite; corner: Mundwinkel (auseinander, zurueck, hoch) in Metern;
+    nod: Kopf zusaetzlich zur Haltung; ears: Ohren anlegen in Grad."""
+    p.turn("nod", *nod)
+    p.turn("jaw", x=jaw, z=slide)
+    p.shift["lip_lower"] = np.array([0, 0, -.011 * float(smoothstep(0, 9, jaw)) - .009 * float(smoothstep(.3, .9, out))])
+    p.shift["tongue_01"] = np.array([0, -.052 * out, rise * float(smoothstep(0, .6, out))])
     p.turn("tongue_01", x=-lift)
-    p.turn("tongue_02", x=tip)
+    for bone, c in zip(TONGUE[1:], curl):
+        p.turn(bone, x=c, z=sweep / 3)
+    for bone, sign in zip(CORNERS, (1, -1)):
+        p.shift[bone] = np.array([sign * corner[0], corner[1], corner[2]])
+    if ears:
+        for s in "LR":
+            p.turn(f"ear_01_{s}", x=ears)
 
 
-def _mouth_clip(rig, name, seconds, keys, eyes=None):
-    """keys(t) liefert die Argumente fuer _mouth, eyes(t) wie weit die Augen zu sind."""
+def _mouth_clip(rig, name, seconds, keys, eyes=None, ears=False):
+    """keys(t) liefert die Argumente fuer _mouth (t in Sekunden), eyes(t) wie weit die Augen zu sind."""
     c = _Clip(rig, name)
     n = round(seconds * FPS)
+    bones = MOUTH_BONES + (LIDS if eyes else []) + (["ear_01_L", "ear_01_R"] if ears else [])
     for f in range(n + 1):
         p = Pose(rig)
-        _mouth(p, **keys(f / n))
-        c.pose(p, f, MOUTH_BONES + (LIDS if eyes else []), postures.close_eyes(p, eyes(f / n)) if eyes else None)
+        _mouth(p, **keys(f / FPS))
+        c.pose(p, f, bones, postures.close_eyes(p, eyes(f / FPS)) if eyes else None)
 
 
 def _bump(t, a, b, c, d):
@@ -179,31 +191,57 @@ def _bump(t, a, b, c, d):
 
 
 def _yawn(rig):
+    """Holt Luft, Kopf geht zurueck, Zunge rollt sich auf; danach zweimal zufrieden schmatzen."""
     def keys(t):
-        k = _bump(t, .0, .38, .62, .95)
-        return dict(open_deg=27 * k + 1.5 * k * np.sin(TAU * 5 * t), out=.35 * k, tip=-34 * k, lift=6 * k)
-    _mouth_clip(rig, "yawn", 2.4, keys, lambda t: _bump(t, .10, .36, .66, .90))
+        wide = _bump(t, .15, 1.15, 1.75, 2.25)
+        roll = _bump(t, .45, 1.35, 1.65, 2.15)                       # Zunge folgt dem Kiefer
+        head = _bump(t, .0, 1.25, 1.70, 2.45)
+        smack = _bump(t, 2.35, 2.47, 2.50, 2.66) + .7 * _bump(t, 2.72, 2.84, 2.87, 3.05)
+        tremble = np.sin(TAU * 6 * t) * _bump(t, 1.1, 1.3, 1.6, 1.8)
+        return dict(jaw=25 * wide + .7 * tremble + 4 * smack, out=.30 * roll, lift=5 * roll,
+                    curl=(-6 * roll, -20 * roll, -32 * roll + 2 * tremble),
+                    corner=(-.002 * wide, .007 * wide, -.003 * wide + .002 * smack),
+                    nod=(-13 * head + 2.5 * smack, 3 * head, 0), ears=13 * wide)
+    _mouth_clip(rig, "yawn", 3.2, keys, lambda t: _bump(t, .35, 1.05, 1.85, 2.45), ears=True)
 
 
 def _pant(rig):
+    """Schnelles, flaches Atmen; die Zunge haengt locker und schwingt von hinten nach vorn verzoegert nach."""
     def keys(t):
-        k, w = _bump(t, 0, .10, .90, 1), TAU * 13 * t
-        return dict(open_deg=k * (15 + 2.5 * np.sin(w)), out=k * (1.45 + .12 * np.sin(w - .8)), tip=k * (48 + 5 * np.sin(w - 1.2)))
-    _mouth_clip(rig, "pant", 4., keys)
+        wide, tongue = _bump(t, 0, .40, 3.70, 4.2), _bump(t, .18, .75, 3.35, 3.95)
+        w = TAU * 3.2 * t
+        slow = np.sin(TAU * .45 * t)
+        beat = lambda lag, k: tongue * k * np.sin(w - lag)
+        return dict(jaw=wide * (12.5 + slow) + wide * 1.9 * np.sin(w), out=tongue * .92 + beat(.5, .05),
+                    curl=(3 * tongue + beat(.8, 1.5), 26 * tongue + beat(1.3, 3.), 50 * tongue + beat(1.9, 6.)),
+                    sweep=5 * slow * tongue, corner=(.003 * wide, .004 * wide, .007 * wide + .0008 * wide * np.sin(w)),
+                    nod=(-3 * wide + .9 * wide * np.sin(w - .4), 1.5 * slow * wide, 0))
+    _mouth_clip(rig, "pant", 4.2, keys)
 
 
 def _chew(rig):
+    """Kiefer mahlt im Kreis, Lippen fast zu, Mundwinkel und Kopf gehen mit; am Ende schlucken."""
     def keys(t):
-        k = _bump(t, 0, .08, .92, 1)
-        return dict(open_deg=8 * k * (.5 - .5 * np.cos(TAU * 6 * t)), slide=1.8 * k * np.sin(TAU * 6 * t))
-    _mouth_clip(rig, "chew", 2.4, keys)
+        k, w = _bump(t, 0, .25, 2.0, 2.3), TAU * 2.4 * t
+        gulp = _bump(t, 2.25, 2.45, 2.5, 2.8)
+        bite = (.5 - .5 * np.cos(w)) * (.75 + .25 * np.sin(w * .37))
+        return dict(jaw=6.5 * k * bite, slide=2.6 * k * np.sin(w - .9),
+                    corner=(.002 * k * bite, 0, .0035 * k * (1 - bite) + .002 * gulp),
+                    nod=(1.8 * k * bite - 4 * gulp, 1.2 * k * np.sin(w * .5), 0))
+    _mouth_clip(rig, "chew", 2.8, keys)
 
 
 def _lick(rig):
+    """Zunge kommt flach heraus, rollt sich hoch, wischt ueber die Nase und verschwindet wieder."""
     def keys(t):
-        k = _bump(t, .10, .35, .60, .85)
-        return dict(open_deg=13 * _bump(t, .0, .22, .72, 1.), out=2. * k, tip=-74 * k, lift=9 * k)
-    _mouth_clip(rig, "lick", .9, keys)
+        wide, out = _bump(t, 0, .22, .85, 1.15), _bump(t, .08, .36, .72, 1.02)
+        up = _bump(t, .20, .48, .70, .96)
+        wipe = np.sin(np.pi * np.clip((t - .40) / .40, 0, 1) - np.pi / 2) * up
+        smack = _bump(t, 1.15, 1.26, 1.29, 1.45)
+        return dict(jaw=11 * wide + 4 * smack, out=1.95 * out, rise=.010, sweep=16 * wipe,
+                    curl=(8 * out * (1 - up) - 24 * up, -46 * up, -34 * up),
+                    corner=(0, 0, .004 * wide), nod=(-3 * up + 2 * smack, 2.5 * wipe, 0))
+    _mouth_clip(rig, "lick", 1.5, keys, lambda t: .32 * _bump(t, .25, .5, .7, .95))
 
 
 def _ear_twitch(rig, side):

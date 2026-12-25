@@ -92,38 +92,63 @@ def between(rig, a, b, t):
 
 
 # Gang auf der Stelle: linke Hinter-, linke Vorder-, rechte Hinter-, rechte Vorderpfote
-WALK_SECONDS = .8
-WALK_STANCE = .62                                                    # Anteil des Zyklus mit Bodenkontakt
-WALK_REACH = .046                                                    # Pfote schwingt so weit vor und zurueck
-WALK_SPEED = 2 * WALK_REACH / (WALK_STANCE * WALK_SECONDS)           # hierbei rutschen die Pfoten nicht
-WALK_OFFSET = {("hind", "L"): 0., ("front", "L"): .25, ("hind", "R"): .5, ("front", "R"): .75}
+WALK_SECONDS = .80
+WALK_STANCE = .60                                                    # Anteil des Zyklus mit Bodenkontakt
+WALK_REACH = {"front": .080, "hind": .080}                           # Pfote schwingt so weit vor und zurueck
+WALK_SPEED = 2 * WALK_REACH["front"] / (WALK_STANCE * WALK_SECONDS)  # hierbei rutschen die Pfoten nicht
+WALK_LIFT = {"front": .062, "hind": .050}
+WALK_OFFSET = {("hind", "L"): 0., ("front", "L"): .22, ("hind", "R"): .5, ("front", "R"): .72}
+
+
+def _step(u):
+    """Weg einer Pfote im Zyklus: (vor/zurueck -1..1, Hoehe 0..1, Pfotenneigung in Grad, + = Zehen nach unten)."""
+    if u < WALK_STANCE:
+        v = u / WALK_STANCE
+        # setzt mit der Ferse zuerst auf und rollt am Ende ueber die Zehen ab
+        return -1 + 2 * v, 0., -10 * float(smoothstep(.12, 0, v)) + 27 * float(smoothstep(.62, 1, v))
+    v = (u - WALK_STANCE) / (1 - WALK_STANCE)
+    lift = np.sin(np.pi * v ** .85)
+    return 1 - 2 * float(smoothstep(0, 1, v)), float(lift), 27 + 20 * float(np.sin(np.pi * min(v * 1.6, 1))) - 37 * float(smoothstep(.25, 1, v))
 
 
 def walk(rig, phase, amount=1.):
     """Laufpose; phase 0..1 im Zyklus, amount blendet zwischen Stand (0) und vollem Gang (1)."""
     p = Pose(rig)
     wave = lambda k, shift=0.: amount * np.sin(2 * np.pi * (k * phase + shift))
-    p.shift["hips"] = np.array([.006 * wave(1, .20), 0, -.012 * amount + .005 * wave(2, .10)])
-    p.turn("hips", x=1.2 * wave(2), y=3.5 * wave(1, .20), z=3.5 * wave(1, .05))
-    p.turn("spine", y=-2 * wave(1, .20), z=-3 * wave(1, .05))
-    p.turn("chest", y=-3 * wave(1, .20), z=-2 * wave(1, .05))
-    p.turn("neck", x=3 * amount + 1.5 * wave(2, .25))
-    p.turn("head", x=-3 * amount - 2.2 * wave(2, .18), y=2 * wave(1, .15), z=1.5 * wave(1, .05))
+    p.shift["hips"] = np.array([.012 * wave(1, .20), 0, -.022 * amount + .011 * wave(2, .12)])
+    p.turn("hips", x=2.2 * wave(2, .05), y=5.5 * wave(1, .20), z=8 * wave(1, .25))
+    p.turn("spine", x=-1.5 * wave(2, .15), y=-4 * wave(1, .20), z=-7 * wave(1, .25))
+    p.turn("chest", x=-1.5 * wave(2, .20), y=-5 * wave(1, .10), z=-7 * wave(1, .22))
+    p.turn("neck", x=4 * amount + 3.5 * wave(2, .30), z=3 * wave(1, .22))
+    p.turn("head", x=-4 * amount - 4.5 * wave(2, .22), y=3.5 * wave(1, .12), z=3 * wave(1, .20))
     for i in range(1, 7):
-        p.turn(f"tail_{i:02d}", x=.8 * wave(2, -.06 * i), z=(1.6 + .9 * i) * wave(1, -.07 * i))
+        p.turn(f"tail_{i:02d}", x=2.2 * wave(2, -.07 * i), z=(3 + 1.6 * i) * wave(1, .1 - .08 * i))
     for (kind, s), (ankle, _) in _stand(p).items():
-        u = (phase + WALK_OFFSET[kind, s]) % 1
-        if u < WALK_STANCE:
-            y, lift = -1 + 2 * u / WALK_STANCE, 0.
-        else:
-            v = (u - WALK_STANCE) / (1 - WALK_STANCE)
-            y, lift = 1 - 2 * float(smoothstep(0, 1, v)), float(np.sin(np.pi * v))
-        ankle += amount * np.array([0, WALK_REACH * y, .036 * lift])
-        p.leg(kind, s, ankle, 1 if kind == "hind" else -1, paw=amount * 24 * lift)
+        y, lift, pitch = _step((phase + WALK_OFFSET[kind, s]) % 1)
+        # Schulterblatt und Huefte wandern mit der Pfote, das macht die kurzen Beine laenger
+        p.shift[f"{kind}_upper_leg_{s}"] = amount * np.array([0, (.026 if kind == "front" else .018) * y, .010 * lift])
+        bone = f"{kind}_paw_{s}"
+        pitch *= amount
+        toe = (_toe(p, bone) if pitch > 0 else _heel(p, bone)) - p.rest[bone][:3, 3]
+        ankle += amount * np.array([0, WALK_REACH[kind] * y, WALK_LIFT[kind] * lift])
+        ankle += toe - rot(x=pitch) @ toe                            # Drehpunkt sind Zehen bzw. Ferse, nicht der Knoechel
+        p.leg(kind, s, ankle, 1 if kind == "hind" else -1, paw=pitch)
     if amount < .25:                                                 # im Stand exakt die Ruhepose
         for bone in LEG_BONES:
             p.local[bone] = _slerp(np.eye(3), p.local[bone], float(smoothstep(0, .25, amount)))
     return p
+
+
+def _heel(p, bone):
+    m = p.rest[bone][:3, 3]
+    return np.array([m[0], m[1] + .035, .005])
+
+
+def _toe(p, bone):
+    """Zehenballen am Boden."""
+    m = p.rest[bone]
+    tip = m[:3, 3] + m[:3, 1] * .098
+    return np.array([tip[0], tip[1], .012])
 
 
 def hold(rig, name):

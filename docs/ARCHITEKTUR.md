@@ -47,13 +47,13 @@ Beim Verformen des Meshes bleiben die Fell-UV-Ebenen gültig, bei neuer Topologi
 Der Fuchs ist 1 Einheit hoch, steht auf y = 0 und schaut in Godot nach +Z (Blender: −Y). Die reale Größe
 im Spiel wird später über eine gleichmäßige Skalierung der Szene gesetzt.
 
-## Rig (42 Knochen)
+## Rig (47 Knochen)
 
 ```
 root
 └ hips
-  ├ spine › chest › neck › head        (ribcage hängt an chest, nur zum Atmen)
-  │         │              ├ jaw › lip_lower, tongue_01 › tongue_02; nose
+  ├ spine › chest › neck › nod › head  (ribcage hängt an chest, nur zum Atmen; nod nickt nur bei Gesten)
+  │         │              ├ jaw › lip_lower, tongue_01 › … › tongue_04; mouth_corner (L/R); nose
   │         │              ├ ear_01 › ear_02            (L/R)
   │         │              └ eye, eyelid_upper, eyelid_lower, eye_rim (L/R)
   │         └ front_upper_leg › front_lower_leg › front_paw  (L/R)

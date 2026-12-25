@@ -1,6 +1,6 @@
 # Baby-Polarfuchs: Status
 
-Stand: Prototyp 7 (Mund, Zunge und Laufen)
+Stand: Prototyp 8 (Gang und Mund überarbeitet)
 
 ![Gesicht](bilder/polarfuchs_gesicht.png)
 
@@ -17,7 +17,7 @@ Stand: Prototyp 7 (Mund, Zunge und Laufen)
 
 **Technik**
 - [x] Geschlossenes, symmetrisches Mesh aus Quads (rund 9.000), zusammen etwa 25.000 Dreiecke ohne Fellschichten
-- [x] Skelett mit 42 Knochen und Gewichten, Blinzeln über Lidknochen, 3 Mimik-Formen
+- [x] Skelett mit 47 Knochen und Gewichten, Blinzeln über Lidknochen, 3 Mimik-Formen
 - [x] PBR-Materialien: Körper (Albedo, Normal, ORM je 2048²), Auge (1024²), Nase, Lid, Lidkante, Lidrand, Glanzpunkt
 - [x] Animationen im GLB: `idle`, `sit`, `sleep` (je 8 s Schleife), `walk` (0,8 s Schleife), `walk_start`,
   `walk_stop`, `yawn`, `pant`, `chew`, `lick`, `sit_down`, `stand_up`, `lie_down`, `wake_up`,
@@ -27,11 +27,21 @@ Stand: Prototyp 7 (Mund, Zunge und Laufen)
 **Testszene**
 - [x] Fuchs mittig, Orbit-Kamera mit Zoom (Maus und Touch), Dreipunktlicht, neutraler Hintergrund, Boden
 
+## Neu in Prototyp 8: Gang und Mund überarbeitet
+
+Rückmeldung: Schritte zu klein, Mund und Zungenbewegung wirken unecht.
+
+- Gang: Schritte fast doppelt so weit (±8 statt ±4,6 cm), Pfoten heben 5 bis 6 statt 3,6 cm. Schultern und Hüfte arbeiten
+  mit, die Pfoten setzen mit der Ferse auf und rollen über die Zehen ab. Bei 0,333 m/s rutschen sie nicht
+- Mund: Verlauf von Lippe über Zahnfleisch zum dunklen Rachen, kleine Milchzähne, bewegliche Mundwinkel
+- Zunge: breit mit runder Spitze und Mittelfurche, vier statt zwei Glieder, schwingt von hinten nach vorn nach
+- Gesten: Kopf, Mundwinkel und beim Gähnen auch die Ohren gehen mit; nach dem Gähnen schmatzt er
+
 ## Neu in Prototyp 7: Mund, Zunge und Laufen
 
 - Der Mund lässt sich öffnen: Lippen, Mundhöhle und bewegliche Zunge. Geschlossen sieht das Gesicht aus wie vorher
 - Gesten: gähnen, hecheln, kauen, Nase schlecken. Schlecken und Gähnen kommen ab und zu von selbst, Gähnen auch nach dem Aufwachen
-- Laufen auf der Stelle, mit Anlaufen und Anhalten. Bei 0,185 m/s rutschen die Pfoten nicht
+- Laufen auf der Stelle, mit Anlaufen und Anhalten. Tempo siehe Prototyp 8
 - In der Testszene: Taste 4 laufen, 5 bis 8 Gesten
 - Bekannt: An den Mundwinkeln liegen 12 winzige gefaltete Kanten (unter 7 mm), im Bild nicht zu sehen
 
@@ -99,7 +109,6 @@ Links vorher, rechts nachher:
 
 ## Bekannte Schwächen
 
-- Der Mund hat keine Zähne.
 - Aus nächster Nähe sind an langen Haarspitzen feine Treppenstufen sichtbar (Eigenheit von Schichtfell).
 - Die Pfotenballen sind nur Farbe, nicht modelliert.
 - Die UVs sind automatisch zerlegt (viele kleine Inseln) und zum Bemalen von Hand unpraktisch.
@@ -109,7 +118,7 @@ Links vorher, rechts nachher:
 ## Fehlt noch
 
 - [ ] Weitere Animationen (Rennen, Umdrehen, freudiges Wedeln, zum Futter bücken)
-- [ ] Zähne und mehr Mimik
+- [ ] Mehr Mimik
 - [ ] IK und Steuerknochen zum Animieren in Blender
 - [ ] Bewegung im Fell (Wind, Nachschwingen)
 - [ ] Fell-Qualitätsstufen je Gerät und Entfernung
@@ -120,5 +129,7 @@ Links vorher, rechts nachher:
 - Automatischer Test: Knochen, Mimik, Animationen, Texturen, Fell-Daten, Drehen, Zoomgrenzen, Reset
 - Sichtprüfung in Godot 4.7.1: vorn, schräg, Seite, hinten, geschlossene Augen, Beine/Ohren/Schwanz in Bewegung
 
-**Nicht geprüft:** Bildrate und Aussehen auf echter Grafikkarte oder auf einem Smartphone (gerendert wurde nur per Software),
+**Vom Auftraggeber geprüft:** Testszene mit langem Fell (Prototyp 7) läuft auf dem eigenen Rechner flüssig.
+
+**Nicht geprüft:** Bildrate und Aussehen auf einem Smartphone (hier wurde nur per Software gerendert),
 Touch-Bedienung auf einem Gerät sowie der Bau mit einer installierten Blender-Version statt `bpy`.
