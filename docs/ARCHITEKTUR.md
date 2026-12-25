@@ -15,6 +15,8 @@ blender_src/arctic_fox/  Quelle des Modells (von Godot ignoriert)
   foxbuild/mesh.py       Oberfläche, Augen, Lider, Nase
   foxbuild/textures.py   UVs, Farben, Texturen
   foxbuild/rig.py        Knochen und Gewichte
+  foxbuild/posing.py     Posen rechnen: Vorwärtskinematik, Bein-IK, Schwanzführung
+  foxbuild/postures.py   Haltungen stehen, sitzen, schlafen und Zwischenstufen
   foxbuild/animations.py Animationen
   foxbuild/materials.py  PBR-Materialien
 ```
@@ -67,8 +69,14 @@ root
 ## Animationen
 
 Die Clips entstehen in `foxbuild/animations.py` und stecken im GLB. Der Node `IdleLife` spielt die Ruheschleife und
-startet Blinzeln und Ohrenzucken zufällig auf eigenen AnimationPlayern. Deshalb gilt: **Kein Knochen darf in zwei
-dieser Clips vorkommen** (der Test prüft das). `IdleLife.active = false` schaltet das Ruheverhalten ab.
+startet Blinzeln und Ohrenzucken zufällig auf eigenen AnimationPlayern. Deshalb gilt: **Haltungen dürfen keine Lid-
+und Ohrknochen bewegen** (der Test prüft das). Ausnahme sind die Schlafclips: Sie steuern die Lider selbst, solange
+ist das Blinzeln aus.
+
+Haltungen wechselt man mit `IdleLife.go_to(&"sit")` (`stand`, `sit`, `sleep`). Der Weg führt immer über die Nachbarn,
+das Signal `posture_reached` meldet die Ankunft. Übergänge nicht direkt am AnimationPlayer überspringen: `idle` bewegt
+die Beine nicht und würde sie sonst in der Sitzhaltung stehen lassen.
+ `IdleLife.active = false` schaltet das Ruheverhalten ab.
 
 Godot ergänzt beim Import in jedem Clip Spuren für alle animierten Knochen. Das Import-Skript
 `shared/animation/strip_rest_tracks.gd` entfernt sie wieder; es ist in den Import-Einstellungen des GLB eingetragen.

@@ -1,6 +1,6 @@
 # Baby-Polarfuchs: Status
 
-Stand: Prototyp 5 (Ruheanimation)
+Stand: Prototyp 6 (Sitzen und Schlafen)
 
 ![Gesicht](bilder/polarfuchs_gesicht.png)
 
@@ -19,11 +19,22 @@ Stand: Prototyp 5 (Ruheanimation)
 - [x] Geschlossenes, symmetrisches Mesh aus Quads (rund 9.000), zusammen etwa 25.000 Dreiecke ohne Fellschichten
 - [x] Skelett mit 39 Knochen und Gewichten, Blinzeln über Lidknochen, 3 Mimik-Formen
 - [x] PBR-Materialien: Körper (Albedo, Normal, ORM je 2048²), Auge (1024²), Nase, Lid, Lidkante, Lidrand, Glanzpunkt
-- [x] Animationen im GLB: `idle` (8 s Schleife), `blink`, `ear_twitch_L`, `ear_twitch_R`
+- [x] Animationen im GLB: `idle`, `sit`, `sleep` (je 8 s Schleife), `sit_down`, `stand_up`, `lie_down`, `wake_up`,
+  `blink`, `ear_twitch_L`, `ear_twitch_R`
 - [x] GLB-Export; das GLB funktioniert auch ohne den Fell-Shader
 
 **Testszene**
 - [x] Fuchs mittig, Orbit-Kamera mit Zoom (Maus und Touch), Dreipunktlicht, neutraler Hintergrund, Boden
+
+## Neu in Prototyp 6: Sitzen und Schlafen
+
+- Sitzen: aufrecht, Schwanz neben dem Körper, schaut sich um
+- Schlafen: eingerollt, Augen zu, tiefer langsamer Atem, Ohren zucken weiter
+- Übergänge in beide Richtungen; die Vorderpfoten bleiben beim Hinsetzen und Aufstehen stehen
+- In der Testszene: Taste 1 stehen, 2 sitzen, 3 schlafen
+- Bekannt: Im Liegen sinken die Oberarme innen bis 3,6 cm in den Boden (vom Körper verdeckt)
+
+![Sitzen und Schlafen](bilder/sitzen_schlafen.png)
 
 ## Neu in Prototyp 5: Ruheanimation
 
@@ -86,7 +97,7 @@ Links vorher, rechts nachher:
 
 ## Fehlt noch
 
-- [ ] Weitere Animationen (Laufen, Sitzen, Schlafen, freudiges Wedeln)
+- [ ] Weitere Animationen (Laufen, freudiges Wedeln, Fressen, Gähnen)
 - [ ] Mundhöhle, Zunge und mehr Mimik
 - [ ] IK und Steuerknochen zum Animieren in Blender
 - [ ] Bewegung im Fell (Wind, Nachschwingen)

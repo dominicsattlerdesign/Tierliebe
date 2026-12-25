@@ -19,6 +19,7 @@ func _initialize() -> void:
 	_test_glb_alone()
 	await _test_fox_scene()
 	await _test_idle()
+	await _test_postures()
 	await _test_camera()
 	print("ERGEBNIS: %s" % ("OK" if _failed == 0 else "%d Fehler" % _failed))
 	quit(mini(_failed, 1))
@@ -161,6 +162,71 @@ func _test_idle() -> void:
 	_check(skeleton.get_bone_pose(skeleton.find_bone("eyelid_upper_L")).is_equal_approx(
 			skeleton.get_bone_rest(skeleton.find_bone("eyelid_upper_L"))), "Abschalten laesst die Augen offen")
 	fox.queue_free()
+
+
+func _test_postures() -> void:
+	print("Haltungen")
+	var fox: Node3D = load("res://animals/arctic_fox/arctic_fox.tscn").instantiate()
+	var life: IdleLife = fox.get_node("IdleLife")
+	life.blink_pause = Vector2(0.2, 0.3)
+	life.twitch_pause = Vector2(0.2, 0.3)
+	root.add_child(fox)
+	var player := life.player
+	var skeleton: Skeleton3D = fox.get_node("Model/fox_rig/Skeleton3D")
+	var ear := {}
+	for clip: StringName in [&"ear_twitch_L", &"ear_twitch_R", &"blink"]:
+		for track in player.get_animation(clip).get_track_count():
+			ear[player.get_animation(clip).track_get_path(track).get_concatenated_subnames()] = true
+	var clash := []
+	for clip: StringName in [&"sit", &"sleep", &"sit_down", &"stand_up", &"lie_down", &"wake_up"]:
+		for track in player.get_animation(clip).get_track_count():
+			var bone := player.get_animation(clip).track_get_path(track).get_concatenated_subnames()
+			var lids := clip in [&"sleep", &"lie_down", &"wake_up"] and bone.begins_with("eye")
+			if ear.has(bone) and not lids:
+				clash.append("%s/%s" % [clip, bone])
+	_check(clash.is_empty(), "Haltungen lassen Lider und Ohren frei %s" % [clash])
+
+	var reached := []
+	life.posture_reached.connect(func(p: StringName) -> void: reached.append(p))
+	player.speed_scale = 3.0
+	var hips := skeleton.find_bone("hips")
+	var lid := skeleton.find_bone("eyelid_upper_L")
+	var open := skeleton.get_bone_rest(lid).basis.get_rotation_quaternion()
+	var stand_height := skeleton.get_bone_global_rest(hips).origin.y
+
+	life.go_to(&"sleep")
+	await _until(func() -> bool: return life.posture == &"sleep" and player.current_animation == "sleep")
+	_check(reached == [&"sleep"], "go_to(sleep) endet im Schlaf %s" % [reached])
+	var smallest := INF
+	var end := Time.get_ticks_msec() + 1000
+	while Time.get_ticks_msec() < end:
+		await process_frame
+		smallest = minf(smallest, skeleton.get_bone_pose_rotation(lid).angle_to(open))
+	_check(rad_to_deg(smallest) > 80.0, "Augen bleiben im Schlaf zu, auch beim Ohrenzucken (%.0f Grad)" % rad_to_deg(smallest))
+	_check(skeleton.get_bone_global_pose(hips).origin.y < stand_height - 0.08, "liegt am Boden")
+
+	# Umentscheiden mitten im Uebergang
+	life.go_to(&"stand")
+	await create_timer(0.1).timeout
+	life.go_to(&"sit")
+	await _until(func() -> bool: return life.posture == &"sit" and player.current_animation == "sit")
+	_check(reached == [&"sleep", &"sit"], "Umentscheiden im Uebergang endet im Sitzen %s" % [reached])
+
+	life.go_to(&"stand")
+	await _until(func() -> bool: return life.posture == &"stand" and player.current_animation == "idle")
+	await create_timer(0.6).timeout
+	var off := 0.0
+	for bone in ["hips", "spine", "front_upper_leg_L", "front_paw_R", "hind_lower_leg_L", "hind_paw_R"]:
+		var i := skeleton.find_bone(bone)
+		off = maxf(off, skeleton.get_bone_global_pose(i).origin.distance_to(skeleton.get_bone_global_rest(i).origin))
+	_check(off < 0.001, "steht danach wieder genau wie am Anfang (%.4f)" % off)
+	fox.queue_free()
+
+
+func _until(done: Callable) -> void:
+	var end := Time.get_ticks_msec() + 8000
+	while not done.call() and Time.get_ticks_msec() < end:
+		await process_frame
 
 
 func _test_camera() -> void:

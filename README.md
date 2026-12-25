@@ -14,6 +14,7 @@
 | Ziehen mit linker oder mittlerer Maustaste / ein Finger | Kamera drehen |
 | Mausrad / zwei Finger | Zoom |
 | R oder Doppelklick | Startansicht |
+| 1 / 2 / 3 | Stehen / Sitzen / Schlafen |
 
 ## Dokumentation
 

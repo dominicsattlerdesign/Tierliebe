@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://animals/arctic_fox/arctic_fox.tscn" id="1_fox"]
 [ext_resource type="Script" path="res://scenes/model_viewer/orbit_camera.gd" id="2_orbit"]
+[ext_resource type="Script" path="res://scenes/model_viewer/posture_keys.gd" id="3_keys"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.86, 0.9, 0.96, 1)
@@ -90,6 +91,10 @@ surface_material_override/0 = SubResource("floor_mat")
 
 [node name="ArcticFox" parent="." instance=ExtResource("1_fox")]
 position = Vector3(0, 0, -0.08)
+
+[node name="PostureKeys" type="Node" parent="." node_paths=PackedStringArray("life")]
+script = ExtResource("3_keys")
+life = NodePath("../ArcticFox/IdleLife")
 
 [node name="OrbitCamera" type="Node3D" parent="."]
 position = Vector3(0, 0.5, 0)
