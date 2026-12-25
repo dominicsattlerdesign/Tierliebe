@@ -7,7 +7,7 @@ const BONES := [
 	"tail_01", "tail_02", "tail_03", "tail_04", "tail_05", "tail_06",
 ]
 const PAIRED_BONES := [
-	"ear_01", "ear_02", "eye", "eye_rim", "eyelid_upper", "eyelid_lower",
+	"ear_01", "ear_02", "eye", "eye_rim", "eyelid_upper", "eyelid_lower", "eyelash_1", "eyelash_5",
 	"front_upper_leg", "front_lower_leg", "front_paw",
 	"hind_upper_leg", "hind_lower_leg", "hind_paw",
 ]

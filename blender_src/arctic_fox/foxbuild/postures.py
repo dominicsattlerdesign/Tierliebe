@@ -1,6 +1,7 @@
 """Koerperhaltungen (stehen, sitzen, schlafen) und Zwischenstufen davon."""
 import numpy as np
-from mathutils import Matrix
+from mathutils import Matrix, Vector
+from . import lashes
 from .posing import LEGS, Pose, rot
 from .rig import LID_OPEN
 from .sdf import smoothstep
@@ -166,4 +167,8 @@ def close_eyes(p, k):
         p.turn(f"eyelid_lower_{s}", x=-LID_OPEN["lower"] * k)
         scales[f"eyelid_upper_{s}"] = scales[f"eyelid_lower_{s}"] = 1 + .045 * full
         scales[f"eye_rim_{s}"] = 1 - .14 * full
+    for bone, move, angle, axis in lashes.close(k, LID_OPEN["upper"]):
+        r = p.rest[bone][:3, :3]
+        p.shift[bone] = move
+        p.local[bone] = r.T @ np.array(Matrix.Rotation(np.radians(angle), 3, Vector(axis))) @ r
     return scales

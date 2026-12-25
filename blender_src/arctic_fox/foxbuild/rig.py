@@ -2,7 +2,7 @@
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
-from . import mouth, shape
+from . import lashes, mouth, shape
 from .mesh import activate, get_co, yaw
 from .sdf import smoothstep
 
@@ -48,6 +48,8 @@ def bone_table():
         b[f"hind_upper_leg_{s}"] = (m((.108, .185, .270)), m((.112, .165, .160)), "hips", True)
         b[f"hind_lower_leg_{s}"] = (m((.112, .165, .160)), m((.108, .228, .070)), f"hind_upper_leg_{s}", True)
         b[f"hind_paw_{s}"] = (m((.108, .228, .070)), m((.110, .120, .030)), f"hind_lower_leg_{s}", True)
+    for name, _, _, root, end in lashes.bones():
+        b[name] = (tuple(root), tuple(end), "head", False)
     return b
 
 

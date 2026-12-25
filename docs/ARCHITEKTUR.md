@@ -15,7 +15,8 @@ blender_src/arctic_fox/  Quelle des Modells (von Godot ignoriert)
   foxbuild/mesh.py       Oberfläche, Augen, Lider, Nase
   foxbuild/textures.py   UVs, Farben, Texturen
   foxbuild/rig.py        Knochen und Gewichte
-  foxbuild/mouth.py      Lippen, Mundhöhle und Zunge
+  foxbuild/mouth.py      Lippen, Mundhöhle, Zähne und Zunge
+  foxbuild/lashes.py     Wimpern und ihre Bewegung beim Lidschluss
   foxbuild/posing.py     Posen rechnen: Vorwärtskinematik, Bein-IK, Schwanzführung
   foxbuild/postures.py   Haltungen stehen, sitzen, schlafen, Zwischenstufen und Laufzyklus
   foxbuild/animations.py Animationen
@@ -47,7 +48,7 @@ Beim Verformen des Meshes bleiben die Fell-UV-Ebenen gültig, bei neuer Topologi
 Der Fuchs ist 1 Einheit hoch, steht auf y = 0 und schaut in Godot nach +Z (Blender: −Y). Die reale Größe
 im Spiel wird später über eine gleichmäßige Skalierung der Szene gesetzt.
 
-## Rig (47 Knochen)
+## Rig (57 Knochen)
 
 ```
 root
@@ -55,7 +56,7 @@ root
   ├ spine › chest › neck › nod › head  (ribcage hängt an chest, nur zum Atmen; nod nickt nur bei Gesten)
   │         │              ├ jaw › lip_lower, tongue_01 › … › tongue_04; mouth_corner (L/R); nose
   │         │              ├ ear_01 › ear_02            (L/R)
-  │         │              └ eye, eyelid_upper, eyelid_lower, eye_rim (L/R)
+  │         │              └ eye, eyelid_upper, eyelid_lower, eye_rim, eyelash_1…5 (L/R)
   │         └ front_upper_leg › front_lower_leg › front_paw  (L/R)
   ├ hind_upper_leg › hind_lower_leg › hind_paw               (L/R)
   └ tail_01 › … › tail_06

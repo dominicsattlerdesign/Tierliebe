@@ -14,7 +14,7 @@ sys.path.insert(0, HERE)
 
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
-from foxbuild import animations, materials, mesh, mouth, rig, shape, textures  # noqa: E402
+from foxbuild import animations, lashes, materials, mesh, mouth, rig, shape, textures  # noqa: E402
 
 TARGET_FACES = 9000
 TEXTURE_SIZE = int(os.environ.get("FOX_TEXTURE_SIZE", 2048))   # 512 fuer schnelle Probelaeufe
@@ -96,6 +96,9 @@ def main():
             lids.append(lid)
     lids = mesh.join(lids)
     lids.name = lids.data.name = "arctic_fox_eyelids"
+    lash, weights = lashes.build()
+    lash.data.materials.append(mats["lash"])
+    rig.bind_weights(finalize(lash), skeleton, weights)
     glints = mesh.build_glints()
     glints.data.materials.append(mats["glint"])
     rig.bind_rigid(finalize(glints), skeleton, "head")

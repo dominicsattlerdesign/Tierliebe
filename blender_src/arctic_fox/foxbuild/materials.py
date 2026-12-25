@@ -73,5 +73,6 @@ def simple():
         "lid": lid,
         "lid_edge": edge,
         "rim": _principled("fox_eye_rim", (.016, .009, .008), .85)[0],
+        "lash": _principled("fox_eyelash", (.022, .012, .010), .55)[0],
         "glint": _principled("fox_eye_glint", (1, 1, 1), .3, 1.0)[0],
     }

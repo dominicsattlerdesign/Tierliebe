@@ -1,6 +1,6 @@
 # Baby-Polarfuchs: Status
 
-Stand: Prototyp 8 (Gang und Mund überarbeitet)
+Stand: Prototyp 9 (Wimpern)
 
 ![Gesicht](bilder/polarfuchs_gesicht.png)
 
@@ -16,8 +16,8 @@ Stand: Prototyp 8 (Gang und Mund überarbeitet)
 - [x] Weißes bis cremefarbenes Fell, gekämmt und je nach Körperstelle unterschiedlich lang
 
 **Technik**
-- [x] Geschlossenes, symmetrisches Mesh aus Quads (rund 9.000), zusammen etwa 25.000 Dreiecke ohne Fellschichten
-- [x] Skelett mit 47 Knochen und Gewichten, Blinzeln über Lidknochen, 3 Mimik-Formen
+- [x] Geschlossenes, symmetrisches Mesh aus Quads (rund 9.000), zusammen etwa 30.000 Dreiecke ohne Fellschichten
+- [x] Skelett mit 57 Knochen und Gewichten, Blinzeln über Lidknochen, 3 Mimik-Formen
 - [x] PBR-Materialien: Körper (Albedo, Normal, ORM je 2048²), Auge (1024²), Nase, Lid, Lidkante, Lidrand, Glanzpunkt
 - [x] Animationen im GLB: `idle`, `sit`, `sleep` (je 8 s Schleife), `walk` (0,8 s Schleife), `walk_start`,
   `walk_stop`, `yawn`, `pant`, `chew`, `lick`, `sit_down`, `stand_up`, `lie_down`, `wake_up`,
@@ -26,6 +26,14 @@ Stand: Prototyp 8 (Gang und Mund überarbeitet)
 
 **Testszene**
 - [x] Fuchs mittig, Orbit-Kamera mit Zoom (Maus und Touch), Dreipunktlicht, neutraler Hintergrund, Boden
+
+## Neu in Prototyp 9: Wimpern
+
+- Fünf dunkle, geschwungene Wimpern je Oberlid, außen am längsten (`foxbuild/lashes.py`)
+- Offen sitzen sie auf dem Lidrand; beim Blinzeln, Gähnen, Schlecken und Schlafen gehen sie mit der Lidkante mit
+- Länge, Lage und Anzahl stehen in der Liste `LASHES`
+
+![Wimpern](bilder/wimpern.png)
 
 ## Neu in Prototyp 8: Gang und Mund überarbeitet
 
@@ -109,6 +117,7 @@ Links vorher, rechts nachher:
 
 ## Bekannte Schwächen
 
+- Die Wimpern folgen den Brauen-Formen (`brow_raise`, `brow_worry`) nicht. Noch nutzt keine Animation diese Formen.
 - Aus nächster Nähe sind an langen Haarspitzen feine Treppenstufen sichtbar (Eigenheit von Schichtfell).
 - Die Pfotenballen sind nur Farbe, nicht modelliert.
 - Die UVs sind automatisch zerlegt (viele kleine Inseln) und zum Bemalen von Hand unpraktisch.

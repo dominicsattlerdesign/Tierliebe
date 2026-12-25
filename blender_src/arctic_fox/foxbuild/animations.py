@@ -6,7 +6,7 @@ gleichzeitig laufen kann. Ausnahme: Beim Schlafen steuern die Schlafclips selbst
 import bpy
 import numpy as np
 from mathutils import Euler
-from . import postures
+from . import lashes, postures
 from .posing import Pose, rot
 from .sdf import smoothstep
 
@@ -48,7 +48,7 @@ def _posture_bones(p):
     return [b for b in p.rest if b != "root" and not b.startswith(("ear_", "eye", "nod", "jaw", "lip_", "mouth_", "tongue", "nose", "ribcage"))]
 
 
-LIDS = [f"eyelid_{k}_{s}" for k in ("upper", "lower") for s in "LR"]
+LIDS = [f"eyelid_{k}_{s}" for k in ("upper", "lower") for s in "LR"] + lashes.NAMES
 
 
 def _breathe(depth):
@@ -145,7 +145,9 @@ def _idle(rig):
 def _blink(rig):
     c = _Clip(rig, "blink")
     # (Bild, wie weit geschlossen); das Lid schliesst schneller, als es oeffnet
-    for f, k in ((0, 0), (2, .55), (3, 1), (5, 1), (7, .55), (10, 0)):
+    keys = np.array([(0, 0), (2, .55), (3, 1), (5, 1), (7, .55), (10, 0)])
+    for f in range(11):                                              # jedes Bild, damit die Wimpern dem Lid im Bogen folgen
+        k = float(np.interp(f, *keys.T))
         p = Pose(rig)
         scales = postures.close_eyes(p, k)
         c.pose(p, f, LIDS, scales)
