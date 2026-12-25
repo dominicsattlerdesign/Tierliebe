@@ -1,0 +1,4 @@
+.godot/
+*.blend1
+__pycache__/
+/export/

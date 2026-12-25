@@ -1,0 +1,135 @@
+"""Skelett, Gewichte und Ruhepose. Knochennamen sind Godot-tauglich (_L/_R, keine Punkte)."""
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+from . import shape
+from .mesh import activate, get_co, yaw
+from .sdf import ellipsoid, smoothstep
+
+LID_OPEN = {"upper": 88.0, "lower": 70.0}   # Grad, um die die Lider in Ruhe geoeffnet sind
+
+
+def bone_table():
+    e, n = shape.EYE_C, shape.TAIL
+    ea, eb = shape.EAR_A, shape.EAR_B
+    em = (ea + eb) / 2
+    # Name: (Kopf, Ende, Elternknochen, verformt Fell)
+    b = {
+        "root": ((0, 0, 0), (0, .12, 0), None, False),
+        "hips": ((0, .20, .30), (0, .10, .315), "root", True),
+        "spine": ((0, .10, .315), (0, .01, .33), "hips", True),
+        "chest": ((0, .01, .33), (0, -.055, .40), "spine", True),
+        "neck": ((0, -.055, .40), (0, -.10, .52), "chest", True),
+        "head": ((0, -.10, .52), (0, -.12, .86), "neck", True),
+        "jaw": ((0, -.24, .545), (0, -.39, .530), "head", True),
+        "nose": (tuple(shape.NOSE_C + [0, .03, 0]), tuple(shape.NOSE_C + [0, -.02, 0]), "head", False),
+    }
+    for i in range(len(n) - 1):
+        b[f"tail_{i + 1:02d}"] = (n[i], n[i + 1], f"tail_{i:02d}" if i else "hips", True)
+    for s, x in (("L", 1), ("R", -1)):
+        m = lambda v: (x * v[0], v[1], v[2])
+        b[f"ear_01_{s}"] = (m(ea), m(em), "head", True)
+        b[f"ear_02_{s}"] = (m(em), m(eb), f"ear_01_{s}", True)
+        fwd = m(e + yaw([0, -.06, 0], shape.EYE_YAW))
+        b[f"eye_{s}"] = (m(e), m(e + [0, -.06, 0]), "head", False)
+        b[f"eyelid_upper_{s}"] = (m(e), fwd, "head", False)
+        b[f"eyelid_lower_{s}"] = (m(e), fwd, "head", False)
+        b[f"front_upper_leg_{s}"] = (m((.088, -.020, .285)), m((.090, -.035, .165)), "chest", True)
+        b[f"front_lower_leg_{s}"] = (m((.090, -.035, .165)), m((.092, -.055, .060)), f"front_upper_leg_{s}", True)
+        b[f"front_paw_{s}"] = (m((.092, -.055, .060)), m((.093, -.145, .030)), f"front_lower_leg_{s}", True)
+        b[f"hind_upper_leg_{s}"] = (m((.108, .185, .270)), m((.112, .165, .160)), "hips", True)
+        b[f"hind_lower_leg_{s}"] = (m((.112, .165, .160)), m((.108, .228, .070)), f"hind_upper_leg_{s}", True)
+        b[f"hind_paw_{s}"] = (m((.108, .228, .070)), m((.110, .120, .030)), f"hind_lower_leg_{s}", True)
+    return b
+
+
+def build_armature():
+    arm = bpy.data.armatures.new("fox_skeleton")
+    ob = bpy.data.objects.new("fox_rig", arm)
+    bpy.context.collection.objects.link(ob)
+    activate(ob)
+    bpy.ops.object.mode_set(mode="EDIT")
+    for name, (h, t, parent, deform) in bone_table().items():
+        eb = arm.edit_bones.new(name)
+        eb.head, eb.tail = h, t
+        # Lokale X-Achse = Fuchs-Querachse: positive X-Drehung ist bei allen Gelenken dieselbe Bewegung
+        y = (Vector(t) - Vector(h)).normalized()
+        eb.align_roll(Vector((1, 0, 0)).cross(y))
+        eb.use_deform = deform
+        if parent:
+            eb.parent = arm.edit_bones[parent]
+            eb.use_connect = (Vector(h) - eb.parent.tail).length < 1e-6
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return ob
+
+
+def bind_body(body, rig):
+    """Automatische Bone-Heat-Gewichte, danach gezielte Korrekturen; max. 4 Einfluesse."""
+    activate(body)
+    rig.select_set(True)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+    names = [g.name for g in body.vertex_groups]
+    co = get_co(body.data)
+    W = np.zeros((len(co), len(names)))
+    for v in body.data.vertices:
+        for g in v.groups:
+            W[v.index, g.group] = g.weight
+    empty = int((W.sum(1) < 1e-4).sum())
+    ix = {k: i for i, k in enumerate(names)}
+    q = shape.mirror(co)
+    # Kopf bleibt formstabil: Hals/Brust/Beine duerfen Gesicht und Backenfell nicht mitziehen
+    face = smoothstep(.030, .0, shape.d_head(q)) * smoothstep(.455, .53, co[:, 2])
+    keep = [ix["head"], ix["jaw"]] + [i for k, i in ix.items() if k.startswith("ear")]
+    for i in range(len(names)):
+        if i not in keep:
+            moved = W[:, i] * face
+            W[:, i] -= moved
+            W[:, ix["head"]] += moved
+    # Ohren: nur das Ohr selbst, nicht Stirn oder Augenhoehle
+    in_ear = smoothstep(.005, .060, shape.ear_local(q)[:, 2]) * smoothstep(.040, .010, shape.d_ear(q))
+    for k, i in ix.items():
+        if k.startswith("ear"):
+            moved = W[:, i] * (1 - in_ear)
+            W[:, i] -= moved
+            W[:, ix["head"]] += moved
+    # Kiefer: nur Kinn und Unterlippe
+    chin = smoothstep(.030, -.004, ellipsoid(q, (0, -.345, .522), (.052, .062, .024))) * smoothstep(.552, .536, co[:, 2])
+    W[:, ix["head"]] += W[:, ix["jaw"]]
+    W[:, ix["jaw"]] = 0
+    W = W * (1 - chin[:, None])
+    W[:, ix["jaw"]] = chin * np.maximum(W.sum(1) + chin, 1e-6)
+    # auf 4 Einfluesse begrenzen, normalisieren
+    order = np.argsort(-W, 1)
+    np.put_along_axis(W, order[:, 4:], 0, 1)
+    W /= np.maximum(W.sum(1, keepdims=True), 1e-9)
+    for g in list(body.vertex_groups):
+        body.vertex_groups.remove(g)
+    for i, k in enumerate(names):
+        g = body.vertex_groups.new(name=k)
+        for v in np.nonzero(W[:, i] > 1e-4)[0]:
+            g.add([int(v)], float(W[v, i]), "REPLACE")
+    return empty
+
+
+def bind_rigid(ob, rig, bone):
+    g = ob.vertex_groups.new(name=bone)
+    g.add(range(len(ob.data.vertices)), 1.0, "REPLACE")
+    ob.parent = rig
+    ob.modifiers.new("Armature", "ARMATURE").object = rig
+
+
+def open_lid(ob, side, upper):
+    """Lid in die offene Ruhestellung drehen (Mesh-Ruhepose = offen)."""
+    c = Vector(shape.EYE_C * [side, 1, 1])
+    ang = np.radians(LID_OPEN["upper"] if upper else -LID_OPEN["lower"])
+    ob.data.transform(Matrix.Translation(c) @ Matrix.Rotation(-ang, 4, Vector(yaw([1, 0, 0], side * shape.EYE_YAW))) @ Matrix.Translation(-c))
+
+
+def add_shape_keys(body):
+    co = get_co(body.data)
+    body.shape_key_add(name="Basis")
+    for name, d in shape.shape_keys(co).items():
+        k = body.shape_key_add(name=name)
+        k.data.foreach_set("co", (co + d).ravel())
+        k.value = 0

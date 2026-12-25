@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://animals/arctic_fox/model/arctic_fox.glb" id="1_model"]
+[ext_resource type="Script" path="res://shared/fur/fur_shells.gd" id="2_fur"]
+
+[node name="ArcticFox" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1_model")]
+
+[node name="FurShells" type="Node" parent="." node_paths=PackedStringArray("target")]
+script = ExtResource("2_fur")
+target = NodePath("../Model/fox_rig/Skeleton3D/arctic_fox_body")

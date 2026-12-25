@@ -1,0 +1,229 @@
+"""Form des Baby-Polarfuchses: alle Proportionen, Fell-Laengen und Fell-Richtungen.
+
+Koordinaten (Blender): Z oben, Blick nach -Y, 1 Einheit ~ Gesamthoehe des Fuchses.
+Wer das Aussehen aendern will, aendert nur diese Datei und startet build.py neu.
+"""
+import numpy as np
+from .sdf import *
+
+# --- Gesicht -----------------------------------------------------------------
+EYE_C = np.array([0.112, -0.288, 0.655])   # linkes Auge (+X); rechtes gespiegelt
+EYE_R = 0.081
+SOCKET_R = 0.0845
+EYE_YAW = 21.0                              # Lidachse zeigt so weit nach aussen (Kopfwoelbung)
+GAZE_YAW = 9.0                              # Iris schaut minimal nach aussen
+NOSE_C = np.array([0.0, -0.437, 0.602])
+# Mundlinie in der Frontansicht (|x|, z)
+MOUTH = np.array([[0, .574], [0, .553], [.014, .544], [.032, .541], [.050, .546], [.064, .558], [.071, .570]])
+
+# Suchraum fuer die Oberflaeche (muss den ganzen Fuchs enthalten)
+BOUNDS = ((-.40, -.52, -.04), (.40, .92, 1.12))
+
+# --- Koerper -----------------------------------------------------------------
+TAIL = [(0, .30, .30), (0, .41, .315), (0, .53, .37), (0, .625, .48), (0, .670, .61), (0, .645, .745), (0, .575, .865)]
+TAIL_R = [.055, .098, .146, .176, .158, .100, .010]
+EAR_A, EAR_B = np.array([.138, -.110, .815]), np.array([.215, -.095, .985])
+
+
+def mirror(p):
+    q = p.copy()
+    q[:, 0] = np.abs(q[:, 0])
+    return q
+
+
+def d_tail(p):
+    return chain(p, TAIL, TAIL_R, .05)
+
+
+def ear_frame():
+    up = normalize(EAR_B - EAR_A)
+    front = normalize(np.array([.28, -1.0, .10]))
+    side = normalize(np.cross(up, front))
+    front = np.cross(side, up)
+    return side, front, up
+
+
+def ear_local(q):
+    s, f, u = ear_frame()
+    v = q - EAR_A
+    return np.stack([v @ s, v @ f, v @ u], 1)
+
+
+def d_ear_cup(l):
+    """Kegel der Ohrmuschel (Ohr-Koordinaten)."""
+    return cone(l, (0, 0, 0), (0, 0, .130), .092, .030)
+
+
+def d_ear(q):
+    """Abgerundetes, vorne ausgehoehltes Ohr."""
+    l = ear_local(q)
+    tri = cone(l, (0, 0, -.02), (0, .0, .142), .128, .056)            # breite Basis, runde Spitze
+    flat = np.abs(l[:, 1]) - .052 * (1 - .50 * np.clip(l[:, 2] / .18, 0, 1))
+    outer = smax(tri, flat, .022)
+    inner = smax(d_ear_cup(l), -l[:, 1] + .002, .022)
+    return smax(outer, -inner, .014)
+
+
+def d_leg_front(q):
+    d = cone(q, (.088, -.035, .25), (.092, -.055, .055), .060, .048)
+    d = smin(d, ellipsoid(q, (.093, -.082, .042), (.058, .074, .044)), .03)
+    for dx in (-.036, 0, .036):
+        d = smin(d, ellipsoid(q, (.093 + dx, -.140 + abs(dx) * .35, .033), (.0215, .030, .029)), .006)
+    return d
+
+
+def d_leg_hind(q):
+    d = ellipsoid(q, (.108, .185, .205), (.075, .108, .115))
+    d = smin(d, cone(q, (.112, .215, .15), (.108, .225, .055), .058, .046), .04)
+    d = smin(d, ellipsoid(q, (.110, .185, .042), (.058, .084, .044)), .03)
+    for dx in (-.036, 0, .036):
+        d = smin(d, ellipsoid(q, (.110 + dx, .118 + abs(dx) * .35, .033), (.0215, .030, .029)), .006)
+    return d
+
+
+def d_torso(q):
+    d = ellipsoid(q, (0, .085, .305), (.168, .210, .170))
+    d = smin(d, ellipsoid(q, (0, -.045, .345), (.165, .148, .175)), .08)
+    d = smin(d, ellipsoid(q, (0, .19, .285), (.160, .145, .155)), .06)
+    # flauschiger Brustlatz
+    d = smin(d, cone(q, (0, -.13, .42), (0, -.185, .275), .085, .014), .05)
+    d = smin(d, cone(q, (.06, -.12, .42), (.075, -.150, .295), .065, .010), .035)
+    return d
+
+
+def d_head(q):
+    d = ellipsoid(q, (0, -.150, .665), (.262, .222, .222))
+    d = smin(d, ellipsoid(q, (.135, -.195, .585), (.128, .140, .110)), .06)       # Backen
+    # Backenfell-Spitzen
+    d = smin(d, cone(q, (.195, -.135, .600), (.312, -.085, .535), .078, .006), .045)
+    d = smin(d, cone(q, (.180, -.130, .555), (.262, -.085, .455), .070, .006), .035)
+    # Schopf
+    d = smin(d, cone(q, (.010, -.17, .86), (.026, -.225, .965), .046, .005), .030)
+    # Schnauze: zwei Lefzen, Nasenruecken, Kinn
+    muzzle = ellipsoid(q, (.031, -.362, .564), (.054, .064, .039))
+    muzzle = smin(muzzle, ellipsoid(q, (0, -.360, .592), (.052, .072, .036)), .03)
+    muzzle = smin(muzzle, ellipsoid(q, (0, -.346, .531), (.042, .056, .025)), .010)
+    return smin(d, muzzle, .045)
+
+
+def fox(p):
+    """Gesamt-SDF."""
+    q = mirror(p)
+    body = smin(d_torso(q), d_leg_front(q), .045)
+    body = smin(body, d_leg_hind(q), .045)
+    body = smin(body, d_tail(p), .045)
+    body = smin(body, cone(q, (0, -.05, .42), (0, -.11, .55), .115, .125), .05)
+    head = smin(d_head(q), d_ear(q), .05)
+    d = smin(body, head, .035)
+    socket = np.linalg.norm(q - EYE_C, axis=1) - SOCKET_R
+    return smax(d, -socket, .018)
+
+
+# --- Regionen -> Felllaenge und Fellrichtung -----------------------------------
+def _face_masks(q):
+    eye = np.linalg.norm(q - EYE_C, axis=1) - EYE_R
+    muzzle = ellipsoid(q, (0, -.385, .565), (.095, .10, .070))
+    nose = np.linalg.norm(q - NOSE_C, axis=1)
+    return eye, muzzle, nose
+
+
+def region_weights(p):
+    q = mirror(p)
+    ds = {
+        "head": d_head(q), "ear": d_ear(q) - .004, "torso": d_torso(q), "tail": d_tail(p),
+        "front": d_leg_front(q), "hind": d_leg_hind(q) + .012,
+    }
+    w = {k: np.exp(-np.maximum(v, 0) / .012) + 1e-9 for k, v in ds.items()}
+    s = sum(w.values())
+    return {k: v / s for k, v in w.items()}
+
+
+def fur_length(p, n):
+    q = mirror(p)
+    w = region_weights(p)
+    back = smoothstep(-.36, -.16, p[:, 1])
+    head = .013 + .023 * back + .020 * smoothstep(.17, .27, q[:, 0])
+    tail_t = smoothstep(.34, .55, p[:, 1])
+    l = (w["head"] * head + w["ear"] * .026 + w["torso"] * (.040 + .022 * smoothstep(.10, -.10, p[:, 1]) * smoothstep(.22, .36, p[:, 2])) + w["tail"] * (.040 + .045 * tail_t)
+         + w["front"] * .020 + w["hind"] * .026)
+    l *= .20 + .80 * smoothstep(.05, .16, p[:, 2])                 # Pfoten kurz
+    eye, muzzle, nose = _face_masks(q)
+    l *= .24 + .76 * smoothstep(.012, .080, eye)
+    l *= .30 + .70 * smoothstep(-.005, .05, muzzle)
+    l = np.maximum(l, .0032)                                       # keine kahlen Stellen im Gesicht
+    l *= smoothstep(.030, .055, nose)
+    l *= smoothstep(.004, .03, p[:, 2])                            # Sohlen kahl
+    l *= smoothstep(.004, .010, eye)                               # Lidrand kahl
+    return l
+
+
+def comb(p, n):
+    """Tangentiale Fellrichtung (Einheitsvektor)."""
+    q = mirror(p)
+    w = region_weights(p)
+    sgn = np.where(p[:, 0] >= 0, 1., -1.)
+    head = normalize(q - np.array([0, -.50, .60])) + np.array([.0, .3, -.15])
+    head[:, 2] += .5 * smoothstep(.80, .88, q[:, 2])
+    pts = np.array(TAIL)
+    best = np.full(len(p), 1e9)
+    tail = np.zeros_like(p)
+    for a, b in zip(pts[:-1], pts[1:]):
+        _, d = segment_param(p, a, b)
+        m = d < best
+        best[m] = d[m]
+        tail[m] = normalize(b - a)
+    ear = np.tile(ear_frame()[2], (len(p), 1))
+    torso = np.tile(normalize(np.array([0.0, .75, -.65])), (len(p), 1))
+    torso[:, 1] -= 1.0 * smoothstep(-.02, -.12, p[:, 1])           # Brust: nach unten
+    leg = np.tile(np.array([0, .15, -1.]), (len(p), 1))
+    v = (w["head"][:, None] * normalize(head) + w["ear"][:, None] * ear + w["torso"][:, None] * normalize(torso)
+         + (w["front"] + w["hind"])[:, None] * leg)
+    v[:, 0] *= sgn
+    v += w["tail"][:, None] * tail
+    v -= n * np.sum(v * n, 1, keepdims=True)
+    return normalize(v)
+
+
+def mouth_distance(p):
+    """Abstand zur Mundlinie in der Frontansicht (nur Schnauzen-Vorderseite)."""
+    a = np.stack([np.abs(p[:, 0]), p[:, 2]], 1)
+    best = np.full(len(p), 1e3)
+    for u, v in zip(MOUTH[:-1], MOUTH[1:]):
+        _, d = segment_param(a, u, v)
+        best = np.minimum(best, d)
+    best[p[:, 1] > -.31] = 1e3
+    return best
+
+
+def ambient_occlusion(p, n):
+    ao = np.zeros(len(p))
+    for h, w in ((.012, .20), (.03, .22), (.06, .25), (.11, .20)):
+        ao += w * np.clip(1 - fox(p + n * h) / h, 0, 1)
+    ground = np.clip(1 - p[:, 2] / .10, 0, 1) * np.clip(-n[:, 2] * .5 + .4, 0, 1)
+    return np.clip(1 - ao, .15, 1) * (1 - .35 * ground)
+
+
+# --- Formschluessel (Mimik) -----------------------------------------------------
+def _blob(q, c, r):
+    return np.exp(-np.sum(((q - np.asarray(c)) / np.asarray(r)) ** 2, 1))
+
+
+def shape_keys(p):
+    q = mirror(p)
+    sgn = np.where(p[:, 0] >= 0, 1., -1.)
+    front = smoothstep(-.20, -.30, p[:, 1])
+
+    def build(parts):
+        d = np.zeros_like(p)
+        for c, r, v in parts:
+            d += (_blob(q, c, r) * front)[:, None] * np.asarray(v, float)
+        d[:, 0] *= sgn
+        return d
+
+    return {
+        "mouth_smile": build([((.070, -.39, .563), (.030, .06, .028), (.010, .012, .016)),
+                              ((.120, -.34, .560), (.055, .08, .035), (.006, -.012, .012))]),
+        "brow_raise": build([((.11, -.33, .765), (.08, .10, .035), (0, -.004, .016))]),
+        "brow_worry": build([((.055, -.35, .755), (.045, .10, .035), (-.004, -.008, .018)),
+                             ((.165, -.31, .750), (.045, .10, .035), (0, -.002, -.012))]),
+    }

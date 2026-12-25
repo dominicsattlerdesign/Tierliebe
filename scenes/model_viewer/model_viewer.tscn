@@ -1,0 +1,103 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://animals/arctic_fox/arctic_fox.tscn" id="1_fox"]
+[ext_resource type="Script" path="res://scenes/model_viewer/orbit_camera.gd" id="2_orbit"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.86, 0.9, 0.96, 1)
+sky_horizon_color = Color(0.72, 0.74, 0.77, 1)
+sky_curve = 0.6
+ground_bottom_color = Color(0.36, 0.35, 0.36, 1)
+ground_horizon_color = Color(0.72, 0.74, 0.77, 1)
+ground_curve = 0.3
+sun_angle_max = 0.0
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.48, 0.53, 0.58, 1)
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_energy = 0.55
+reflected_light_source = 2
+tonemap_mode = 2
+tonemap_white = 2.0
+ssao_enabled = true
+ssao_radius = 0.25
+ssao_intensity = 1.2
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.48, 0.53, 0.58, 1)
+fog_density = 1.0
+fog_sky_affect = 0.0
+fog_depth_begin = 3.5
+fog_depth_end = 12.0
+
+[sub_resource type="PlaneMesh" id="floor_mesh"]
+size = Vector2(60, 60)
+
+[sub_resource type="StandardMaterial3D" id="floor_mat"]
+albedo_color = Color(0.35, 0.39, 0.43, 1)
+roughness = 0.95
+metallic_specular = 0.2
+
+[sub_resource type="SphereMesh" id="backdrop_mesh"]
+flip_faces = true
+radius = 24.0
+height = 48.0
+
+[node name="ModelViewer" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Lights" type="Node3D" parent="."]
+
+[node name="KeyLight" type="DirectionalLight3D" parent="Lights"]
+rotation_degrees = Vector3(-46, 38, 0)
+light_color = Color(1, 0.95, 0.88, 1)
+light_energy = 1.3
+shadow_opacity = 0.75
+light_angular_distance = 3.0
+shadow_enabled = true
+shadow_bias = 0.03
+shadow_normal_bias = 1.0
+directional_shadow_mode = 0
+directional_shadow_max_distance = 9.0
+
+[node name="FillLight" type="DirectionalLight3D" parent="Lights"]
+rotation_degrees = Vector3(-20, -55, 0)
+light_color = Color(0.82, 0.9, 1, 1)
+light_energy = 0.4
+light_specular = 0.2
+
+[node name="RimLight" type="DirectionalLight3D" parent="Lights"]
+rotation_degrees = Vector3(-28, 200, 0)
+light_color = Color(0.95, 0.97, 1, 1)
+light_energy = 0.5
+light_specular = 0.2
+
+[node name="Floor" type="MeshInstance3D" parent="."]
+mesh = SubResource("floor_mesh")
+surface_material_override/0 = SubResource("floor_mat")
+
+[node name="Backdrop" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("backdrop_mesh")
+surface_material_override/0 = SubResource("floor_mat")
+
+[node name="ArcticFox" parent="." instance=ExtResource("1_fox")]
+position = Vector3(0, 0, -0.08)
+
+[node name="OrbitCamera" type="Node3D" parent="."]
+position = Vector3(0, 0.5, 0)
+script = ExtResource("2_orbit")
+
+[node name="Camera3D" type="Camera3D" parent="OrbitCamera"]
+position = Vector3(0, 0, 2.9)
+current = true
+fov = 32.0
+near = 0.02
+far = 60.0
