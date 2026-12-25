@@ -193,7 +193,7 @@ def body_textures(ob, size, folder):
     pads = smoothstep(-.75, -.92, nn[:, 2]) * smoothstep(.016, .006, p[:, 2])
     blend(PAD, .9 * pads)
     eye = np.linalg.norm(q - shape.EYE_C, axis=1) - shape.SOCKET_R
-    blend(SKIN_DARK, smoothstep(.0085, .0050, eye))                          # dunkler Lidrand
+    blend(SKIN_DARK, smoothstep(.0065, .0035, eye))                          # dunkler Lidrand
     nose = np.linalg.norm((q - shape.NOSE_C) / [1.25, 1, 1], axis=1)
     blend(SKIN_DARK, .85 * smoothstep(.034, .028, nose))
     md = shape.mouth_distance(p)
@@ -218,6 +218,8 @@ def body_textures(ob, size, folder):
         im[mask] = vals
         return dilate(im, mask)
 
+    # Um die Augen kaum Verschattung: Schatten an den inneren Ecken wirken wie Stirnrunzeln
+    ao = ao + (1 - ao) * .85 * smoothstep(.060, .015, eye)
     ao = np.clip(ao * (.86 + .14 * hgt), 0, 1)
     rough = np.clip(.88 - .35 * smoothstep(.006, .003, md), 0, 1)
     return {
@@ -235,20 +237,17 @@ def eye_texture(folder, size=1024):
     up = np.sin(th) * np.clip(a / 45, 0, 1)
     rng = np.random.default_rng(3)
     fib = sum(rng.uniform(.3, 1) * np.sin(th * k + rng.uniform(0, 6.3)) for k in (17, 29, 41, 58, 73, 97)) / 6
-    white, iris_r, pupil_r = np.array([.93, .91, .89]), 55.0, 32.0
-    top, low = np.array([.135, .060, .035]), np.array([.720, .400, .155])
-    t = smoothstep(.55, -.85, up)[..., None]
-    iris = top + (low - top) * t
-    iris = iris * (1 + .30 * fib * smoothstep(pupil_r, pupil_r + 8, a))[..., None]
-    iris = iris * (1 - .80 * smoothstep(iris_r - 9, iris_r, a))[..., None]      # Limbusring
-    col = np.where((a < 1e9)[..., None], iris, 0)
-    m = smoothstep(pupil_r + 2.0, pupil_r - 2.0, a)[..., None]
-    col = col * (1 - m) + np.array([.018, .012, .014]) * m
-    m = smoothstep(iris_r - .8, iris_r + 1.2, a)[..., None]
-    sclera = white * (1 - .45 * smoothstep(iris_r + 12, iris_r, a) * .5)[..., None]
-    col = col * (1 - m) + sclera * m
-    # Schatten des Oberlids: nimmt dem Blick das Starre
-    col = col * (1 - .42 * smoothstep(22, 62, np.sin(th) * a))[..., None]
+    # Fast das ganze Auge ist Iris: Weisse Raender wirken aufgerissen, dunkle Knopfaugen niedlich.
+    white, iris_r, pupil_r = np.array([.62, .55, .51]), 74.0, 33.0
+    top, low = np.array([.170, .090, .062]), np.array([.660, .390, .225])
+    iris = top + (low - top) * smoothstep(.35, -1.0, up)[..., None]
+    iris = iris * (1 + .14 * fib * smoothstep(pupil_r, pupil_r + 14, a))[..., None]
+    iris = iris * (1 - .75 * smoothstep(iris_r - 22, iris_r, a))[..., None]     # weicher, dunkler Irisrand
+    m = smoothstep(pupil_r + 9, pupil_r - 5, a)[..., None]                    # weicher Pupillenrand
+    col = iris * (1 - m) + np.array([.030, .018, .018]) * m
+    m = smoothstep(iris_r - 3, iris_r + 4, a)[..., None]
+    col = col * (1 - m) + white * m
+    col = col * (1 - .35 * smoothstep(22, 62, np.sin(th) * a))[..., None]     # Schatten des Oberlids
     return save_png("fox_eye_albedo", col, folder)
 
 

@@ -7,14 +7,14 @@ import numpy as np
 from .sdf import *
 
 # --- Gesicht -----------------------------------------------------------------
-EYE_C = np.array([0.112, -0.288, 0.655])   # linkes Auge (+X); rechtes gespiegelt
-EYE_R = 0.081
-SOCKET_R = 0.0845
+EYE_C = np.array([0.112, -0.292, 0.643])   # linkes Auge (+X); rechtes gespiegelt
+EYE_R = 0.076
+SOCKET_R = 0.0795
 EYE_YAW = 21.0                              # Lidachse zeigt so weit nach aussen (Kopfwoelbung)
-GAZE_YAW = 9.0                              # Iris schaut minimal nach aussen
+GAZE_YAW = 16.0                             # Iris sitzt mittig in der Augenoeffnung (sonst Schielblick)
 NOSE_C = np.array([0.0, -0.437, 0.602])
 # Mundlinie in der Frontansicht (|x|, z)
-MOUTH = np.array([[0, .574], [0, .553], [.014, .544], [.032, .541], [.050, .546], [.064, .558], [.071, .570]])
+MOUTH = np.array([[0, .574], [0, .556], [.010, .549], [.022, .546], [.034, .549], [.043, .556], [.047, .562]])
 
 # Suchraum fuer die Oberflaeche (muss den ganzen Fuchs enthalten)
 BOUNDS = ((-.40, -.52, -.04), (.40, .92, 1.12))

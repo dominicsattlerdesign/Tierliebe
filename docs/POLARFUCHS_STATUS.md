@@ -1,6 +1,6 @@
 # Baby-Polarfuchs: Status
 
-Stand: Prototyp 2 (Aussehen verfeinert)
+Stand: Prototyp 3 (Augen überarbeitet)
 
 ![Gesicht](bilder/polarfuchs_gesicht.png)
 
@@ -16,7 +16,7 @@ Stand: Prototyp 2 (Aussehen verfeinert)
 - [x] Weißes bis cremefarbenes Fell, gekämmt und je nach Körperstelle unterschiedlich lang
 
 **Technik**
-- [x] Geschlossenes, symmetrisches Mesh aus Quads (rund 10.000), zusammen etwa 28.000 Dreiecke ohne Fellschichten
+- [x] Geschlossenes, symmetrisches Mesh aus Quads (rund 9.000), zusammen etwa 25.000 Dreiecke ohne Fellschichten
 - [x] Skelett mit 36 Knochen und Gewichten, Blinzeln über Lidknochen, 3 Mimik-Formen
 - [x] PBR-Materialien: Körper (Albedo, Normal, ORM je 2048²), Auge (1024²), Nase, Lid, Lidkante, Lidrand, Glanzpunkt
 - [x] GLB-Export; das GLB funktioniert auch ohne den Fell-Shader
@@ -24,12 +24,26 @@ Stand: Prototyp 2 (Aussehen verfeinert)
 **Testszene**
 - [x] Fuchs mittig, Orbit-Kamera mit Zoom (Maus und Touch), Dreipunktlicht, neutraler Hintergrund, Boden
 
+## Neu in Prototyp 3: Augen
+
+Links vorher, rechts nachher:
+
+![Augen vorher und nachher](bilder/augen_vorher_nachher.png)
+
+| Wirkte unheimlich | Lösung |
+| --- | --- |
+| Weißer Rand oben und außen: aufgerissener Blick | Iris füllt fast das ganze Auge |
+| Iris zur Nase versetzt: schielt | Iris mittig in der Augenöffnung |
+| Dunkler Ring rundum: Brille, Puppe | Wimpernstrich nur oben außen |
+| Grelles Orange, harte Pupille: Raubtier | Warmes Dunkelbraun, weicher Übergang |
+| Viele Glanzpunkte am Rand | Ein großer, ein kleiner, beide auf der Iris |
+| Sehr breiter Mund | Kleiner Mund |
+
 ## Neu in Prototyp 2
 
 - Kompakter und babyhafter: größerer Kopf, niedrigere Beine, breiterer Körper
 - Lidrand als eigene, glatte Geometrie statt gemalter Linie; macht die Mimik mit
 - Kurzes Fell auf den Lidern
-- Größere Iris und Schatten unter dem Oberlid für einen weicheren Blick
 - Mundlinie wird nicht mehr vom Fell zerfranst
 - Schopf aus längerem Fell
 

@@ -6,7 +6,7 @@ from . import shape
 from .mesh import activate, get_co, yaw
 from .sdf import ellipsoid, smoothstep
 
-LID_OPEN = {"upper": 80.0, "lower": 84.0}   # Grad, um die die Lider in Ruhe geoeffnet sind
+LID_OPEN = {"upper": 84.0, "lower": 84.0}   # Grad, um die die Lider in Ruhe geoeffnet sind
 
 
 def bone_table():

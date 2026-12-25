@@ -57,7 +57,7 @@ root
 ```
 
 - Die lokale X-Achse ist die Beugeachse der Gelenke.
-- **Blinzeln:** `eyelid_upper_*` um +80° und `eyelid_lower_*` um −84° um lokal X drehen. In der Ruhepose sind die Augen offen.
+- **Blinzeln:** `eyelid_upper_*` um +84° und `eyelid_lower_*` um −84° um lokal X drehen. In der Ruhepose sind die Augen offen.
 - **Mimik (Blend Shapes):** `mouth_smile`, `brow_raise`, `brow_worry`.
 - Höchstens 4 Knochen beeinflussen einen Vertex.
 
@@ -75,5 +75,5 @@ In `arctic_fox.tscn` gibt es zwei Fell-Nodes: `BodyFur` (Körper) und `EyelidFur
 
 Im Import des GLB muss **Force Disable Mesh Compression** an bleiben, damit diese Werte genau genug sind.
 
-Die Schichtzahl `layers` bestimmt die Kosten: Jede Schicht zeichnet das Fellmesh (rund 20.000 Dreiecke) einmal zusätzlich.
+Die Schichtzahl `layers` bestimmt die Kosten: Jede Schicht zeichnet das Fellmesh (rund 18.000 Dreiecke) einmal zusätzlich.
 Startwerte zum Ausprobieren: 24–32 Desktop, 8–12 mobil, 0 schaltet das Fell ab.

@@ -3,7 +3,7 @@ import bpy
 import bmesh
 import numpy as np
 from . import shape
-from .sdf import gradient, normalize
+from .sdf import gradient, normalize, smoothstep
 
 
 def _link(name, me):
@@ -163,19 +163,30 @@ def _mirror_half(ob):
     return clean
 
 
+def _count_folds(me):
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    n = sum(len(e.link_faces) == 2 and e.link_faces[0].normal.dot(e.link_faces[1].normal) < -.5 for e in bm.edges)
+    bm.free()
+    return n
+
+
 def build_body(target_faces):
     """Symmetrisches, geschlossenes Quad-Mesh. QuadriFlow ist empfindlich, daher mehrere Voxelgroessen."""
     for voxel in (.0080, .0075, .0085, .0090, .0070):
         ob = _quad_half(voxel, target_faces)
         if ob and _mirror_half(ob):
-            break
+            project(ob.data, 6, .4)
+            folds = _count_folds(ob.data)
+            if folds == 0:
+                break
+            print(f"{folds} gefaltete Kanten")
         print(f"Voxelgroesse {voxel}: kein sauberes Quad-Mesh, naechster Versuch")
         if ob:
             bpy.data.objects.remove(ob)
     else:
         raise RuntimeError("Kein sauberes Quad-Mesh moeglich - Form in shape.py pruefen.")
     ob.name = ob.data.name = "arctic_fox_body"
-    project(ob.data, 6, .4)
     for p in ob.data.polygons:
         p.use_smooth = True
     return ob
@@ -255,7 +266,7 @@ def build_glints():
     bm = bmesh.new()
     for side in (1, -1):
         c = shape.EYE_C * [side, 1, 1]
-        for ax, az, rad in ((-20, 24, .0185), (21, -20, .0085), (-4, 33, .0055)):
+        for ax, az, rad in ((-13, 20, .0170), (15, -19, .0075)):
             d = normalize(np.array([np.sin(np.radians(ax)), -np.cos(np.radians(ax)) * np.cos(np.radians(az)), np.sin(np.radians(az))]))
             u = normalize(np.cross(d, [0, 0, 1.]))
             w = np.cross(u, d)
@@ -294,7 +305,7 @@ def build_eye_rim():
         f[10:] = 0                                                       # Kurve glaetten
         th = np.fft.irfft(f, count)
         pts = at(th)
-        rad = .0026 + .0030 * np.clip(np.sin(ts) * .8 + np.cos(ts) * .35, 0, 1)
+        rad = .0008 + .0042 * smoothstep(-.1, 1., np.sin(ts) * .75 + np.cos(ts) * .65)   # Wimpernstrich nur oben aussen
         n = normalize(pts - c)
         tan = normalize(np.roll(pts, -1, 0) - np.roll(pts, 1, 0))
         b = np.cross(tan, n)
