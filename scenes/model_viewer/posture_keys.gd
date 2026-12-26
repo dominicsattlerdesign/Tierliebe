@@ -1,6 +1,7 @@
 extends Node
 ## Nur fuer die Testszene: Tasten 1-4 wechseln die Haltung, 5-8 spielen Mundgesten,
-## 9 der Freudentanz, E fressen; F froehlich, G neugierig, T traurig, N neutral;
+## 9 der Freudentanz, E fressen; F froehlich, G neugierig, T traurig,
+## M muede, H erschrocken, B beleidigt, N neutral;
 ## R rennen, A und D links und rechts umdrehen, S ganz umdrehen; W Wind;
 ## beim Laufen und Rennen A und D gedrueckt halten fuer eine Kurve;
 ## Q Fell-Qualitaet (automatisch, hoch, mittel, niedrig). Stufe und Bildrate stehen im Fenstertitel.
@@ -9,7 +10,7 @@ const POSTURES: Dictionary[Key, StringName] = {KEY_1: &"stand", KEY_2: &"sit", K
 const TURNS: Dictionary[Key, float] = {KEY_A: 90.0, KEY_D: -90.0, KEY_S: 180.0}
 const GESTURES: Dictionary[Key, StringName] = {KEY_5: &"yawn", KEY_6: &"pant", KEY_7: &"chew", KEY_8: &"lick"}
 
-const MOODS: Dictionary[Key, StringName] = {KEY_F: &"happy", KEY_G: &"curious", KEY_T: &"sad", KEY_N: &""}
+const MOODS: Dictionary[Key, StringName] = {KEY_F: &"happy", KEY_G: &"curious", KEY_T: &"sad", KEY_M: &"tired", KEY_B: &"offended", KEY_N: &""}
 
 @export var life: IdleLife
 @export var moods: MoodLayer
@@ -61,8 +62,17 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif key.keycode == KEY_Q:
 		quality.level = ((quality.level + 1) % LEVEL_NAMES.size()) as FurQuality.Level
 		_title_wait = 0.0
+	elif key.keycode == KEY_H:
+		startle()
 	elif key.keycode == KEY_E:
 		life.eat()
 	elif key.keycode == KEY_9:
 		moods.show_mood(&"happy")
 		life.act(&"joy")
+
+
+## Schreck: ein Satz zurueck, und die Angst haelt noch etwas an. Am Boden bleibt es beim Gesicht.
+func startle() -> void:
+	if not life.heading_for() in [&"sit", &"sleep"]:
+		life.act(&"startle")
+	moods.show_mood(&"startled", 4.0)

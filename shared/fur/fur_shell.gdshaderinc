@@ -33,6 +33,8 @@ instance uniform vec3 sway_2 = vec3(0.0);
 instance uniform vec3 sway_3 = vec3(0.0);
 instance uniform vec3 sway_4 = vec3(0.0);
 instance uniform vec3 sway_5 = vec3(0.0);
+// Gestraeubtes Fell, 0 bis 1, geschrieben von MoodLayer: laenger und aufgestellt
+instance uniform float bristle = 0.0;
 instance uniform vec4 sway_wind = vec4(0.0);   // xyz = Wind, w = Zeit
 
 varying vec3 rest_pos;
@@ -64,7 +66,8 @@ void vertex() {
 	// Je weniger Schichten, desto kuerzer langes Fell, sonst sieht man am Umriss die Stufen
 	fur_len = CUSTOM0.w * length_scale;
 	fur_len *= 1.0 - 0.28 * coarse * smoothstep(0.015, 0.05, fur_len);
-	vec3 comb = TANGENT * UV2.x + BINORMAL * UV2.y;
+	fur_len *= 1.0 + 0.45 * bristle * smoothstep(0.010, 0.045, fur_len);
+	vec3 comb = (TANGENT * UV2.x + BINORMAL * UV2.y) * (1.0 - 0.65 * bristle);
 	vec3 down = normalize((vec4(0.0, -1.0, 0.0, 0.0) * MODEL_MATRIX).xyz);
 	vec3 dir = normalize(NORMAL + comb * comb_strength * (1.0 - 0.25 * coarse) * layer + down * gravity * layer * layer);
 	// Nur langes Fell ist weich genug zum Schwingen, und die Spitzen mehr als die Wurzeln

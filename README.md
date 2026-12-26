@@ -22,6 +22,7 @@
 | 9 | Freudentanz |
 | E | Fressen (drei Bissen vom Boden) |
 | F / G / T / N | Fröhlich / neugierig / traurig / neutral |
+| M / B / H | Müde / beleidigt / erschrecken |
 | W | Starker Wind an und aus |
 | Q | Fell-Qualität: automatisch / hoch / mittel / niedrig |
 

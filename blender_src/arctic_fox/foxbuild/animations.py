@@ -284,6 +284,13 @@ def _joy(rig):
         c.pose(p, f, _posture_bones(p), _breathe(0))
 
 
+def _startle(rig):
+    c = _Clip(rig, "startle")
+    for f in range(round(postures.STARTLE_SECONDS * FPS) + 1):
+        p = postures.startle(rig, f / FPS)
+        c.pose(p, f, _posture_bones(p), _breathe(0))
+
+
 def _eat(rig, clip):
     c = _Clip(rig, clip)
     for f in range(round(postures.EAT_SECONDS[clip] * FPS) + 1):
@@ -327,6 +334,9 @@ MOODS = {
     "happy": dict(lids=dict(k=0., lower=.34), mouth=dict(jaw=9, out=.12, corner=(.003, .003, .008), nod=(-5, 0, 0)), ears=(7, -8, 0), tail=2.),
     "curious": dict(lids=dict(k=0.), mouth=dict(nod=(-3, 0, 0)), ears=(-9, 4, 0), tail=2., gaze=-3),
     "sad": dict(lids=dict(k=.30, lower=0., tilt=13), mouth=dict(corner=(.001, 0, -.007), nod=(10, 0, 0)), ears=(22, -34, 0), tail=-9., gaze=-7),
+    "tired": dict(lids=dict(k=.46, lower=.12, tilt=11), mouth=dict(corner=(-.002, 0, -.003), nod=(8, 0, 0)), ears=(16, -30, 0), tail=-7., gaze=5),
+    "startled": dict(lids=dict(k=0.), mouth=dict(jaw=5.5, corner=(-.012, .003, -.008), nod=(-2, 0, 0)), ears=(38, -30, 0), tail=-3.),
+    "offended": dict(lids=dict(k=.36, lower=.12, tilt=-11), mouth=dict(corner=(-.002, 0, -.004), nod=(-9, 0, 0)), ears=(20, -9, 0), tail=-3.),
 }
 
 
@@ -351,8 +361,7 @@ def build(rig):
               _run, lambda r: _run_ramp(r, "run_start", True), lambda r: _run_ramp(r, "run_stop", False),
               *[lambda r, a=side * a: _turn(r, a) for a in postures.TURNS for side in (1, -1)],
               *[lambda r, n=n: _eat(r, n) for n in postures.EAT_SECONDS], _eat_mouth,
-              _joy, lambda r: _mood(r, "happy", **MOODS["happy"]), lambda r: _mood(r, "curious", **MOODS["curious"]),
-              lambda r: _mood(r, "sad", **MOODS["sad"]), _yawn, _pant, _chew, _lick, _blink, lambda r: _ear_twitch(r, "L"), lambda r: _ear_twitch(r, "R")]
+              _joy, _startle, *[lambda r, n=n: _mood(r, n, **MOODS[n]) for n in MOODS], _yawn, _pant, _chew, _lick, _blink, lambda r: _ear_twitch(r, "L"), lambda r: _ear_twitch(r, "R")]
     for make in makers:
         make(rig)
         rig.animation_data.action = None

@@ -183,7 +183,7 @@ func _test_postures() -> void:
 		for track in player.get_animation(clip).get_track_count():
 			ear[player.get_animation(clip).track_get_path(track).get_concatenated_subnames()] = true
 	var clash := []
-	for clip: StringName in [&"sit", &"sleep", &"sit_down", &"stand_up", &"lie_down", &"wake_up", &"walk", &"walk_start", &"walk_stop", &"run", &"run_start", &"run_stop", &"turn_left_90", &"turn_right_90", &"joy", &"eat_start", &"eat_bite", &"eat_stop"]:
+	for clip: StringName in [&"sit", &"sleep", &"sit_down", &"stand_up", &"lie_down", &"wake_up", &"walk", &"walk_start", &"walk_stop", &"run", &"run_start", &"run_stop", &"turn_left_90", &"turn_right_90", &"joy", &"startle", &"eat_start", &"eat_bite", &"eat_stop"]:
 		for track in player.get_animation(clip).get_track_count():
 			var bone := player.get_animation(clip).track_get_path(track).get_concatenated_subnames()
 			var lids := clip in [&"sleep", &"lie_down", &"wake_up"] and bone.begins_with("eye")
@@ -338,7 +338,7 @@ func _test_moods() -> void:
 	# Die Stimmung wirkt nur waehrend das Skelett rechnet, deshalb dort messen
 	var seen := {}
 	skeleton.skeleton_updated.connect(func() -> void:
-		for bone in ["jaw", "ear_01_L", "eyelid_upper_L", "eyelid_lower_L", "tail_03", "nod"]:
+		for bone in ["jaw", "ear_01_L", "eyelid_upper_L", "eyelid_lower_L", "tail_03", "nod", "neck"]:
 			var index := skeleton.find_bone(bone)
 			seen[bone] = rad_to_deg(skeleton.get_bone_pose_rotation(index).angle_to(skeleton.get_bone_rest(index).basis.get_rotation_quaternion())))
 	var smile := body.find_blend_shape_by_name("mouth_smile")
@@ -358,7 +358,35 @@ func _test_moods() -> void:
 	layer.show_mood(&"curious", 0.2)
 	await create_timer(0.8).timeout
 	_check(layer.mood == &"" and seen["nod"] < 0.1 and seen["ear_01_L"] < 0.1, "klingt nach der Dauer ganz ab %s" % seen)
+	# Muede: gaehnt erst, nickt dann ein und schreckt wieder hoch
+	layer.show_mood(&"tired")
+	await create_timer(1.3).timeout
+	_check(seen["eyelid_upper_L"] > 25.0 and seen["eyelid_upper_L"] < 60.0, "muede: Augen halb zu %s" % seen)
+	await _until(func() -> bool: return life.is_gesturing())
+	_check(life._gesture_player.current_animation == "yawn", "muede: gaehnt")
+	life._gesture_player.advance(10.0)
+	var awake_nod: float = seen["nod"]
+	layer._layer._doze_time = 4.2
+	await create_timer(0.15).timeout
+	_check(seen["nod"] > awake_nod + 6.0 and seen["eyelid_upper_L"] > 60.0, "muede: nickt ein %s" % seen)
+	layer._layer._doze_time = 5.5
+	await create_timer(0.1).timeout
+	_check(seen["eyelid_upper_L"] < 60.0, "muede: schreckt wieder hoch")
+	layer.show_mood(&"startled")
+	await create_timer(0.35).timeout
+	_check(seen["ear_01_L"] > 30.0 and seen["eyelid_upper_L"] < 1.0 and body.get_instance_shader_parameter(&"bristle") > 0.95, "erschrocken: Ohren an, Augen gross, Fell gestraeubt %s" % seen)
+	layer.show_mood(&"offended")
+	await create_timer(0.4).timeout
+	_check(seen["neck"] > 10.0 and seen["nod"] > 15.0 and body.get_instance_shader_parameter(&"bristle") < 0.01, "beleidigt: Kopf weggedreht, Fell wieder glatt %s" % seen)
+	layer.show_mood(&"")
+	await create_timer(0.8).timeout
+	_check(seen["jaw"] < 0.1 and seen["ear_01_L"] < 0.1 and seen["eyelid_upper_L"] < 0.1 and seen["nod"] < 0.1, "danach alles neutral %s" % seen)
 	life.player.speed_scale = 3.0
+	life.act(&"startle")
+	await _until(func() -> bool: return life.is_acting())
+	await _until(func() -> bool: return not life.is_acting())
+	await process_frame
+	_check(life.player.current_animation == "idle", "steht nach dem Schreck wieder ruhig")
 	life.go_to(&"sit")
 	await _until(func() -> bool: return life.posture == &"sit")
 	life.act(&"joy")

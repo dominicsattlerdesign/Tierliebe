@@ -95,10 +95,14 @@ Bissen. Das Futter gehört auf den Boden, 46 cm vor den Ursprung des Fuchses und
 von selbst eine Mundgeste gleichen Namens mit der Endung `_mouth`, falls es sie gibt.
 
 **Stimmungen:** Der Node `MoodLayer` legt eine Stimmung über alles, was gerade läuft: `MoodLayer.show_mood(&"happy")`
-(`happy`, `curious`, `sad`, leer = neutral), mit zweitem Argument klingt sie nach so vielen Sekunden ab. Er rechnet nach den
+(`happy`, `curious`, `sad`, `tired`, `startled`, `offended`, leer = neutral), mit zweitem Argument klingt sie nach so vielen Sekunden ab. Er rechnet nach den
 Animationen (`SkeletonModifier3D`) und addiert den Unterschied zwischen Stimmungspose und Ruhepose. Beim Blinzeln geben die Lider
 nach, bei Mundgesten der Mund, im Schlaf ruht die Stimmung. Eine Stimmung ist eine `Mood`-Ressource in `arctic_fox.tscn`:
 Pose (`mood_*` aus `MOODS` in `foxbuild/animations.py`), Gesichtsformen, Wedeln und Kopfneigung.
+Dazu kann eine Stimmung von sich aus etwas tun: einnicken (`doze`), zittern (`tremble`), sich wegdrehen und zurückschielen
+(`look_away`), das Fell sträuben (`bristle`, Instanz-Parameter des Fell-Shaders) und mit einer Mundgeste beginnen
+(`opening_gesture`). `blend_time` macht einen Wechsel schneller oder langsamer. Zum Schreck gehört der Auftritt
+`IdleLife.act(&"startle")`; Stimmung und Sprung löst man zusammen aus, siehe `startle()` in `posture_keys.gd`.
 
 `walk` und `run` laufen auf der Stelle. Wer den Fuchs durch die Welt bewegt, verschiebt ihn je Bild mit
 `IdleLife.current_speed()` in Blickrichtung (`global_basis.z`). Das Tempo passt auch beim Anlaufen und Abbremsen, sodass die

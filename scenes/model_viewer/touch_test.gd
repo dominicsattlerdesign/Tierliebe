@@ -39,8 +39,11 @@ var _seconds := 0.0
 	["Umdrehen", func() -> void: life.turn(180.0)],
 	["Fressen", func() -> void: life.eat()],
 	["Freudentanz", func() -> void: moods.show_mood(&"happy", 6.0); life.act(&"joy")],
+	["Erschrecken", func() -> void: keys.startle()],
+	["Beleidigt", func() -> void: moods.show_mood(&"offended", 12.0)],
 	["Sitzen", func() -> void: life.go_to(&"sit")],
 	["Hecheln", func() -> void: life.gesture(&"pant")],
+	["Muede", func() -> void: moods.show_mood(&"tired", 14.0)],
 	["Schlafen", func() -> void: life.go_to(&"sleep")],
 	["Aufwachen", func() -> void: life.go_to(&"stand")],
 ]

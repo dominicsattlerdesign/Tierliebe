@@ -1,6 +1,6 @@
 # Baby-Polarfuchs: Status
 
-Stand: Prototyp 15 (Fressen)
+Stand: Prototyp 16 (Müde, erschrocken, beleidigt)
 
 ![Gesicht](bilder/polarfuchs_gesicht.png)
 
@@ -21,11 +21,22 @@ Stand: Prototyp 15 (Fressen)
 - [x] PBR-Materialien: Körper (Albedo, Normal, ORM je 2048²), Auge (1024²), Nase, Lid, Lidkante, Lidrand, Glanzpunkt
 - [x] Animationen im GLB: `idle`, `sit`, `sleep` (je 8 s Schleife), `walk` (0,8 s Schleife), `walk_start`,
   `walk_stop`, `run` (0,47 s Schleife), `run_start`, `run_stop`, `turn_left_*` und `turn_right_*` (45, 90, 180 Grad), `yawn`, `pant`, `chew`, `lick`, `sit_down`, `stand_up`, `lie_down`, `wake_up`,
-  `blink`, `ear_twitch_L`, `ear_twitch_R`, `joy` und die Posen `mood_happy`, `mood_curious`, `mood_sad`
+  `blink`, `ear_twitch_L`, `ear_twitch_R`, `joy`, `startle`, `eat_*` und die Posen `mood_*` für sechs Stimmungen
 - [x] GLB-Export; das GLB funktioniert auch ohne den Fell-Shader
 
 **Testszene**
 - [x] Fuchs mittig, Orbit-Kamera mit Zoom (Maus und Touch), Dreipunktlicht, neutraler Hintergrund, Boden
+
+## Neu in Prototyp 16: Müde, erschrocken, beleidigt
+
+- **Müde** (Taste M): halb geschlossene Augen, hängende Ohren; gähnt, nickt langsam ein und schreckt wieder hoch
+- **Erschrocken** (Taste H): Satz in die Luft, geducktes Zurückweichen, angelegte Ohren, gesträubtes Fell, leichtes Zittern
+- **Beleidigt** (Taste B): dreht den Kopf weg, Nase hoch, Mundwinkel unten; schielt ab und zu kurz herüber
+- Lider zeigen bei halb geschlossenen Augen keine dunklen Stellen mehr, auch bei „traurig“
+
+![Neue Stimmungen](bilder/stimmungen_neu.png)
+
+Video: [stimmungen_neu.mp4](bilder/stimmungen_neu.mp4)
 
 ## Neu in Prototyp 15: Fressen
 
@@ -197,7 +208,6 @@ Links vorher, rechts nachher:
 ## Fehlt noch
 
 - [ ] Weitere Animationen (trinken, spielen, sich strecken)
-- [ ] Weitere Stimmungen (müde, erschrocken, beleidigt)
 - [ ] IK und Steuerknochen zum Animieren in Blender
 - [ ] Handgemachte Retopologie und UVs für die Endfassung
 

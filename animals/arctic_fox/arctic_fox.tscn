@@ -33,6 +33,33 @@ name = &"sad"
 pose = &"mood_sad"
 shapes = Dictionary[StringName, float]({&"brow_worry": 1.0, &"mouth_frown": 1.0})
 
+[sub_resource type="Resource" id="tired"]
+script = ExtResource("4_mood")
+name = &"tired"
+pose = &"mood_tired"
+shapes = Dictionary[StringName, float]({&"brow_worry": 0.7, &"mouth_frown": 0.35})
+blend_time = 1.2
+doze = 13.0
+opening_gesture = &"yawn"
+
+[sub_resource type="Resource" id="startled"]
+script = ExtResource("4_mood")
+name = &"startled"
+pose = &"mood_startled"
+shapes = Dictionary[StringName, float]({&"brow_raise": 0.6, &"brow_worry": 1.0, &"mouth_frown": 1.0})
+blend_time = 0.12
+tremble = 0.5
+bristle = 1.0
+
+[sub_resource type="Resource" id="offended"]
+script = ExtResource("4_mood")
+name = &"offended"
+pose = &"mood_offended"
+shapes = Dictionary[StringName, float]({&"brow_worry": -0.45, &"mouth_frown": 0.8})
+wag_degrees = 2.5
+wag_speed = 0.7
+look_away = 40.0
+
 [node name="ArcticFox" type="Node3D"]
 
 [node name="Model" parent="." instance=ExtResource("1_model")]
@@ -58,7 +85,7 @@ gesture_after_sleep = &"yawn"
 script = ExtResource("5_layer")
 life = NodePath("../IdleLife")
 skeleton = NodePath("../Model/fox_rig/Skeleton3D")
-moods = Array[ExtResource("4_mood")]([SubResource("happy"), SubResource("curious"), SubResource("sad")])
+moods = Array[ExtResource("4_mood")]([SubResource("happy"), SubResource("curious"), SubResource("sad"), SubResource("tired"), SubResource("startled"), SubResource("offended")])
 tail_bones = PackedStringArray("tail_01", "tail_02", "tail_03", "tail_04", "tail_05", "tail_06")
 wag_in = Dictionary[StringName, float]({&"sit": 0.4, &"sleep": 0.0, &"walk": 0.5, &"run": 0.2})
 

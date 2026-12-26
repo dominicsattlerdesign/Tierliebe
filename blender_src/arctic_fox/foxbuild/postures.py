@@ -267,6 +267,36 @@ def joy(rig, t):
     return p
 
 
+STARTLE_SECONDS = 1.7
+
+
+def startle(rig, t):
+    """Erschrecken aus dem Stand: zusammenzucken, kleiner Satz, geduckt landen und zurueckweichen, langsam aufrichten."""
+    p = Pose(rig)
+    ease = lambda a, b, c, d: float(smoothstep(a, b, t) * smoothstep(d, c, t))
+    air = float(np.sin(np.pi * np.clip((t - .08) / .28, 0, 1)))
+    flinch = ease(.0, .06, .08, .16)
+    crouch = ease(.28, .42, .85, 1.60)                                   # geduckt nach der Landung
+    back = ease(.06, .34, .90, 1.62)                                     # Gewicht nach hinten
+    p.shift["hips"] = np.array([0, .034 * back, .066 * air - .018 * flinch - .036 * crouch])
+    p.turn("hips", x=-7 * air - 5 * back)
+    p.turn("spine", x=5 * crouch)
+    p.turn("chest", x=-4 * air + 4 * crouch)
+    p.turn("neck", x=-9 * air - 7 * back)
+    p.turn("head", x=5 * air + 9 * crouch)
+    for i in range(1, 7):
+        p.turn(f"tail_{i:02d}", x=-5 * air + 3 * crouch)
+    for (kind, s), (ankle, _) in _stand(p).items():
+        front = kind == "front"
+        lift = float(np.sin(np.pi * np.clip((t - (.08 if front else .11)) / (.28 if front else .22), 0, 1)))
+        ankle += np.array([(.010 if s == "L" else -.010) * back, (-.020 if front else .004) * lift, (.078 if front else .056) * lift])
+        p.leg(kind, s, ankle, -1 if front else 1, paw=(18 if front else 20) * lift)
+    rest = 1 - ease(0, .06, STARTLE_SECONDS - .14, STARTLE_SECONDS)
+    for bone in LEG_BONES:
+        p.local[bone] = _slerp(p.local[bone], np.eye(3), rest)
+    return p
+
+
 EAT_SECONDS = {"eat_start": 1.3, "eat_bite": 2.0, "eat_stop": 1.0}
 # Beugung in Grad (Huefte, Ruecken, Brust, Hals, Kopf) und wie weit die Huefte sinkt
 EAT_CHEW = np.array([11, 4.5, 5.5, 28, -12, .011])                      # Schnauze etwa 11 cm ueber dem Boden
