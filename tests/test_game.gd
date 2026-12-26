@@ -410,10 +410,14 @@ func _test_low_needs() -> void:
 	room.rig.set_view(-90, 20, 5)
 	room.rig.snap()
 	_check(await _until(2, func() -> bool: return not see.is_faded(chair)) and PropLook.meshes(chair.node)[0].get_surface_override_material(0) == PropLook.material(PropLook.meshes(chair.node)[0].mesh.surface_get_material(0).resource_name), "und danach wieder wie vorher")
+	room.pet.life.go_to(&"sleep")
+	_check(await _until(20, func() -> bool: return room.sounds._sleep_music.playing and not room.sounds._music.playing), "schlaeft: Schlafmusik statt Spielmusik")
+	room.pet.life.go_to(&"stand")
+	_check(await _until(20, func() -> bool: return room.sounds._music.playing and not room.sounds._sleep_music.playing), "wach: wieder Spielmusik")
 	room.brain.process_mode = Node.PROCESS_MODE_INHERIT
 	room.sounds.next_mode()
 	room.sounds.next_mode()
-	_check(room.sounds.mode == RoomSounds.Mode.SILENT and room.sounds.to_save().mode == 2, "Ton laesst sich ausschalten")
+	_check(room.sounds.mode == RoomSounds.Mode.SILENT and not room.sounds._music.playing and room.sounds.to_save().mode == 2, "Ton laesst sich ausschalten")
 	# Lange sich selbst ueberlassen: Nichts darf haengenbleiben oder entgleisen
 	var doings := {}
 	room.brain.activity_changed.connect(func(activity: PetActivity) -> void: doings[activity.name] = true)

@@ -67,7 +67,8 @@ Als Kind unter `Brain` in `living_room.tscn` hängen, fertig. Fehlende Animation
 `perform(&"clip")` gespielt.
 
 **Ton:** in `tools/make_sounds.py` ergänzen oder eine eigene WAV nach `game/audio/` legen, dann in `room_sounds.gd` mit einem
-Signal verbinden. Eine andere Musik ersetzt einfach `game/audio/music.wav`.
+Signal verbinden. Eine andere Musik ersetzt einfach `game/audio/music.wav`; `music_sleep.wav`
+läuft, solange das Tier schläft.
 
 **Tier:** eigene `AnimalData` in `game/data/animals/` mit Szene, Berührungszonen und Halsband-Sitz. Die Tierszene braucht
 `IdleLife` und `MoodLayer` wie der Fuchs.

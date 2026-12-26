@@ -98,8 +98,8 @@ def effects():
     save("breath", mix(s, [(.1, noise(1.2, 250, 900) * np.sin(np.pi * t_(1.2) / 1.2) ** 2 * .7), (1.5, noise(1.5, 180, 650) * np.sin(np.pi * t_(1.5) / 1.5) ** 2)]), .10)
 
 
-def music():
-    """Ruhige Spieluhr mit weichem Teppich, 16 Takte, nahtlos wiederholbar."""
+def music_sleep():
+    """Schlafmusik: ruhige Spieluhr mit weichem Teppich, 16 Takte, nahtlos wiederholbar."""
     beat = 60 / 76
     chords = [(48, 64, 67, 71), (45, 60, 64, 67), (41, 60, 64, 69), (43, 59, 62, 67),
               (48, 64, 67, 71), (40, 59, 62, 67), (41, 57, 60, 64), (43, 60, 62, 67)] * 2
@@ -124,9 +124,82 @@ def music():
             put(bar * 3 + i * .5, bell(hz(ch[k]), 1.1, .5), .075 if i else .1)
         for at, note in tune[bar]:
             put(bar * 3 + at, bell(hz(note), 2.2, .8), .26)
-    save("music", out, .5)
+    save("music_sleep", out, .5)
+
+
+def pluck(freq, s, bright=.5):
+    """Gezupfte Saite (Ukulele, Zupfbass): viele Obertoene, die hohen verklingen zuerst."""
+    t = t_(s)
+    return fade(sum(bright ** (k - 1) / k ** .5 * np.sin(2 * np.pi * freq * k * t + k) * env(t, .003, s * .38 / k ** .7) for k in range(1, 8) if freq * k < 12000))
+
+
+def marimba(freq, s=.7):
+    t = t_(s)
+    return fade(np.sin(2 * np.pi * freq * t) * env(t, .003, .17) + .30 * np.sin(2 * np.pi * freq * 3.93 * t) * env(t, .002, .035) + .10 * np.sin(2 * np.pi * freq * 9.2 * t) * env(t, .001, .012))
+
+
+def whistle(freq, s):
+    t = t_(s)
+    f = freq * (1 - .03 * np.exp(-t / .03) + .006 * np.sin(2 * np.pi * 5.2 * t) * np.clip((t - .18) / .2, 0, 1))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    return (np.sin(ph) + .10 * np.sin(2 * ph) + .015 * noise(s, 2000, 6000)) * np.clip(t / .04, 0, 1) * np.clip((s - t) / .07, 0, 1)
+
+
+def music():
+    """Froehliches Spielstueck: huepfender Takt, Form A A' B A', 32 Takte, nahtlos wiederholbar."""
+    beat, swing = 60 / 112, .62
+    C, Am, F, G, Em, Dm = (48, 60, 64, 67), (45, 60, 64, 69), (41, 60, 65, 69), (43, 59, 62, 67), (40, 59, 64, 67), (50, 62, 65, 69)
+    # Akkorde je Takt, halbtaktig (erste Haelfte, zweite Haelfte)
+    a = [(C, C), (Am, Am), (F, F), (G, G), (C, C), (Am, Am), (Dm, G)]
+    chords = a + [(C, G)] + a + [(C, C)] + [(F, F), (G, G), (Em, Em), (Am, Am), (F, F), (G, G), (C, C), (Dm, G)] + a + [(C, G)]
+    # Melodie: (Schlag, Ton) je Takt
+    ta = [[(0, 76), (.5, 79), (1, 81), (2, 79), (3, 76)], [(0, 72), (.5, 76), (1.5, 81), (3, 76)], [(0, 77), (.5, 81), (1, 84), (2, 81), (3, 77)],
+          [(0, 79), (1.5, 74), (2, 71), (3, 74)], [(0, 76), (.5, 79), (1, 81), (2, 79), (3, 84)], [(0, 84), (.5, 83), (1, 81), (2.5, 76), (3, 81)],
+          [(0, 77), (.5, 76), (1, 74), (2, 74), (2.5, 77), (3, 83)]]
+    open_end, end = [[(0, 84), (1, 79), (2, 74), (3, 74)]], [[(0, 84), (.5, 79), (1, 76), (2, 72)]]
+    tb = [[(0, 1.5, 81), (1.5, .5, 84), (2, 1.8, 81)], [(0, 1.5, 79), (1.5, .5, 83), (2, 1.8, 86)], [(0, 1.5, 83), (1.5, .5, 79), (2, 1.8, 76)], [(0, 1, 84), (1, 1, 83), (2, 1.8, 81)],
+          [(0, 1, 77), (1, 1, 81), (2, 1.8, 84)], [(0, 1.5, 86), (1.5, .5, 83), (2, 1.8, 79)], [(0, 1, 88), (1, 1, 84), (2, 1.8, 79)], [(0, 1, 77), (1, 1, 81), (2, 1, 83), (3, .9, 79)]]
+    tune = ta + open_end + ta + end + [[]] * 8 + ta + end
+    n = int(round(32 * 4 * beat * SR))
+    out = np.zeros(n)
+
+    def put(at, x, v):
+        whole, part = divmod(at + 1e-9, 1)
+        part = part / .5 * swing if part < .5 else swing + (part - .5) / .5 * (1 - swing)
+        i = (int((whole + part) * beat * SR) + np.arange(len(x))) % n
+        np.add.at(out, i, x * v)
+    thump = np.sin(2 * np.pi * np.cumsum(62 + 80 * np.exp(-t_(.2) / .02)) / SR) * env(t_(.2), .003, .06)
+    for bar, halves in enumerate(chords):
+        part, at = bar // 8, bar * 4
+        for h, ch in enumerate(halves):
+            low = ch[0]
+            fifth = low - 5 if low > 45 else low + 7
+            put(at + h * 2, pluck(hz(low), .8, .62), .22)
+            put(at + h * 2 + 1.5, pluck(hz(fifth if h else low), .4, .62), .12)
+            # Ukulele auf den leichten Zeiten, Saite fuer Saite angeschlagen
+            for off, v in ((1, .15), (1.5, .09)):
+                for j, note in enumerate(ch[1:]):
+                    put(at + h * 2 + off + j * .012, pluck(hz(note + 12 if j == 0 else note), .45, .55), v)
+            put(at + h * 2, thump, .20)
+            put(at + h * 2 + 1, noise(.05, 900, 2600) * env(t_(.05), .001, .012), .05 if part != 2 else .025)
+        for k in range(8):
+            put(at + k * .5, noise(.06, 4500, 9000) * env(t_(.06), .008, .014), (.028 if k % 2 else .048) * (.6 if part in (0, 2) else 1))
+        for b, note in tune[bar]:
+            put(at + b, marimba(hz(note)), .34)
+            if part in (1, 3) and b in (0, 1, 2):
+                put(at + b, bell(hz(note + 12), .9, .4), .05)
+        if part == 2:
+            for b, s, note in tb[bar - 16]:
+                put(at + b, whistle(hz(note), s * beat), .17)
+            for k, j in enumerate((1, 2, 3, 2, 1, 2, 3, 2)):
+                put(at + k * .5, marimba(hz(halves[k // 4][j] + 12), .4), .07)
+        if part == 3 and bar % 2:
+            for k, j in ((3, 1), (3.5, 2)):       # kleine Antwort auf die Melodie
+                put(at + k, bell(hz(halves[1][j] + 24), .6, .3), .05)
+    save("music", out, .65)
 
 
 os.makedirs(OUT, exist_ok=True)
 effects()
+music_sleep()
 music()

@@ -9,6 +9,7 @@ enum Mode { ALL, NO_MUSIC, SILENT }
 const FOLDER := "res://game/audio/%s.wav"
 const HAPPY := ["voice_happy_1", "voice_happy_2", "voice_happy_3"]
 const VOICES := 8
+const FADE_SECONDS := 3.0
 
 @export var pet: Pet
 @export var brain: PetBrain
@@ -27,7 +28,10 @@ var mode := Mode.ALL:
 		_apply_mode()
 		mode_changed.emit(mode)
 
+## Spielmusik und Schlafmusik, weich ueberblendet: 0 = wach, 1 = schlaeft.
 var _music := AudioStreamPlayer.new()
+var _sleep_music := AudioStreamPlayer.new()
+var _drowsy := 0.0
 var _players: Array[AudioStreamPlayer] = []
 ## Toene, die sich nicht ueberschlagen sollen: Name -> frueheste naechste Zeit.
 var _quiet_until: Dictionary[String, float] = {}
@@ -39,14 +43,18 @@ func _ready() -> void:
 		var player := AudioStreamPlayer.new()
 		add_child(player)
 		_players.append(player)
-	var stream := load(FOLDER % "music") as AudioStreamWAV
-	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	stream.loop_end = roundi(stream.get_length() * stream.mix_rate)
-	_music.stream = stream
-	_music.volume_db = music_db
-	add_child(_music)
+	_add_music(_music, "music")
+	_add_music(_sleep_music, "music_sleep")
 	_connect_all.call_deferred()
 	_apply_mode()
+
+
+func _add_music(player: AudioStreamPlayer, file: String) -> void:
+	var stream := load(FOLDER % file) as AudioStreamWAV
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_end = roundi(stream.get_length() * stream.mix_rate)
+	player.stream = stream
+	add_child(player)
 
 
 func _connect_all() -> void:
@@ -123,13 +131,25 @@ func _on_stroked(tool: ItemData) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	if pet.life != null and pet.life.posture == &"sleep":
+	var asleep := pet.life != null and pet.life.posture == &"sleep"
+	if asleep:
 		play("breath", 4.0)
+	_drowsy = move_toward(_drowsy, 1.0 if asleep else 0.0, delta / FADE_SECONDS)
+	_mix_music()
+
+
+func _mix_music() -> void:
+	for entry: Array in [[_music, cos(_drowsy * PI / 2)], [_sleep_music, sin(_drowsy * PI / 2)]]:
+		var player: AudioStreamPlayer = entry[0]
+		var audible: bool = mode == Mode.ALL and entry[1] > 0.001
+		player.volume_db = music_db + linear_to_db(maxf(entry[1], 0.001))
+		if player.playing != audible:
+			player.playing = audible
 
 
 func _apply_mode() -> void:
-	if is_node_ready() or _music.is_inside_tree():
-		_music.playing = mode == Mode.ALL
+	if _sleep_music.is_inside_tree():
+		_mix_music()
 	if mode == Mode.SILENT:
 		for player in _players:
 			player.stop()
