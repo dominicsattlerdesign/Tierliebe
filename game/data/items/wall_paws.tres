@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SurfaceData" format=3]
+
+[ext_resource type="Script" path="res://game/data/surface_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/wall_paws.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+pattern = 5
+colors = Array[Color]([Color(0.851, 0.8941, 0.9255, 1), Color(0.6392, 0.749, 0.8275, 1)])
+panel_color = Color(0.9647, 0.9529, 0.9255, 1)
+id = &"wall_paws"
+title = "Pfotentapete"
+description = "Wer ist denn hier entlanggelaufen?"
+category = 6
+price = 130
+icon = ExtResource("2")
+slot = &"wallpaper"

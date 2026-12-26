@@ -6,10 +6,11 @@ Das Spiel erzeugt die fertige Tierszene und steuert sie nur von außen.
 ```
 game/
   core/       Regeln ohne Darstellung: needs, inventory, shop, bond, rewards, save_file, game_state, catalog
-  data/       Beschreibungen als .tres: items/, needs/, animals/ (Klassen: item_data, furniture_data, need_data, animal_data)
+  data/       Beschreibungen als .tres: items/, needs/, animals/ (Klassen: item_data, furniture_data, surface_data, need_data, animal_data)
   pet/        Tier im Raum: pet (Hülle um die Tierszene), pet_walker (Wege), pet_brain (Entscheidung), care (Pflege)
     activities/  je Verhalten eine Datei: eat, drink, beg, sleep, play, visit_player, wander, rest, come, enjoy
   room/       Wohnzimmer: living_room (verdrahtet alles), room_shell, room_map, furnishing, decorator, feeding_place, toy_box, hand, follow_camera,
+              room_shell baut den Raum, surface_maker Tapeten und Böden,
               see_through (Möbel vor dem Tier werden durchscheinend), room_sounds (alle Töne)
   ui/         Oberfläche: hud, item_panel (Shop und Inventar), tray, need_badge, look (Farben und Formen)
   props/      prop_look: gemeinsame Materialien aller Dinge
@@ -62,6 +63,9 @@ Die `id` nie mehr ändern, sie steht in den Spielständen.
 
 **Möbel** genauso, mit `FurnitureData`: `footprint` ist die Stellfläche, `flat` gilt für Teppiche, `role` für besondere Plätze.
 
+**Tapete oder Boden** braucht kein Modell: eine `wall_….tres` oder `floor_….tres` in `game/data/items/` duplizieren, `id`, Farben
+(`colors`) und Muster (`pattern`) ändern, dann das Symbol rendern. Neue Muster kommen in `surface_maker.gd`.
+
 **Verhalten:** Skript in `game/pet/activities/`, das `PetActivity` erweitert: `wish()` sagt, wie dringend es ist, `run()` tut es.
 Als Kind unter `Brain` in `living_room.tscn` hängen, fertig. Fehlende Animationen kommen als Clip ins Tier-GLB und werden mit
 `perform(&"clip")` gespielt.
@@ -78,7 +82,7 @@ und einen Eintrag in `GameState.parts`. Gekauftes wird sofort gespeichert; Gegen
 
 ## Noch offen
 
-- Größeres oder zweites Zimmer, Tapeten und Böden zum Wechseln
+- Größeres oder zweites Zimmer
 - Töne und Musik sind rechnerisch erzeugt und nur gemessen, nicht nach Gehör abgestimmt
 - Beim Gehen durch enge Stellen kann der Schwanz Möbel berühren
 - Auf einem echten Handy noch nicht gemessen

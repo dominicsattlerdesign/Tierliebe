@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SurfaceData" format=3]
+
+[ext_resource type="Script" path="res://game/data/surface_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/wall_dots.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+pattern = 2
+colors = Array[Color]([Color(0.9647, 0.902, 0.7843, 1), Color(0.9137, 0.6039, 0.5255, 1), Color(0.498, 0.7255, 0.7098, 1), Color(0.9333, 0.7529, 0.4157, 1)])
+panel_color = Color(0.9843, 0.9529, 0.902, 1)
+id = &"wall_dots"
+title = "Pünktchen"
+description = "Bunte Tupfen auf Vanille."
+category = 6
+price = 80
+icon = ExtResource("2")
+slot = &"wallpaper"

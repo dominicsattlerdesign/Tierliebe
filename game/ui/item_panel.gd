@@ -194,18 +194,29 @@ func _buy(item: ItemData) -> void:
 	match shop.buy(item):
 		Shop.Result.OK:
 			said.emit("%s gehört jetzt dir!" % item.title)
+			if item is SurfaceData:
+				_decorate(item)
 		Shop.Result.TOO_EXPENSIVE:
 			said.emit("Dafür fehlen noch %d Münzen." % (shop.price_of(item) - inventory.coins))
+
+
+## Tapete und Boden gleich verwenden und den Blick aufs Zimmer freigeben.
+func _decorate(item: ItemData) -> void:
+	inventory.equip(item)
+	close()
 
 
 func _own_button(button: Button, item: ItemData) -> void:
 	UiLook.tint(button, UiLook.TEAL, Color.WHITE, 25, 8)
 	if inventory.is_equipped(item):
 		var collar := item.slot == &"collar"
-		button.text = "Ablegen" if collar else "Steht im Raum"
+		button.text = "Ablegen" if collar else "Ist im Zimmer" if item is SurfaceData else "Steht im Raum"
 		button.disabled = not collar
 		UiLook.tint(button, UiLook.CORAL, Color.WHITE, 25, 8)
 		button.pressed.connect(func() -> void: inventory.unequip(item.slot))
+	elif item is SurfaceData:
+		button.text = "Verwenden"
+		button.pressed.connect(_decorate.bind(item))
 	elif item.slot != &"":
 		button.text = "Anlegen" if item.slot == &"collar" else "Aufstellen"
 		button.pressed.connect(func() -> void: inventory.equip(item))

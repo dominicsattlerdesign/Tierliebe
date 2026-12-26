@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SurfaceData" format=3]
+
+[ext_resource type="Script" path="res://game/data/surface_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/wall_mint.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+pattern = 1
+colors = Array[Color]([Color(0.8118, 0.902, 0.8549, 1), Color(0.7529, 0.8627, 0.8118, 1)])
+panel_color = Color(0.9843, 0.9529, 0.902, 1)
+id = &"wall_mint"
+title = "Minzstreifen"
+description = "Frisch wie ein Frühlingsmorgen."
+category = 6
+price = 60
+icon = ExtResource("2")
+slot = &"wallpaper"

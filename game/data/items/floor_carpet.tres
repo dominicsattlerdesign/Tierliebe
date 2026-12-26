@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SurfaceData" format=3]
+
+[ext_resource type="Script" path="res://game/data/surface_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/floor_carpet.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+pattern = 10
+colors = Array[Color]([Color(0.8588, 0.6549, 0.6235, 1)])
+id = &"floor_carpet"
+title = "Kuschelteppich"
+description = "Weich unter allen vier Pfoten."
+category = 6
+price = 120
+icon = ExtResource("2")
+slot = &"floor"

@@ -2,11 +2,12 @@ class_name ItemData
 extends Resource
 ## Beschreibt einen Gegenstand. Neue Gegenstaende brauchen nur eine weitere .tres in game/data/items, keinen Code.
 
-enum Category { BOWL, FOOD, ACCESSORY, TOY, CARE, FURNITURE }
+enum Category { BOWL, FOOD, ACCESSORY, TOY, CARE, FURNITURE, SURFACE }
 
 const CATEGORY_NAMES: Dictionary[Category, String] = {
 	Category.BOWL: "Näpfe", Category.FOOD: "Futter", Category.ACCESSORY: "Accessoires",
 	Category.TOY: "Spielzeug", Category.CARE: "Pflege", Category.FURNITURE: "Möbel",
+	Category.SURFACE: "Wand & Boden",
 }
 
 ## Eindeutig und fuer immer gleich: So steht der Gegenstand im Spielstand.
@@ -25,7 +26,7 @@ const CATEGORY_NAMES: Dictionary[Category, String] = {
 @export var portions := 0
 ## Futter: So sieht es im Napf aus.
 @export var fill_model: PackedScene
-## Platz, an dem es getragen oder aufgestellt wird: food_bowl, water_bowl, collar; leer = keiner.
+## Platz, an dem es getragen oder aufgestellt wird: food_bowl, water_bowl, collar, wallpaper, floor; leer = keiner.
 @export var slot: StringName = &""
 ## Spielzeug: rollt weg, wenn man es wirft.
 @export var rolls := false

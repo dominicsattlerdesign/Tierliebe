@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SurfaceData" format=3]
+
+[ext_resource type="Script" path="res://game/data/surface_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/floor_birch.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+pattern = 7
+colors = Array[Color]([Color(0.902, 0.8039, 0.651, 1), Color(0.8745, 0.7647, 0.5961, 1), Color(0.9216, 0.8353, 0.698, 1), Color(0.851, 0.7333, 0.5569, 1)])
+id = &"floor_birch"
+title = "Birkendielen"
+description = "Ganz helles, freundliches Holz."
+category = 6
+price = 80
+icon = ExtResource("2")
+slot = &"floor"

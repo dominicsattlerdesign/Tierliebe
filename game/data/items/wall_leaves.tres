@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SurfaceData" format=3]
+
+[ext_resource type="Script" path="res://game/data/surface_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/wall_leaves.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+pattern = 6
+colors = Array[Color]([Color(0.9255, 0.9098, 0.8118, 1), Color(0.5608, 0.7059, 0.5412, 1), Color(0.6549, 0.7647, 0.6275, 1)])
+panel_color = Color(0.9686, 0.9451, 0.8784, 1)
+id = &"wall_leaves"
+title = "Blätterwald"
+description = "Lauter kleine grüne Zweige."
+category = 6
+price = 100
+icon = ExtResource("2")
+slot = &"wallpaper"

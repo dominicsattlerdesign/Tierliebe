@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SurfaceData" format=3]
+
+[ext_resource type="Script" path="res://game/data/surface_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/floor_oak.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+pattern = 7
+colors = Array[Color]([Color(0.8392, 0.6431, 0.4471, 1), Color(0.8118, 0.6039, 0.4, 1), Color(0.8627, 0.6824, 0.4941, 1), Color(0.7843, 0.5725, 0.3725, 1)])
+id = &"floor_oak"
+title = "Eichendielen"
+description = "Warme Dielen aus hellem Holz."
+category = 6
+price = 0
+for_sale = false
+icon = ExtResource("2")
+slot = &"floor"

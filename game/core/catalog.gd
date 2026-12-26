@@ -27,4 +27,8 @@ static func find(id: StringName) -> ItemData:
 
 
 static func in_category(category: ItemData.Category) -> Array[ItemData]:
-	return all().filter(func(item: ItemData) -> bool: return item.category == category)
+	var found := all().filter(func(item: ItemData) -> bool: return item.category == category)
+	if category == ItemData.Category.SURFACE:
+		# Erst alle Tapeten, dann alle Boeden
+		return found.filter(func(item: ItemData) -> bool: return item.slot == &"wallpaper") + found.filter(func(item: ItemData) -> bool: return item.slot != &"wallpaper")
+	return found

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SurfaceData" format=3]
+
+[ext_resource type="Script" path="res://game/data/surface_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/wall_stripes.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+pattern = 1
+colors = Array[Color]([Color(0.9529, 0.8627, 0.7529, 1), Color(0.9373, 0.8314, 0.7059, 1)])
+panel_color = Color(0.9843, 0.9529, 0.902, 1)
+id = &"wall_stripes"
+title = "Sonnenstreifen"
+description = "Warme, zarte Streifen."
+category = 6
+price = 0
+for_sale = false
+icon = ExtResource("2")
+slot = &"wallpaper"

@@ -37,9 +37,9 @@ func _test_catalog() -> void:
 	print("Gegenstaende")
 	var all := Catalog.all()
 	var broken := all.filter(func(item: ItemData) -> bool:
-		return item.id == &"" or item.title == "" or item.description == "" or item.model == null or item.icon == null or item.price < 0)
+		return item.id == &"" or item.title == "" or item.description == "" or (item.model == null and not item is SurfaceData) or item.icon == null or item.price < 0)
 	_check(all.size() >= 30 and broken.is_empty(), "%d Gegenstaende, alle mit Name, Text, Preis, Modell und Bild" % all.size())
-	for wanted: Array in [[ItemData.Category.BOWL, 5], [ItemData.Category.FOOD, 5], [ItemData.Category.ACCESSORY, 6], [ItemData.Category.TOY, 4], [ItemData.Category.CARE, 3]]:
+	for wanted: Array in [[ItemData.Category.BOWL, 5], [ItemData.Category.FOOD, 5], [ItemData.Category.ACCESSORY, 6], [ItemData.Category.TOY, 4], [ItemData.Category.CARE, 3], [ItemData.Category.SURFACE, 11]]:
 		var sold := Catalog.in_category(wanted[0]).filter(func(item: ItemData) -> bool: return item.for_sale)
 		_check(sold.size() == wanted[1], "%s: %d im Shop" % [ItemData.CATEGORY_NAMES[wanted[0]], sold.size()])
 	_check(Catalog.in_category(ItemData.Category.FOOD).all(func(item: ItemData) -> bool: return item.fill_model != null and item.portions > 0),
@@ -258,6 +258,19 @@ func _test_care() -> void:
 	room.state.inventory.earn(1000)
 	room.state.shop.buy(Catalog.find(&"collar_bow"))
 	_check(room.pet.skeleton.get_node("Collar").get_child_count() == 1, "neues Halsband wird gleich getragen")
+	_check(room.shell.wallpaper.id == &"wall_stripes" and room.shell.flooring.id == &"floor_oak" and room.state.inventory.owns(&"floor_oak"), "Tapete und Boden vom Anfang gehoeren dazu")
+	room.hud.panel.open(true, ItemData.Category.SURFACE)
+	for id: StringName in [&"wall_stars", &"floor_tiles"]:
+		room.state.inventory.earn(Catalog.find(id).price)
+		room.hud.panel._buy(Catalog.find(id))
+	await process_frame
+	_check(room.shell.wallpaper.id == &"wall_stars" and room.shell.flooring.id == &"floor_tiles" and not room.hud.panel.visible, "neue Tapete und neuer Boden sind gleich im Zimmer")
+	for item in Catalog.in_category(ItemData.Category.SURFACE):
+		room.shell.use(item as SurfaceData)
+	room.shell.use(Catalog.find(&"wall_stars") as SurfaceData)
+	room.shell.use(Catalog.find(&"floor_tiles") as SurfaceData)
+	await process_frame
+	_check(room.shell._papers.size() == 4 and room.shell.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D).size() == 1, "beim Wechseln bleibt nichts Altes liegen")
 	room.state.shop.buy(Catalog.find(&"fountain"))
 	_check(room.feeding.water_bowl_item().id == &"fountain" and room.feeding.has_water(), "Trinkbrunnen steht und laeuft")
 	room.state.inventory.add(&"shelf")
@@ -371,6 +384,7 @@ func _test_restart() -> void:
 	var inventory := room.state.inventory
 	_check(not room.state.is_new_game and inventory.coins == int(saved.inventory.coins), "Muenzen sind noch da")
 	_check(inventory.owns(&"collar_bow") and inventory.owns(&"fountain") and inventory.owns(&"shelf") and inventory.equipped(&"collar").id == &"collar_bow", "Gekauftes ist noch da und angelegt")
+	_check(room.shell.wallpaper.id == &"wall_stars" and room.shell.flooring.id == &"floor_tiles", "Tapete und Boden wie zuvor")
 	_check(absf(room.state.needs.value(&"affection") - float(saved.needs.affection)) < 1.0, "Beduerfnisse wie zuvor")
 	_check(room.furnishing.placed.size() == LivingRoom.START_ROOM.size() and room.toys.has_toy(), "Einrichtung und Spielzeug wie zuvor")
 	_check(room.state.bond.points > 0.0, "die Freundschaft bleibt")

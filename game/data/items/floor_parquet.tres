@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SurfaceData" format=3]
+
+[ext_resource type="Script" path="res://game/data/surface_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/floor_parquet.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+pattern = 8
+colors = Array[Color]([Color(0.8275, 0.6275, 0.4275, 1), Color(0.7686, 0.5529, 0.3569, 1), Color(0.8706, 0.698, 0.5137, 1), Color(0.7255, 0.5059, 0.3098, 1)])
+id = &"floor_parquet"
+title = "Würfelparkett"
+description = "Kleine Holzwürfel, fein verlegt."
+category = 6
+price = 140
+icon = ExtResource("2")
+slot = &"floor"

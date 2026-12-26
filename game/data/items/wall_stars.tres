@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SurfaceData" format=3]
+
+[ext_resource type="Script" path="res://game/data/surface_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/wall_stars.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+pattern = 4
+colors = Array[Color]([Color(0.549, 0.6235, 0.7843, 1), Color(0.9686, 0.8627, 0.5725, 1), Color(0.9843, 0.9333, 0.7765, 1)])
+panel_color = Color(0.9137, 0.902, 0.9333, 1)
+id = &"wall_stars"
+title = "Sternenhimmel"
+description = "Goldene Sterne auf Abendblau."
+category = 6
+price = 180
+icon = ExtResource("2")
+slot = &"wallpaper"

@@ -52,6 +52,13 @@ func _ready() -> void:
 			if state.inventory.count(data.id) == 0:
 				state.inventory.add(data.id)
 			furnishing.place(data, Vector2(entry[1], entry[2]), deg_to_rad(entry[3]), false)
+	for surface in [shell.wallpaper, shell.flooring]:
+		if not state.inventory.owns(surface.id):
+			state.inventory.add(surface.id)
+		if state.inventory.equipped(surface.slot) == null:
+			state.inventory.equip(surface)
+		shell.use(state.inventory.equipped(surface.slot) as SurfaceData)
+	state.inventory.equipped_changed.connect(func(_slot: StringName, item: ItemData) -> void: shell.use(item as SurfaceData))
 	furnishing.changed.connect(state.save_soon)
 	sounds.mode_changed.connect(state.save_soon.unbind(1))
 	feeding.rebuild()

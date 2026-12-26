@@ -45,6 +45,9 @@ func _initialize() -> void:
 				models[file.get_basename()] = ["%s/%s" % [folder, file]]
 	for icon: String in COMBINED:
 		models[icon] = COMBINED[icon].map(func(part: String) -> String: return "items/%s.glb" % part)
+	for file in ResourceLoader.list_directory("res://game/data/items"):
+		if file.begins_with("wall_") or file.begins_with("floor_"):
+			models[file.get_basename()] = []
 	var wanted := OS.get_cmdline_user_args()
 	for icon in models:
 		if not wanted.is_empty() and not icon in wanted:
@@ -53,7 +56,14 @@ func _initialize() -> void:
 		view.add_child(stage)
 		for part: String in models[icon]:
 			stage.add_child(PropLook.create(load("res://game/models/" + part)))
-		var frontal := icon in FRONTAL
+		var swatch := models[icon].is_empty()
+		if swatch:
+			stage.add_child(_swatch(icon))
+		environment.environment.ambient_light_energy = 0.95 if swatch else 0.55
+		# Im Zimmer sind die Dinge fuer den weissen Fuchs gedaempft, auf den Knoepfen sollen sie leuchten
+		for material: StandardMaterial3D in PropLook._materials.values():
+			material.albedo_color = PropLook.CALM if swatch else Color.WHITE
+		var frontal := icon in FRONTAL or swatch
 		stage.rotation_degrees.y = 0.0 if frontal else -28.0
 		if icon.begins_with("brush"):
 			stage.rotation_degrees = Vector3(50, 0, 35)
@@ -61,7 +71,7 @@ func _initialize() -> void:
 			stage.rotation_degrees = Vector3(30, -12, 0)
 		var box := stage.transform * PropLook.bounds(stage)
 		var center := box.get_center()
-		var pitch := 62.0 if icon in FROM_ABOVE else 4.0 if frontal else 26.0
+		var pitch := 72.0 if icon.begins_with("floor_") else 62.0 if icon in FROM_ABOVE else 4.0 if frontal else 26.0
 		var back := Vector3(0, sin(deg_to_rad(pitch)), cos(deg_to_rad(pitch)))
 		# So weit weg, dass jede Ecke des Quaders ins Bild passt
 		var distance := 0.1
@@ -81,3 +91,10 @@ func _initialize() -> void:
 		image.save_png("%s/%s.png" % [OUT, icon])
 		stage.free()
 	quit()
+
+
+## Muster einer Tapete oder eines Bodens als kleine Kachel. Verweist die .tres auf ein Bild,
+## das es noch nicht gibt, vorher irgendein PNG unter diesem Namen ablegen und importieren.
+func _swatch(id: String) -> MeshInstance3D:
+	var data := load("res://game/data/items/%s.tres" % id) as SurfaceData
+	return SurfaceMaker.floor_mesh(data, Vector2(2.2, 2.2)) if data.is_floor() else SurfaceMaker.wall(data, 2.1, 2.6)

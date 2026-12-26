@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SurfaceData" format=3]
+
+[ext_resource type="Script" path="res://game/data/surface_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/floor_tiles.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+pattern = 9
+colors = Array[Color]([Color(0.6118, 0.7922, 0.7412, 1), Color(0.9373, 0.8784, 0.7608, 1)])
+id = &"floor_tiles"
+title = "Schachbrettfliesen"
+description = "Minze und Vanille im Wechsel."
+category = 6
+price = 150
+icon = ExtResource("2")
+slot = &"floor"
