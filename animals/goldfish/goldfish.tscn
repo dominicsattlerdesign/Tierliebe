@@ -1,0 +1,104 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://animals/goldfish/model/goldfish.glb" id="1_model"]
+[ext_resource type="Script" path="res://shared/animation/idle_life.gd" id="3_idle"]
+
+[ext_resource type="Script" path="res://shared/animation/mood.gd" id="4_mood"]
+[ext_resource type="Script" path="res://shared/animation/mood_layer.gd" id="5_layer"]
+[ext_resource type="Script" path="res://shared/animation/curve_layer.gd" id="8_curve"]
+[ext_resource type="Script" path="res://animals/goldfish/fish_look.gd" id="9_look"]
+
+[sub_resource type="Resource" id="happy"]
+script = ExtResource("4_mood")
+name = &"happy"
+pose = &"mood_happy"
+shapes = Dictionary[StringName, float]({&"brow_raise": 0.5, &"mouth_smile": 1.0})
+wag_degrees = 9.0
+wag_speed = 3.0
+
+[sub_resource type="Resource" id="curious"]
+script = ExtResource("4_mood")
+name = &"curious"
+pose = &"mood_curious"
+shapes = Dictionary[StringName, float]({&"brow_raise": 1.0})
+wag_degrees = 3.0
+wag_speed = 0.8
+head_tilt = 15.0
+
+[sub_resource type="Resource" id="sad"]
+script = ExtResource("4_mood")
+name = &"sad"
+pose = &"mood_sad"
+shapes = Dictionary[StringName, float]({&"brow_worry": 1.0, &"mouth_frown": 1.0})
+
+[sub_resource type="Resource" id="tired"]
+script = ExtResource("4_mood")
+name = &"tired"
+pose = &"mood_tired"
+shapes = Dictionary[StringName, float]({&"brow_worry": 0.7, &"mouth_frown": 0.35})
+blend_time = 1.2
+doze = 13.0
+opening_gesture = &"yawn"
+
+[sub_resource type="Resource" id="startled"]
+script = ExtResource("4_mood")
+name = &"startled"
+pose = &"mood_startled"
+shapes = Dictionary[StringName, float]({&"brow_raise": 0.6, &"brow_worry": 1.0, &"mouth_frown": 1.0})
+blend_time = 0.12
+tremble = 0.5
+
+[sub_resource type="Resource" id="offended"]
+script = ExtResource("4_mood")
+name = &"offended"
+pose = &"mood_offended"
+shapes = Dictionary[StringName, float]({&"brow_worry": -0.45, &"mouth_frown": 0.8})
+wag_degrees = 2.5
+wag_speed = 0.7
+look_away = 40.0
+
+[node name="Goldfish" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1_model")]
+
+[node name="IdleLife" type="Node" parent="." node_paths=PackedStringArray("player", "body")]
+script = ExtResource("3_idle")
+player = NodePath("../Model/AnimationPlayer")
+body = NodePath("..")
+twitches = Array[StringName]([&"gills", &"gills", &"glance_L", &"glance_R"])
+twitch_pause = Vector2(1.5, 5)
+finish_loop_of = Array[StringName]([])
+walk_speed = 0.5
+run_speed = 1.5
+walk_curve_limit = 3.2
+run_curve_limit = 2.0
+random_gestures = Array[StringName]([&"lick", &"yawn"])
+gesture_after_sleep = &"yawn"
+act_after_sleep = &"stretch"
+
+[node name="MoodLayer" type="Node" parent="." node_paths=PackedStringArray("life", "skeleton")]
+script = ExtResource("5_layer")
+life = NodePath("../IdleLife")
+skeleton = NodePath("../Model/goldfish_rig/Skeleton3D")
+moods = Array[ExtResource("4_mood")]([SubResource("happy"), SubResource("curious"), SubResource("sad"), SubResource("tired"), SubResource("startled"), SubResource("offended")])
+tail_bones = PackedStringArray("fin_01", "fin_02", "fin_03")
+look_bones = Dictionary[StringName, float]({&"nod": 1.0})
+own_head_acts = Array[StringName]([&"eat_bite", &"joy", &"bubbles", &"stretch"])
+wag_in = Dictionary[StringName, float]({&"sleep": 0.0, &"walk": 0.4, &"run": 0.0})
+
+[node name="CurveLayer" type="Node" parent="." node_paths=PackedStringArray("life", "skeleton")]
+script = ExtResource("8_curve")
+life = NodePath("../IdleLife")
+skeleton = NodePath("../Model/goldfish_rig/Skeleton3D")
+bends = Dictionary[StringName, float]({&"head": 5.0, &"tail_01": -7.0, &"tail_02": -8.0})
+lean_bone = &"body"
+level_bone = &"head"
+lean = 2.0
+tail_bones = PackedStringArray("fin_01", "fin_02", "fin_03")
+tail_degrees = -9.0
+
+[node name="FishLook" type="Node" parent="." node_paths=PackedStringArray("life", "body", "fins")]
+script = ExtResource("9_look")
+life = NodePath("../IdleLife")
+body = NodePath("../Model/goldfish_rig/Skeleton3D/goldfish_body")
+fins = NodePath("../Model/goldfish_rig/Skeleton3D/goldfish_fins")

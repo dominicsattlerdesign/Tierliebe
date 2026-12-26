@@ -9,7 +9,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
-ROUGH = {"wood": .55, "fabric": .92, "plush": .97, "ceramic": .22, "metal": .28, "glass": .08, "pane": .08, "plain": .6}
+ROUGH = {"wood": .55, "fabric": .92, "plush": .97, "ceramic": .22, "metal": .28, "glass": .08, "pane": .08, "plain": .6, "leaf": .55, "glow": .5}
 
 
 def srgb(h):
@@ -49,6 +49,14 @@ def _object(bm, material, loc=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1)):
     ob = bpy.data.objects.new("part", me)
     bpy.context.scene.collection.objects.link(ob)
     return ob
+
+
+def _finish_sheet(bm, thick, material, loc=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1)):
+    """Duenne Flaeche mit Dicke versehen, damit sie von beiden Seiten gut aussieht."""
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=thick)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return _object(bm, material, loc, rot, scale)
 
 
 def box(size, material, loc=(0, 0, 0), r=.02, rot=(0, 0, 0), seg=4):
