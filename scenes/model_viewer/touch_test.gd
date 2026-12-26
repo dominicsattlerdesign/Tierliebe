@@ -6,6 +6,7 @@ const TAP_SECONDS := 0.3
 const TAP_PIXELS := 24.0
 ## Mehr Bildpunkte an der kurzen Seite sieht man auf einem Handy kaum, sie kosten aber viel.
 const SHORT_SIDE := 1080.0
+const SpeedTest := preload("res://scenes/model_viewer/speed_test.gd")
 const LEVEL_NAMES: Array[String] = ["automatisch", "hoch", "mittel", "niedrig"]
 
 @export var life: IdleLife
@@ -18,6 +19,9 @@ const LEVEL_NAMES: Array[String] = ["automatisch", "hoch", "mittel", "niedrig"]
 
 var _status: Button
 var _hint: Label
+var _measure: Button
+var _test: SpeedTest
+var _testing := false
 var _next := 0
 var _pressed_at := {}
 var _moved := false
@@ -55,7 +59,17 @@ func _ready() -> void:
 	_hint = Label.new()
 	_hint.text = "Antippen: %s" % _actions[0][0]
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	for item: Control in [_status, _hint]:
+	_measure = Button.new()
+	_measure.text = "Messen (40 s)"
+	_measure.focus_mode = Control.FOCUS_NONE
+	_measure.pressed.connect(_start_test)
+	_test = SpeedTest.new()
+	_test.quality = quality
+	_test.life = life
+	_test.progress.connect(func(text: String) -> void: _hint.text = text)
+	_test.finished.connect(_show_report)
+	add_child(_test)
+	for item: Control in [_status, _hint, _measure]:
 		add_child(item)
 		item.add_theme_color_override("font_color", Color.WHITE)
 		item.add_theme_color_override("font_outline_color", Color(0.15, 0.18, 0.22))
@@ -72,15 +86,19 @@ func _fit() -> void:
 	var view := get_viewport().get_visible_rect().size
 	var font := roundi(minf(view.x, view.y) * 0.036)
 	var edge := font * 1.5
-	for item: Control in [_status, _hint]:
+	for item: Control in [_status, _hint, _measure]:
 		item.add_theme_font_size_override("font_size", font)
 	_status.position = Vector2(edge, edge * 2.0)
 	_status.size = Vector2(view.x - 2.0 * edge, font * 4.5)
+	_measure.position = Vector2(edge, _status.position.y + _status.size.y)
+	_measure.size = Vector2.ZERO
 	_hint.position = Vector2(0, view.y - edge * 3.5)
 	_hint.size = Vector2(view.x, font * 2.0)
 
 
 func _process(delta: float) -> void:
+	if _testing:
+		return
 	_frames += 1
 	_seconds += delta
 	_wait -= delta
@@ -98,14 +116,38 @@ func _process(delta: float) -> void:
 	_seconds = 0.0
 
 
+func _start_test() -> void:
+	_testing = true
+	_measure.hide()
+	_status.disabled = true
+	_status.text = "Bitte nicht beruehren"
+	keys.held_steer = 0.0
+	(camera.get_parent() as OrbitCamera).reset_view()
+	_test.run()
+
+
+## Das Ergebnis bleibt stehen, bis der Fuchs angetippt wird; so passt es auf ein Bildschirmfoto.
+func _show_report(report: String) -> void:
+	_hint.text = "Fertig: bitte Bildschirmfoto machen"
+	_status.text = report
+	_status.disabled = false
+	_measure.show()
+	_measure.position.y = _status.position.y + _status.get_minimum_size().y
+	_next = 0
+
+
 func _next_level() -> void:
+	if _testing:
+		_testing = false
+		_fit()
+		return
 	quality.level = ((quality.level + 1) % LEVEL_NAMES.size()) as FurQuality.Level
 	_wait = 0.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	var touch := event as InputEventScreenTouch
-	if touch == null:
+	if touch == null or (_testing and _measure.visible == false):
 		return
 	if touch.pressed:
 		_moved = not _pressed_at.is_empty()
@@ -119,6 +161,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _do_next() -> void:
+	if _testing:
+		_next_level()
 	var action: Array = _actions[_next]
 	action[1].call()
 	_next = (_next + 1) % _actions.size()

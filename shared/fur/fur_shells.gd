@@ -42,6 +42,7 @@ var _queued := false
 var _detail := 1.0
 var _shells: Array[ShaderMaterial] = []
 var _skin: BaseMaterial3D
+var _shadow: MeshInstance3D
 
 
 ## Welcher Anteil der Schichten gezeichnet wird. Kleine Aenderungen werden uebergangen, damit das Fell
@@ -103,4 +104,21 @@ func rebuild() -> void:
 	_skin.albedo_color = source.albedo_color * (Color(0.93, 0.93, 0.93) if count > 0 else Color.WHITE)
 	_skin.next_pass = _shells[0] if count > 0 else null
 	target.set_surface_override_material(surface, _skin)
+	_split_shadow()
 	target.extra_cull_margin = maxf(target.extra_cull_margin, 0.2 * length_scale)
+
+
+## Den Schatten wirft ein unsichtbarer Zwilling ohne Fell. Sonst liefe jede Schicht auch durch den Schattenpass,
+## und das Fell kostete fast doppelt so viele Dreiecke.
+func _split_shadow() -> void:
+	if _shadow != null or target.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+		return
+	_shadow = MeshInstance3D.new()
+	_shadow.name = "%s_shadow" % target.name
+	_shadow.mesh = target.mesh
+	_shadow.skin = target.skin
+	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	target.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	target.add_sibling.call_deferred(_shadow)
+	_shadow.skeleton = target.skeleton
+	_shadow.transform = target.transform

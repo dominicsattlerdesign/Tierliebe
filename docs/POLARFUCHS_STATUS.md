@@ -199,7 +199,8 @@ Links vorher, rechts nachher:
 - [ ] Weitere Animationen (trinken, spielen, sich strecken)
 - [ ] Weitere Stimmungen (müde, erschrocken, beleidigt)
 - [ ] IK und Steuerknochen zum Animieren in Blender
-- [ ] Test auf einem echten Smartphone (Test-App für Android ist gebaut, siehe [ANDROID_TEST.md](ANDROID_TEST.md), Ergebnis steht aus)
+- [ ] Bildrate auf dem Smartphone: Die Test-App ([ANDROID_TEST.md](ANDROID_TEST.md)) läuft auf dem Android-Handy des Auftraggebers mit
+      39 bis 48 Bildern/s. Seitdem halb so viele Dreiecke (Schatten ohne Fellschichten); neue Messung mit dem Messknopf steht aus
 - [ ] Handgemachte Retopologie und UVs für die Endfassung
 
 ## Geprüft
@@ -209,5 +210,5 @@ Links vorher, rechts nachher:
 
 **Vom Auftraggeber geprüft:** Testszene mit langem Fell (Prototyp 7) läuft auf dem eigenen Rechner flüssig.
 
-**Nicht geprüft:** Bildrate und Aussehen auf einem Smartphone (hier wurde nur per Software gerendert),
-Touch-Bedienung und Start der Test-App auf einem Gerät sowie der Bau mit einer installierten Blender-Version statt `bpy`.
+**Nicht geprüft:** Aussehen auf einem Smartphone (hier wurde nur per Software gerendert),
+Touch-Bedienung im Einzelnen sowie der Bau mit einer installierten Blender-Version statt `bpy`.

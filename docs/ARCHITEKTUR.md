@@ -134,7 +134,8 @@ Im Import des GLB muss **Force Disable Mesh Compression** an bleiben, damit dies
 
 Die Schichtzahl `layers` bestimmt die Kosten: Jede Schicht zeichnet das Fellmesh (rund 18.000 Dreiecke) einmal zusätzlich.
 Standard sind 42, weil langes Fell mit weniger Schichten stufig wirkt. Startwerte zum Ausprobieren: 32–48 Desktop,
-10–16 mobil, 0 schaltet das Fell ab.
+10–16 mobil, 0 schaltet das Fell ab. Den Schatten wirft ein unsichtbarer Zwilling des Meshes ohne Fell
+(`<Mesh>_shadow`, von `FurShells` angelegt), damit die Schichten nicht auch noch durch den Schattenpass laufen.
 
 Die Felllänge je Körperregion steht als Tabelle `FUR` in `foxbuild/shape.py`. Alles zusammen kürzer oder länger
 macht `length_scale` am Fell-Node, ohne das Modell neu zu bauen.

@@ -66,19 +66,18 @@ void vertex() {
 	fur_len = CUSTOM0.w * length_scale;
 	fur_len *= 1.0 - 0.28 * coarse * smoothstep(0.015, 0.05, fur_len);
 	vec3 comb = TANGENT * UV2.x + BINORMAL * UV2.y;
-	vec3 down = (inverse(MODEL_MATRIX) * vec4(0.0, -1.0, 0.0, 0.0)).xyz;
+	vec3 down = normalize((vec4(0.0, -1.0, 0.0, 0.0) * MODEL_MATRIX).xyz);
 	vec3 dir = normalize(NORMAL + comb * comb_strength * (1.0 - 0.25 * coarse) * layer + down * gravity * layer * layer);
 	// Nur langes Fell ist weich genug zum Schwingen, und die Spitzen mehr als die Wurzeln
-	vec3 bend = (vec4(sway_at(vec3(CUSTOM0.x, CUSTOM0.z, -CUSTOM0.y)), 0.0) * MODEL_MATRIX).xyz;
-	bend /= 1.0 + 0.45 * length(bend);
-	// Was in die Haut zeigt, gleitet stattdessen an ihr entlang
-	bend -= NORMAL * min(dot(bend, NORMAL), 0.0);
-	dir += bend * smoothstep(0.006, 0.035, fur_len) * layer * layer;
-	dir = normalize(dir + NORMAL * max(0.35 - dot(dir, NORMAL), 0.0));
-	if (IN_SHADOW_PASS) {
-		// Den Schatten wirft allein das Grundmesh; das spart die teuren Schichten im Schattenpass
-		fur_len = 0.0;
+	float soft = smoothstep(0.006, 0.035, fur_len) * layer * layer;
+	if (soft > 0.0) {
+		vec3 bend = (vec4(sway_at(vec3(CUSTOM0.x, CUSTOM0.z, -CUSTOM0.y)), 0.0) * MODEL_MATRIX).xyz;
+		bend /= 1.0 + 0.45 * length(bend);
+		// Was in die Haut zeigt, gleitet stattdessen an ihr entlang
+		bend -= NORMAL * min(dot(bend, NORMAL), 0.0);
+		dir += bend * soft;
 	}
+	dir = normalize(dir + NORMAL * max(0.35 - dot(dir, NORMAL), 0.0));
 	VERTEX += dir * fur_len * layer;
 }
 

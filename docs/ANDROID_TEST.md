@@ -11,6 +11,7 @@ Voraussetzung: ein 64-Bit-Handy (arm64) mit Android 7 oder neuer.
 | Zwei Finger | Zoom |
 | Kurz antippen | nächste Bewegung (unten steht, welche) |
 | Text oben antippen | Fellstufe: automatisch, hoch, mittel, niedrig |
+| Knopf „Messen“ | misst 40 Sekunden lang, was wie viel Rechenzeit kostet, und zeigt das Ergebnis zum Abfotografieren |
 
 Oben stehen Bildrate, Fellstufe, Grafikchip und die Auflösung, in der gerechnet wird. Die kurze Bildschirmseite wird
 mit höchstens 1080 Punkten gerechnet. Das alles steckt in `scenes/model_viewer/touch_test.gd` und erscheint nur auf Mobilgeräten.
