@@ -388,6 +388,15 @@ func _test_moods() -> void:
 	await create_timer(0.8).timeout
 	_check(seen["jaw"] < 0.1 and seen["ear_01_L"] < 0.1 and seen["eyelid_upper_L"] < 0.1 and seen["nod"] < 0.1, "danach alles neutral %s" % seen)
 	life.player.speed_scale = 3.0
+	# Beim Trinken fuehrt der Auftritt den Kopf, nicht die Stimmung
+	for m: StringName in [&"offended", &"tired"]:
+		layer.show_mood(m)
+		await create_timer(1.4).timeout
+		life.drink(1)
+		await _until(func() -> bool: return life.current_act() == &"drink_lap")
+		_check(seen["nod"] < 3.0, "%s: Kopf bleibt beim Trinken am Wasser %s" % [m, seen["nod"]])
+		await _until(func() -> bool: return life.player.current_animation == "idle")
+	layer.show_mood(&"")
 	life.act(&"startle")
 	await _until(func() -> bool: return life.is_acting())
 	await _until(func() -> bool: return not life.is_acting())

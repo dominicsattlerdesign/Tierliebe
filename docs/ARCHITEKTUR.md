@@ -105,7 +105,7 @@ nach, bei Mundgesten der Mund, im Schlaf ruht die Stimmung. Eine Stimmung ist ei
 Pose (`mood_*` aus `MOODS` in `foxbuild/animations.py`), Gesichtsformen, Wedeln und Kopfneigung.
 Dazu kann eine Stimmung von sich aus etwas tun: einnicken (`doze`), zittern (`tremble`), sich wegdrehen und zurückschielen
 (`look_away`), das Fell sträuben (`bristle`, Instanz-Parameter des Fell-Shaders) und mit einer Mundgeste beginnen
-(`opening_gesture`). `blend_time` macht einen Wechsel schneller oder langsamer. Zum Schreck gehört der Auftritt
+(`opening_gesture`). In `own_head_acts` stehen die Auftritte, bei denen keine Stimmung den Kopf bewegt. `blend_time` macht einen Wechsel schneller oder langsamer. Zum Schreck gehört der Auftritt
 `IdleLife.act(&"startle")`; Stimmung und Sprung löst man zusammen aus, siehe `startle()` in `posture_keys.gd`.
 
 `walk` und `run` laufen auf der Stelle. Wer den Fuchs durch die Welt bewegt, verschiebt ihn je Bild mit

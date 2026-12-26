@@ -368,8 +368,11 @@ func _play_act(clip: StringName, blend: float) -> void:
 	_play(player, clip, blend)
 	var mouth := StringName(clip + "_mouth")
 	if _gesture_player.has_animation(mouth):
-		_gesture_player.stop()
-		_gesture_player.play(mouth, -1.0, player.speed_scale)
+		# Eine andere Geste (etwa Gaehnen) klingt kurz aus, sonst schnappen Lider und Mund zu
+		var fade := 0.15 if _gesture_player.is_playing() and _gesture_player.current_animation != mouth else 0.0
+		if fade == 0.0:
+			_gesture_player.stop()
+		_gesture_player.play(mouth, fade, player.speed_scale)
 
 
 ## Dieselbe Kurve wie in foxbuild/postures.py turn(), sonst rutschen die Pfoten.

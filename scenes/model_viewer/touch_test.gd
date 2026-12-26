@@ -88,7 +88,7 @@ func _ready() -> void:
 ## und einfacheres Licht auf dem Boden.
 func use_mobile_light(on: bool) -> void:
 	var viewer := get_parent()
-	(viewer.get_node("Lights/KeyLight") as DirectionalLight3D).light_angular_distance = 0.0 if on else 3.0
+	(viewer.get_node("Lights/KeyLight") as DirectionalLight3D).light_angular_distance = 0.0 if on else 1.0
 	var ground := (viewer.get_node("Floor") as MeshInstance3D).get_surface_override_material(0) as BaseMaterial3D
 	ground.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX if on else BaseMaterial3D.SHADING_MODE_PER_PIXEL
 

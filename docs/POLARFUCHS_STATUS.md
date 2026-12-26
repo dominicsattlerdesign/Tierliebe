@@ -1,6 +1,6 @@
 # Baby-Polarfuchs: Status
 
-Stand: Prototyp 18 (Trinken)
+Stand: Prototyp 18b (Schlussprüfung)
 
 ![Gesicht](bilder/polarfuchs_gesicht.png)
 
@@ -26,6 +26,18 @@ Stand: Prototyp 18 (Trinken)
 
 **Testszene**
 - [x] Fuchs mittig, Orbit-Kamera mit Zoom (Maus und Touch), Dreipunktlicht, neutraler Hintergrund, Boden
+
+## Schlussprüfung (Prototyp 18b)
+
+Geprüft: alle Bewegungen mit allen Stimmungen in Bild und Zahl, dazu 30 Spielminuten Zufallsbefehle in schneller Folge.
+Der Fuchs blieb nie hängen und stand am Ende immer ruhig. Dabei gefunden und behoben:
+
+- Beim Fressen, Trinken, Spielen und Strecken führt der Auftritt den Kopf; vorher drückten „müde“ und „traurig“ die
+  Schnauze in den Boden, und „beleidigt“ drehte sich vom Futter weg
+- Bricht ein Auftritt ein Gähnen ab, klingt es kurz aus, statt dass Lider und Mund zuschnappen
+- Weicher Schatten der Ohren ohne Punktraster (Lichtgröße 1 statt 3 Grad)
+
+Bekannt: Im Schlaf liegt der Bauch 3 cm tief im Boden, damit er weich aufliegt; das fiele nur bei durchsichtigem Boden auf.
 
 ## Neu in Prototyp 18: Trinken
 

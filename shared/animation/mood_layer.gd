@@ -34,7 +34,10 @@ signal mood_changed(mood: StringName)
 @export var wag_in: Dictionary[StringName, float] = {}
 @export var lift_tail_in: Array[StringName] = [&"stand", &"walk", &"run"]
 ## Auftritte, die den Schwanz selbst wedeln lassen.
-@export var own_wag_acts: Array[StringName] = [&"joy"]
+@export var own_wag_acts: Array[StringName] = [&"joy", &"play"]
+## Auftritte, die den Kopf brauchen: Hier senkt, neigt oder dreht ihn keine Stimmung.
+@export var own_head_acts: Array[StringName] = [
+	&"eat_start", &"eat_bite", &"eat_stop", &"drink_start", &"drink_lap", &"drink_stop", &"play", &"stretch"]
 
 ## Aktuelle Stimmung; leer = neutral.
 var mood: StringName = &""
@@ -88,8 +91,10 @@ class _Layer extends SkeletonModifier3D:
 	var _lids: Dictionary[int, bool] = {}
 	var _mouth: Dictionary[int, bool] = {}
 	var _tail: PackedInt32Array = []
+	var _nod := -1
 	var _awake := 1.0
 	var _mouth_free := 1.0
+	var _head_free := 1.0
 	var _wag_factor := 1.0
 	var _lift_factor := 1.0
 	var _wag_phase := 0.0
@@ -111,6 +116,7 @@ class _Layer extends SkeletonModifier3D:
 
 	func setup() -> void:
 		var sk := owner_node.skeleton
+		_nod = sk.find_bone(owner_node.tilt_bone)
 		for bone_name in owner_node.tail_bones:
 			_tail.append(sk.find_bone(bone_name))
 		for bone in sk.get_bone_count():
@@ -177,6 +183,7 @@ class _Layer extends SkeletonModifier3D:
 		_life_signs(delta)
 		_awake = move_toward(_awake, 1.0 if life.is_awake() else 0.0, step)
 		_mouth_free = move_toward(_mouth_free, 0.0 if life.is_gesturing() else 1.0, delta / 0.15)
+		_head_free = move_toward(_head_free, 0.0 if life.current_act() in owner_node.own_head_acts else 1.0, delta / 0.5)
 		var posture := life.heading_for()
 		_wag_factor = move_toward(_wag_factor, owner_node.wag_in.get(posture, 1.0) if not life.current_act() in owner_node.own_wag_acts else 0.0, step)
 		_lift_factor = move_toward(_lift_factor, 1.0 if posture in owner_node.lift_tail_in else 0.0, step)
@@ -198,6 +205,7 @@ class _Layer extends SkeletonModifier3D:
 		var shiver := 0.0
 		var away := 0.0
 		var bristle := 0.0
+		var head := smoothstep(0.0, 1.0, _head_free)
 		for m in owner_node.moods:
 			weights[m.name] = move_toward(weights[m.name], 1.0 if m.name == owner_node.mood else 0.0, step)
 			var weight := owner_node.strength(m.name) * awake
@@ -218,6 +226,9 @@ class _Layer extends SkeletonModifier3D:
 		for target in _shape_targets:
 			var value: float = target[0].get_blend_shape_value(target[1])
 			target[0].set_blend_shape_value(target[1], value + owner_node.strength(target[2]) * awake * target[3])
+		roll *= head
+		sink *= head
+		away *= head
 		if absf(roll) > 0.01:
 			var bone := sk.find_bone(owner_node.tilt_bone)
 			_turn_in_model(sk, bone, Vector3.BACK, deg_to_rad(roll))
@@ -280,6 +291,8 @@ class _Layer extends SkeletonModifier3D:
 				w *= _mouth_free
 			elif bone in _tail:
 				w *= _lift_factor
+			elif bone == _nod:
+				w *= smoothstep(0.0, 1.0, _head_free)
 			var entry: Array = pose[bone]
 			sk.set_bone_pose_position(bone, sk.get_bone_pose_position(bone) + entry[0] * w)
 			sk.set_bone_pose_rotation(bone, sk.get_bone_pose_rotation(bone) * Quaternion.IDENTITY.slerp(entry[1], w))
