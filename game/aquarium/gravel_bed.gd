@@ -4,7 +4,7 @@ extends Node3D
 
 const THICK := 0.25
 ## Lose Steinchen je Quadratmeter.
-const LOOSE := 13.0
+const LOOSE := 18.0
 
 var _block := MeshInstance3D.new()
 var _loose := MultiMeshInstance3D.new()
@@ -17,6 +17,7 @@ func _init() -> void:
 	_look.set_shader_parameter(&"stones", preload("res://game/aquarium/gravel.png"))
 	_look.set_shader_parameter(&"caustics", preload("res://game/aquarium/caustics.png"))
 	_stone.vertex_color_use_as_albedo = true
+	_stone.vertex_color_is_srgb = true
 	_stone.roughness = 0.6
 	_stone.metallic_specular = 0.35
 	add_child(_block)
@@ -46,7 +47,7 @@ func lay(item: GravelData, size: Vector2) -> void:
 		var turn := Basis.from_euler(Vector3(dice.randf_range(-0.4, 0.4), dice.randf() * TAU, dice.randf_range(-0.4, 0.4))).scaled(Vector3.ONE * wide)
 		var at := Vector3(dice.randf_range(-0.5, 0.5) * (size.x - wide), wide * dice.randf_range(-0.12, 0.10), dice.randf_range(-0.5, 0.5) * (size.y - wide))
 		stones.set_instance_transform(i, Transform3D(turn, at))
-		stones.set_instance_color(i, item.colors[dice.randi() % 4] * dice.randf_range(0.88, 1.05) * Color(0.68, 0.68, 0.68))
+		stones.set_instance_color(i, item.colors[dice.randi() % 4] * dice.randf_range(0.88, 1.05) * Color(0.85, 0.85, 0.85))
 	_loose.multimesh = stones
 	_loose.material_override = _stone
 
