@@ -200,7 +200,8 @@ Links vorher, rechts nachher:
 - [ ] Weitere Stimmungen (müde, erschrocken, beleidigt)
 - [ ] IK und Steuerknochen zum Animieren in Blender
 - [ ] Bildrate auf dem Smartphone: Die Test-App ([ANDROID_TEST.md](ANDROID_TEST.md)) läuft auf dem Android-Handy des Auftraggebers mit
-      39 bis 48 Bildern/s. Seitdem halb so viele Dreiecke (Schatten ohne Fellschichten); neue Messung mit dem Messknopf steht aus
+      39 bis 48 Bildern/s. Messung danach: 22 ms Grafikzeit bei Stufe mittel, Ziel sind unter 16. Seitdem etwa ein Drittel der
+      Dreiecke und einfacheres Fell-Licht auf dem Handy; neue Messung steht aus
 - [ ] Handgemachte Retopologie und UVs für die Endfassung
 
 ## Geprüft

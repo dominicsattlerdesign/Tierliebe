@@ -11,10 +11,27 @@ Voraussetzung: ein 64-Bit-Handy (arm64) mit Android 7 oder neuer.
 | Zwei Finger | Zoom |
 | Kurz antippen | nächste Bewegung (unten steht, welche) |
 | Text oben antippen | Fellstufe: automatisch, hoch, mittel, niedrig |
-| Knopf „Messen“ | misst 40 Sekunden lang, was wie viel Rechenzeit kostet, und zeigt das Ergebnis zum Abfotografieren |
+| Knopf „Messen“ | misst 50 Sekunden lang, was wie viel Rechenzeit kostet, und zeigt das Ergebnis zum Abfotografieren |
 
 Oben stehen Bildrate, Fellstufe, Grafikchip und die Auflösung, in der gerechnet wird. Die kurze Bildschirmseite wird
 mit höchstens 1080 Punkten gerechnet. Das alles steckt in `scenes/model_viewer/touch_test.gd` und erscheint nur auf Mobilgeräten.
+
+## Messungen
+
+Pixel 6a (Mali-G78), 1080 x 2400, Grafikzeit je Bild in Millisekunden, Prototyp 15b:
+
+| Fall | ms |
+|---|---|
+| hoch, 42 Schichten | 24,2 |
+| mittel, 26 Schichten | 22,1 |
+| niedrig, 16 Schichten | 18,3 |
+| ohne Fell | 12,3 |
+| mittel, halbe Auflösung je Seite | 19,0 |
+| mittel, ohne Kantenglättung | 22,2 |
+| mittel, nur ein Licht | 18,3 |
+| mittel, ohne Schatten | 20,0 |
+
+„Hoch“ lief als Erstes auf kühlem Gerät und wirkt darum zu günstig; seit 15c gibt es einen Vorlauf.
 
 ## App bauen
 

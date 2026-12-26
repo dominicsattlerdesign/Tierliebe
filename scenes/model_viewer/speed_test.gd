@@ -5,6 +5,8 @@ signal progress(text: String)
 signal finished(report: String)
 
 const SETTLE_SECONDS := 1.5
+## Vorlauf, damit der Grafikchip bei der ersten Messung schon seinen Dauertakt hat.
+const WARM_UP_SECONDS := 6.0
 
 @export var measure_seconds := 2.5
 
@@ -12,7 +14,6 @@ var quality: FurQuality
 var life: IdleLife
 
 var _scale := 1.0
-var _msaa := Viewport.MSAA_DISABLED
 var _lights: Array[DirectionalLight3D] = []
 var _layers: Array[int] = []
 
@@ -21,7 +22,6 @@ func run() -> void:
 	var view := get_viewport()
 	var level := quality.level
 	_scale = view.scaling_3d_scale
-	_msaa = view.msaa_3d
 	_lights.assign(owner_scene().find_children("*", "DirectionalLight3D"))
 	_layers.assign(quality.furs.map(func(fur: FurShells) -> int: return fur.layers))
 	var sync := DisplayServer.window_get_vsync_mode()
@@ -31,18 +31,23 @@ func run() -> void:
 
 	var keep := func() -> void: pass
 	var cases: Array[Array] = [
-		["hoch", func() -> void: quality.level = FurQuality.Level.HIGH],
 		["mittel", keep],
+		["hoch", func() -> void: quality.level = FurQuality.Level.HIGH],
 		["niedrig", func() -> void: quality.level = FurQuality.Level.LOW],
 		["ohne Fell", _without_fur],
+		["ohne Fuchs", func() -> void: _fox().visible = false],
 		["halbe Pixel", func() -> void: view.scaling_3d_scale = _scale * 0.5],
-		["ohne Glaettung", func() -> void: view.msaa_3d = Viewport.MSAA_DISABLED],
+		["Licht wie bisher", func() -> void: _hold(func(fur: FurShells) -> void: fur.fast_light = false)],
+		["alle Dreiecke", func() -> void: _hold(func(fur: FurShells) -> void: fur.lod_bias = 1.0)],
 		["ein Licht", func() -> void: _only_light(true)],
 		["ohne Schatten", func() -> void: _only_light(false)],
 		["noch einmal", keep],
 	]
 	var lines: Array[String] = ["%s, %s" % [OS.get_model_name(), RenderingServer.get_video_adapter_name()],
 			"%d x %d, %s" % [int(view.size.x * _scale), int(view.size.y * _scale), RenderingServer.get_current_rendering_method()]]
+	progress.emit("Aufwaermen ...")
+	_reset(view)
+	await get_tree().create_timer(WARM_UP_SECONDS).timeout
 	for i in cases.size():
 		progress.emit("Messung %d von %d ..." % [i + 1, cases.size()])
 		_reset(view)
@@ -61,10 +66,23 @@ func owner_scene() -> Node:
 	return quality.owner.get_parent()
 
 
+func _fox() -> Node3D:
+	return quality.owner as Node3D
+
+
+## Stufe mittel, aber eine Einstellung anders; FurQuality darf sie waehrenddessen nicht zuruecksetzen.
+func _hold(change: Callable) -> void:
+	await get_tree().process_frame
+	quality.set_process(false)
+	for fur in quality.furs:
+		change.call(fur)
+
+
 func _reset(view: Viewport) -> void:
+	quality.set_process(true)
+	_fox().visible = true
 	quality.level = FurQuality.Level.MEDIUM
 	view.scaling_3d_scale = _scale
-	view.msaa_3d = _msaa
 	for light in _lights:
 		light.visible = true
 	_lights[0].shadow_enabled = true

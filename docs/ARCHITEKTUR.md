@@ -146,6 +146,11 @@ Instanz-Parameter des Fell-Shaders, die Kosten hängen also nicht von der Schich
 Rechnung dazu. `softness`, `frequency` und `damping` stellen das Gefühl ein, `active = false` hält das Fell still. Läuft das
 Tier nur auf der Stelle, gibt `travel` den Fahrtwind vor (so macht es die Testszene).
 
+**Handy:** Auf MEDIUM und LOW nehmen Haut und Fell früher vereinfachte Fassungen des Meshes (`lod_bias`, die LODs legt Godot beim
+Import an) und rechnen das Licht je Eckpunkt statt je Pixel und Schicht (`fast_light`, `fur_shell_fast.gdshader`). Beide Shader
+teilen sich `fur_shell.gdshaderinc`. Grund ist eine Messung auf einem Pixel 6a: Dort bremsen vor allem Fellgeometrie und
+Zusatzlichter, Pixel und Kantenglättung kaum.
+
 **Qualität:** Der Node `FurQuality` bestimmt, wie viele der Schichten gezeichnet werden (`level`: `AUTO`, `HIGH`, `MEDIUM`,
 `LOW`; beim Fuchs 42, 26 und 16). `AUTO` beginnt auf Handy und im Browser mit `MEDIUM`, sonst mit `HIGH`, und geht herunter, wenn die
 Bildrate zwei Sekunden lang unter 75 % des Möglichen liegt; hinauf geht es nicht von selbst, damit das Fell nicht hin- und

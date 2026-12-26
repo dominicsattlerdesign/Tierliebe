@@ -10,6 +10,9 @@ enum Level { AUTO, HIGH, MEDIUM, LOW }
 ## Anteil der Schichten und wie grob die Haare sind, je Stufe.
 const DETAIL := {Level.HIGH: 1.0, Level.MEDIUM: 0.62, Level.LOW: 0.38}
 const COARSE := {Level.HIGH: 0.0, Level.MEDIUM: 0.4, Level.LOW: 1.0}
+## Ab wann vereinfachte Meshes genuegen (siehe FurShells.lod_bias) und ob das einfachere Licht gilt.
+const LOD_BIAS := {Level.HIGH: 1.0, Level.MEDIUM: 0.15, Level.LOW: 0.1}
+const FAST_LIGHT := {Level.HIGH: false, Level.MEDIUM: true, Level.LOW: true}
 ## So lange nach dem Start oder einem Wechsel zaehlt die Bildrate nicht (Laden, Shader).
 const SETTLE_SECONDS := 3.0
 const MEASURE_SECONDS := 2.0
@@ -109,4 +112,7 @@ func _apply() -> void:
 		share = share_for(height / (2.0 * maxf(distance, 0.01) * tan(deg_to_rad(camera.fov * 0.5))))
 	for fur in furs:
 		fur.coarse = COARSE[current]
+		fur.fast_light = FAST_LIGHT[current]
+		if fur.lod_bias != LOD_BIAS[current]:
+			fur.lod_bias = LOD_BIAS[current]
 		fur.set_detail(minf(DETAIL[current], maxf(share, least_detail)))
