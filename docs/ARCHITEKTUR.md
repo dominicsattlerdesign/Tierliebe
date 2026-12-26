@@ -1,5 +1,7 @@
 # Architektur
 
+Hier geht es um das Tier und die Bausteine dafür. Das Spiel selbst beschreibt [SPIEL.md](SPIEL.md).
+
 ```
 animals/arctic_fox/      Das Tier. Kennt weder Testszene noch Spiellogik.
   arctic_fox.tscn        Fertiger Fuchs zum Einsetzen: GLB + Fell

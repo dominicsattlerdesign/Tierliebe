@@ -4,7 +4,7 @@ extends Node3D
 
 @export var start_yaw_deg := 24.0
 @export var start_pitch_deg := 27.0
-@export var start_distance := 8.8
+@export var start_distance := 9.4
 @export var min_distance := 2.1
 @export var max_distance := 10.5
 @export var min_pitch_deg := 7.0

@@ -25,6 +25,8 @@ const START_ROOM := [
 
 
 func _ready() -> void:
+	if OS.has_feature("mobile"):
+		_ease_for_phones()
 	var map := RoomMap.new(shell.size, pet.animal.walk_radius)
 	furnishing.room_size = shell.size
 	world.map = map
@@ -57,6 +59,17 @@ func _ready() -> void:
 	hud.show_state()
 	brain.start()
 	_greet()
+
+
+## Auf Handys: hoechstens 1080 Punkte auf der kurzen Seite rechnen und ein Licht weniger.
+func _ease_for_phones() -> void:
+	var view := get_viewport()
+	var short := minf(get_window().size.x, get_window().size.y)
+	view.scaling_3d_scale = clampf(1080.0 / maxf(short, 1.0), 0.5, 1.0)
+	$Lights/FillLight.visible = false
+	($Lights/KeyLight as DirectionalLight3D).light_angular_distance = 0.0
+	($WorldEnvironment as WorldEnvironment).environment.ambient_light_energy *= 1.12
+	hud.show_frame_rate = true
 
 
 func _greet() -> void:

@@ -1,13 +1,27 @@
 # Tierliebe – 3D-Haustier-Simulator
 
-**Phase 1: Tiermodelle.** Aktuell gibt es genau ein Tier, den Baby-Polarfuchs. Noch keine Spielmechanik, kein Inventar, keine UI.
+Ein Baby-Polarfuchs lebt in deinem Wohnzimmer: füttern, tränken, streicheln, bürsten, spielen, schlafen legen, einkaufen und einrichten.
 
-![Polarfuchs aus vier Richtungen](docs/bilder/polarfuchs_ansichten.png)
+![Wohnzimmer](docs/bilder/wohnzimmer.png)
 
 ## Starten
 
 1. Ordner in **Godot 4.7** öffnen (der erste Import dauert kurz).
-2. **F5** startet die Testszene.
+2. **F5** startet das Spiel im Wohnzimmer.
+
+| Eingabe | Wirkung |
+| --- | --- |
+| Über das Fell streichen | Streicheln; mit Bürste oder Shampoo in der Hand pflegen |
+| Boden antippen | Der Fuchs kommt dorthin |
+| Napf, Ball oder Körbchen antippen | Füttern oder Wasser geben, noch einmal spielen, schlafen |
+| Futter oder Spielzeug aus der Leiste ziehen | In den Napf oder auf den Boden |
+| Neben dem Fuchs ziehen | Kamera drehen |
+| Mausrad / zwei Finger | Zoom |
+| Rechte Maustaste / zwei Finger schieben | Umsehen |
+
+## Testszene für den Fuchs
+
+`scenes/model_viewer/model_viewer.tscn` öffnen und **F6** drücken.
 
 | Eingabe | Wirkung |
 | --- | --- |
@@ -32,6 +46,7 @@ Der Fenstertitel zeigt Fellstufe, Schichten und Bilder pro Sekunde.
 
 ## Dokumentation
 
+- [Das Spiel](docs/SPIEL.md): Aufbau, Bedürfnisse, neue Gegenstände, Möbel, Verhalten und Tiere hinzufügen
 - [Status des Polarfuchses](docs/POLARFUCHS_STATUS.md): was fertig ist und was fehlt
 - [Architektur](docs/ARCHITEKTUR.md): Aufbau, Rig, Fell, Modell neu bauen
 
@@ -43,4 +58,8 @@ godot --headless --path . --import
 
 ```bash
 godot --headless --path . --script res://tests/test_arctic_fox.gd
+```
+
+```bash
+godot --headless --fixed-fps 30 --path . --script res://tests/test_game.gd
 ```

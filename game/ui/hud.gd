@@ -10,6 +10,9 @@ extends CanvasLayer
 @export var rig: FollowCamera
 @export var rewards: Rewards
 
+## Kleine Bildrate unten links, nur zum Testen auf dem Handy.
+var show_frame_rate := false
+
 var tray := ItemTray.new()
 var panel := ItemPanel.new()
 
@@ -62,6 +65,7 @@ func _ready() -> void:
 	decorator.selected_changed.connect(_show_selected)
 	hand.food_bowl_tapped.connect(func() -> void: _open_tray(&"feed"))
 	hand.tool_changed.connect(_show_tool)
+	_build_frame_rate.call_deferred()
 
 
 ## Nach dem Laden: Werte ohne Animation uebernehmen.
@@ -229,6 +233,16 @@ func _build_hint() -> void:
 	_hint = UiLook.label("", 24, UiLook.BROWN, true)
 	_hint_box.add_child(_hint)
 	holder.add_child(_hint_box)
+
+
+func _build_frame_rate() -> void:
+	if not show_frame_rate:
+		return
+	var rate := UiLook.label("", 15, Color(UiLook.BROWN, 0.7))
+	_corner(Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_END).add_child(rate)
+	while is_inside_tree():
+		rate.text = "%d Bilder/s" % roundi(Engine.get_frames_per_second())
+		await get_tree().create_timer(0.5).timeout
 
 
 func _care_pressed(what: StringName) -> void:

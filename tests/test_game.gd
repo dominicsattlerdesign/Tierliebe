@@ -296,7 +296,41 @@ func _test_hand() -> void:
 		await process_frame
 	_mouse(Vector2(65, 400), false)
 	_check(needs.value(&"affection") <= before + 0.01, "neben dem Tier dreht sich nur die Kamera")
+	# Mit dem Finger: Futter aus der Leiste in den Napf ziehen
+	needs.set_value(&"hunger", 40.0)
+	room.feeding.clear_food()
+	room.rig.reset_view()
+	room.rig.snap()
+	room.hud._care_pressed(&"feed")
+	for i in 3:
+		await process_frame
+	var tile: Control = room.hud.tray._row.get_child(0)
+	var start := tile.get_global_rect().get_center()
+	var bowl := room.rig.camera.unproject_position(room.feeding.food_position())
+	var had := room.state.inventory.count(&"food_dry")
+	_finger(start, true)
+	await process_frame
+	await process_frame
+	_check(room.hand().tool == Catalog.find(&"food_dry"), "Beruehren nimmt das Futter in die Hand")
+	for i in 11:
+		var at := start.lerp(bowl, i / 10.0)
+		var drag := InputEventScreenDrag.new()
+		drag.position = root.get_final_transform() * at
+		drag.relative = (bowl - start) / 10.0
+		Input.parse_input_event(drag)
+		await process_frame
+	_finger(bowl, false)
+	await process_frame
+	await process_frame
+	_check(room.feeding.has_food() and room.state.inventory.count(&"food_dry") == had - 1 and room.hand().tool == null, "in den Napf gezogen, genau eine Portion verbraucht")
 	await _close_room(room)
+
+
+func _finger(at: Vector2, pressed: bool) -> void:
+	var event := InputEventScreenTouch.new()
+	event.position = root.get_final_transform() * at
+	event.pressed = pressed
+	Input.parse_input_event(event)
 
 
 func _swipe(room: LivingRoom, steps: int) -> void:
