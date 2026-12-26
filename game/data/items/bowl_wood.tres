@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/data/item_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/items/bowl_wood.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/bowl_wood.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"bowl_wood"
+title = "Holznapf"
+description = "Aus warmem Holz gedrechselt. Darin schmeckt es gleich gemütlicher."
+category = 0
+price = 60
+model = ExtResource("2")
+icon = ExtResource("3")
+effects = Dictionary[StringName, float]({&"joy": 2.0})
+slot = &"food_bowl"

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="NeedData" format=3]
+
+[ext_resource type="Script" path="res://game/data/need_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/moon.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"energy"
+title = "Müdigkeit"
+icon = ExtResource("2")
+color = Color(0.557, 0.475, 0.769, 1)
+start = 90.0
+minutes_to_empty = 90.0
+low_below = 30.0

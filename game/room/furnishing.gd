@@ -1,0 +1,157 @@
+class_name Furnishing
+extends Node3D
+## Baukasten fuer die Einrichtung: aufstellen, verschieben, drehen, wegraeumen. Prueft Platz und Waende und merkt
+## sich alles fuer den Spielstand. Ob man ein Moebel besitzt, prueft die Oberflaeche ueber das Inventar.
+
+signal changed
+
+class Placed:
+	var data: FurnitureData
+	var node: Node3D
+	## Ort (x, z) und Drehung um die Hochachse.
+	var spot := Vector2.ZERO
+	var yaw := 0.0
+	var bounds: AABB
+
+const WALL_GAP := 0.03
+
+var room_size := Vector2(8.8, 7.0)
+var placed: Array[Placed] = []
+
+
+## Stellt etwas auf; null, wenn dort kein Platz ist.
+func place(data: FurnitureData, spot: Vector2, yaw := 0.0, check := true) -> Placed:
+	if check and not fits(data, spot, yaw):
+		return null
+	var piece := Placed.new()
+	piece.data = data
+	piece.node = PropLook.create(data.model)
+	piece.bounds = PropLook.bounds(piece.node)
+	add_child(piece.node)
+	placed.append(piece)
+	_put(piece, spot, yaw)
+	changed.emit()
+	return piece
+
+
+func move(piece: Placed, spot: Vector2, yaw: float) -> bool:
+	if not fits(piece.data, spot, yaw, piece):
+		return false
+	_put(piece, spot, yaw)
+	changed.emit()
+	return true
+
+
+func remove(piece: Placed) -> bool:
+	if piece.data.is_essential() or not piece in placed:
+		return false
+	placed.erase(piece)
+	piece.node.queue_free()
+	changed.emit()
+	return true
+
+
+func find_role(role: StringName) -> Placed:
+	for piece in placed:
+		if piece.data.role == role:
+			return piece
+	return null
+
+
+func count(id: StringName) -> int:
+	return placed.reduce(func(sum: int, piece: Placed) -> int: return sum + int(piece.data.id == id), 0)
+
+
+## Passt es dort hin, ohne in Waende oder andere Moebel zu ragen? Teppiche duerfen ueberall liegen.
+func fits(data: FurnitureData, spot: Vector2, yaw: float, ignore: Placed = null) -> bool:
+	var corners := _corners(data, spot, yaw)
+	for corner in corners:
+		if absf(corner.x) > room_size.x / 2.0 - WALL_GAP or absf(corner.y) > room_size.y / 2.0 - WALL_GAP:
+			return false
+	if data.flat:
+		return true
+	for other in placed:
+		if other != ignore and not other.data.flat \
+				and not Geometry2D.intersect_polygons(corners, _corners(other.data, other.spot, other.yaw)).is_empty():
+			return false
+	return true
+
+
+## Der naechste erlaubte Ort innerhalb der Waende.
+func clamp_to_room(data: FurnitureData, spot: Vector2, yaw: float) -> Vector2:
+	var reach := Vector2.ZERO
+	for corner in _corners(data, Vector2.ZERO, yaw):
+		reach = reach.max(corner.abs())
+	var limit := (room_size / 2.0 - reach - Vector2.ONE * (WALL_GAP + 0.001)).max(Vector2.ZERO)
+	return spot.clamp(-limit, limit)
+
+
+## Irgendein freier Platz, moeglichst nah an near; NAN-Vektor, wenn der Raum voll ist.
+func find_space(data: FurnitureData, near: Vector2, yaw := 0.0) -> Vector2:
+	var best := Vector2(NAN, NAN)
+	var best_distance := INF
+	for x in range(-22, 23):
+		for y in range(-18, 19):
+			var spot := clamp_to_room(data, Vector2(x, y) * 0.2, yaw)
+			var distance := spot.distance_squared_to(near)
+			if distance < best_distance and fits(data, spot, yaw):
+				best = spot
+				best_distance = distance
+	return best
+
+
+## Stellflaechen, um die das Tier herumgeht.
+func obstacles() -> Array:
+	return placed.filter(func(piece: Placed) -> bool: return not piece.data.flat) \
+			.map(func(piece: Placed) -> Array: return [piece.spot, piece.data.footprint, piece.yaw])
+
+
+## Trifft ein Strahl ein Moebel? Liefert das vorderste; Teppiche nur, wenn sonst nichts getroffen ist.
+func pick(from: Vector3, direction: Vector3) -> Dictionary:
+	var best := {}
+	for piece in placed:
+		var to_piece := piece.node.global_transform.affine_inverse()
+		var hit: Variant = piece.bounds.intersects_ray(to_piece * from, to_piece.basis * direction)
+		if hit != null:
+			var distance := from.distance_to(piece.node.global_transform * (hit as Vector3)) + (100.0 if piece.data.flat else 0.0)
+			if best.is_empty() or distance < best.distance:
+				best = {"piece": piece, "distance": distance}
+	return best
+
+
+func clear() -> void:
+	for piece in placed:
+		piece.node.queue_free()
+	placed.clear()
+
+
+func to_save() -> Dictionary:
+	return {"placed": placed.map(func(piece: Placed) -> Dictionary: return {
+		"id": String(piece.data.id), "x": snappedf(piece.spot.x, 0.001), "z": snappedf(piece.spot.y, 0.001),
+		"yaw": snappedf(rad_to_deg(piece.yaw), 0.1),
+	})}
+
+
+func from_save(saved: Dictionary) -> void:
+	clear()
+	for entry: Dictionary in saved.get("placed", []):
+		var data := Catalog.find(StringName(str(entry.get("id", "")))) as FurnitureData
+		if data != null:
+			var yaw := deg_to_rad(float(entry.get("yaw", 0.0)))
+			place(data, clamp_to_room(data, Vector2(float(entry.get("x", 0.0)), float(entry.get("z", 0.0))), yaw), yaw, false)
+
+
+func _put(piece: Placed, spot: Vector2, yaw: float) -> void:
+	piece.spot = spot
+	piece.yaw = wrapf(yaw, -PI, PI)
+	piece.node.position = Vector3(spot.x, 0.0, spot.y)
+	piece.node.rotation.y = yaw
+
+
+func _corners(data: FurnitureData, spot: Vector2, yaw: float) -> PackedVector2Array:
+	var half := data.footprint / 2.0
+	var out: PackedVector2Array = []
+	for corner: Vector2 in [Vector2(-half.x, -half.y), Vector2(half.x, -half.y), Vector2(half.x, half.y), Vector2(-half.x, half.y)]:
+		# Drehung um Y dreht in der (x, z)-Ebene andersherum
+		out.append(spot + corner.rotated(-yaw))
+	return out

@@ -1,0 +1,241 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/room/living_room.gd" id="1"]
+[ext_resource type="Script" path="res://game/core/game_state.gd" id="2"]
+[ext_resource type="Resource" path="res://game/data/needs/hunger.tres" id="3"]
+[ext_resource type="Resource" path="res://game/data/needs/thirst.tres" id="4"]
+[ext_resource type="Resource" path="res://game/data/needs/energy.tres" id="5"]
+[ext_resource type="Resource" path="res://game/data/needs/joy.tres" id="6"]
+[ext_resource type="Resource" path="res://game/data/needs/cleanliness.tres" id="7"]
+[ext_resource type="Resource" path="res://game/data/needs/affection.tres" id="8"]
+[ext_resource type="Script" path="res://game/data/need_data.gd" id="9"]
+[ext_resource type="Script" path="res://game/core/needs.gd" id="10"]
+[ext_resource type="Script" path="res://game/core/inventory.gd" id="11"]
+[ext_resource type="Script" path="res://game/core/shop.gd" id="12"]
+[ext_resource type="Script" path="res://game/core/bond.gd" id="13"]
+[ext_resource type="Script" path="res://game/core/rewards.gd" id="14"]
+[ext_resource type="Script" path="res://game/room/room_shell.gd" id="15"]
+[ext_resource type="Script" path="res://game/room/furnishing.gd" id="16"]
+[ext_resource type="Script" path="res://game/room/feeding_place.gd" id="17"]
+[ext_resource type="Script" path="res://game/room/toy_box.gd" id="18"]
+[ext_resource type="Resource" path="res://game/data/animals/arctic_fox.tres" id="19"]
+[ext_resource type="Script" path="res://game/pet/pet.gd" id="20"]
+[ext_resource type="Script" path="res://game/pet/pet_world.gd" id="21"]
+[ext_resource type="Script" path="res://game/pet/pet_brain.gd" id="22"]
+[ext_resource type="Script" path="res://game/pet/activities/rest.gd" id="23"]
+[ext_resource type="Script" path="res://game/pet/activities/wander.gd" id="24"]
+[ext_resource type="Script" path="res://game/pet/activities/eat.gd" id="25"]
+[ext_resource type="Script" path="res://game/pet/activities/drink.gd" id="26"]
+[ext_resource type="Script" path="res://game/pet/activities/beg.gd" id="27"]
+[ext_resource type="Script" path="res://game/pet/activities/sleep.gd" id="28"]
+[ext_resource type="Script" path="res://game/pet/activities/play.gd" id="29"]
+[ext_resource type="Script" path="res://game/pet/activities/visit_player.gd" id="30"]
+[ext_resource type="Script" path="res://game/pet/activities/come.gd" id="31"]
+[ext_resource type="Script" path="res://game/pet/activities/enjoy.gd" id="32"]
+[ext_resource type="Script" path="res://game/pet/care.gd" id="33"]
+[ext_resource type="Script" path="res://game/room/effects.gd" id="34"]
+[ext_resource type="Script" path="res://game/room/follow_camera.gd" id="35"]
+[ext_resource type="Script" path="res://game/room/decorator.gd" id="36"]
+[ext_resource type="Script" path="res://game/room/hand.gd" id="37"]
+[ext_resource type="Script" path="res://game/ui/hud.gd" id="38"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.93, 0.9, 0.88, 1)
+sky_horizon_color = Color(0.95, 0.88, 0.8, 1)
+sky_curve = 0.6
+ground_bottom_color = Color(0.55, 0.42, 0.33, 1)
+ground_horizon_color = Color(0.9, 0.8, 0.7, 1)
+ground_curve = 0.3
+sun_angle_max = 0.0
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.93, 0.85, 0.76, 1)
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_energy = 0.68
+reflected_light_source = 2
+tonemap_mode = 2
+tonemap_white = 2.0
+ssao_enabled = true
+ssao_radius = 0.35
+ssao_intensity = 1.4
+
+[node name="LivingRoom" type="Node3D" node_paths=PackedStringArray("state", "world", "pet", "brain", "shell", "furnishing", "feeding", "toys", "rig", "care", "effects", "hud")]
+script = ExtResource("1")
+state = NodePath("State")
+world = NodePath("World")
+pet = NodePath("Pet")
+brain = NodePath("Brain")
+shell = NodePath("Shell")
+furnishing = NodePath("Furnishing")
+feeding = NodePath("FeedingPlace")
+toys = NodePath("ToyBox")
+rig = NodePath("CameraRig")
+care = NodePath("Care")
+effects = NodePath("Effects")
+hud = NodePath("Hud")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Lights" type="Node3D" parent="."]
+
+[node name="KeyLight" type="DirectionalLight3D" parent="Lights"]
+rotation_degrees = Vector3(-50, 30, 0)
+light_color = Color(1, 0.94, 0.85, 1)
+light_energy = 1.45
+shadow_opacity = 0.75
+light_angular_distance = 1.0
+shadow_enabled = true
+shadow_bias = 0.03
+shadow_normal_bias = 1.0
+directional_shadow_mode = 0
+directional_shadow_max_distance = 15.0
+
+[node name="FillLight" type="DirectionalLight3D" parent="Lights"]
+rotation_degrees = Vector3(-25, -60, 0)
+light_color = Color(0.88, 0.92, 1, 1)
+light_energy = 0.45
+light_specular = 0.0
+
+[node name="WindowLight" type="DirectionalLight3D" parent="Lights"]
+rotation_degrees = Vector3(-32, 195, 0)
+light_color = Color(1, 0.96, 0.88, 1)
+light_energy = 0.4
+light_specular = 0.3
+
+[node name="State" type="Node" parent="." node_paths=PackedStringArray("needs", "inventory", "shop", "bond")]
+script = ExtResource("2")
+needs = NodePath("Needs")
+inventory = NodePath("Inventory")
+shop = NodePath("Shop")
+bond = NodePath("Bond")
+process_priority = -10
+start_items = Dictionary[StringName, int]({&"bowl_ceramic": 1, &"bowl_water": 1, &"food_dry": 5, &"brush": 1, &"toy_ball": 1})
+start_equipped = Array[StringName]([&"bowl_ceramic", &"bowl_water"])
+
+[node name="Needs" type="Node" parent="State"]
+script = ExtResource("10")
+list = Array[ExtResource("9")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8")])
+
+[node name="Inventory" type="Node" parent="State"]
+script = ExtResource("11")
+
+[node name="Shop" type="Node" parent="State" node_paths=PackedStringArray("inventory")]
+script = ExtResource("12")
+inventory = NodePath("../Inventory")
+
+[node name="Bond" type="Node" parent="State"]
+script = ExtResource("13")
+
+[node name="Rewards" type="Node" parent="State" node_paths=PackedStringArray("needs", "inventory", "bond")]
+script = ExtResource("14")
+needs = NodePath("../Needs")
+inventory = NodePath("../Inventory")
+bond = NodePath("../Bond")
+
+[node name="Shell" type="Node3D" parent="."]
+script = ExtResource("15")
+
+[node name="Furnishing" type="Node3D" parent="."]
+script = ExtResource("16")
+
+[node name="FeedingPlace" type="Node3D" parent="." node_paths=PackedStringArray("inventory")]
+script = ExtResource("17")
+inventory = NodePath("../State/Inventory")
+
+[node name="ToyBox" type="Node3D" parent="."]
+script = ExtResource("18")
+
+[node name="Pet" type="Node3D" parent="." node_paths=PackedStringArray("needs", "inventory")]
+script = ExtResource("20")
+needs = NodePath("../State/Needs")
+inventory = NodePath("../State/Inventory")
+animal = ExtResource("19")
+
+[node name="World" type="Node" parent="."]
+script = ExtResource("21")
+
+[node name="Brain" type="Node" parent="." node_paths=PackedStringArray("pet", "world", "needs")]
+script = ExtResource("22")
+pet = NodePath("../Pet")
+world = NodePath("../World")
+needs = NodePath("../State/Needs")
+
+[node name="Rest" type="Node" parent="Brain"]
+script = ExtResource("23")
+
+[node name="Wander" type="Node" parent="Brain"]
+script = ExtResource("24")
+
+[node name="Eat" type="Node" parent="Brain"]
+script = ExtResource("25")
+
+[node name="Drink" type="Node" parent="Brain"]
+script = ExtResource("26")
+
+[node name="Beg" type="Node" parent="Brain"]
+script = ExtResource("27")
+
+[node name="Sleep" type="Node" parent="Brain"]
+script = ExtResource("28")
+
+[node name="Play" type="Node" parent="Brain"]
+script = ExtResource("29")
+
+[node name="VisitPlayer" type="Node" parent="Brain" node_paths=PackedStringArray("bond")]
+script = ExtResource("30")
+bond = NodePath("../../State/Bond")
+
+[node name="Come" type="Node" parent="Brain"]
+script = ExtResource("31")
+
+[node name="Enjoy" type="Node" parent="Brain"]
+script = ExtResource("32")
+
+[node name="Care" type="Node" parent="." node_paths=PackedStringArray("pet", "brain", "world", "needs", "inventory", "shop")]
+script = ExtResource("33")
+pet = NodePath("../Pet")
+brain = NodePath("../Brain")
+world = NodePath("../World")
+needs = NodePath("../State/Needs")
+inventory = NodePath("../State/Inventory")
+shop = NodePath("../State/Shop")
+
+[node name="Effects" type="Node3D" parent="."]
+script = ExtResource("34")
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("35")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+fov = 34.0
+near = 0.1
+far = 60.0
+current = true
+
+[node name="Decorator" type="Node3D" parent="." node_paths=PackedStringArray("furnishing", "inventory")]
+script = ExtResource("36")
+furnishing = NodePath("../Furnishing")
+inventory = NodePath("../State/Inventory")
+
+[node name="Hand" type="Node3D" parent="." node_paths=PackedStringArray("rig", "pet", "care", "world", "decorator")]
+script = ExtResource("37")
+rig = NodePath("../CameraRig")
+pet = NodePath("../Pet")
+care = NodePath("../Care")
+world = NodePath("../World")
+decorator = NodePath("../Decorator")
+
+[node name="Hud" type="CanvasLayer" parent="." node_paths=PackedStringArray("state", "care", "hand", "decorator", "rig", "rewards")]
+script = ExtResource("38")
+state = NodePath("../State")
+care = NodePath("../Care")
+hand = NodePath("../Hand")
+decorator = NodePath("../Decorator")
+rig = NodePath("../CameraRig")
+rewards = NodePath("../State/Rewards")

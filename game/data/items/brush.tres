@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/data/item_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/items/brush.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/brush.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"brush"
+title = "Fellbürste"
+description = "Macht das Fell wieder glatt und weich."
+category = 4
+price = 30
+model = ExtResource("2")
+icon = ExtResource("3")
+effects = Dictionary[StringName, float]({&"cleanliness": 6.0, &"affection": 1.5})

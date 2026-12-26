@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/furniture/bed_basic.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/bed_basic.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+footprint = Vector2(1.8, 1.8)
+id = &"bed_basic"
+title = "Fuchskörbchen"
+description = "Rundes Körbchen mit weichem Rand."
+category = 5
+price = 0
+model = ExtResource("2")
+icon = ExtResource("3")
+role = &"bed"
+surface_height = 0.075
+for_sale = false

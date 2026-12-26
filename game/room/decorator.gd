@@ -1,0 +1,138 @@
+class_name Decorator
+extends Node3D
+## Einrichten: Moebel antippen, ueber den Boden ziehen, drehen, wegraeumen, neue aufstellen.
+
+signal selected_changed(piece: Furnishing.Placed)
+signal said(text: String)
+
+const STEP := 0.05
+const TURN := PI / 4
+
+@export var furnishing: Furnishing
+@export var inventory: Inventory
+
+var active := false:
+	set(value):
+		active = value
+		if not value:
+			select(null)
+var selected: Furnishing.Placed
+
+var _grab := Vector2.ZERO
+var _dragging := false
+var _wanted := Vector2.ZERO
+var _ring: MeshInstance3D
+var _ring_material := StandardMaterial3D.new()
+
+
+func _ready() -> void:
+	_ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_ring_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_ring = MeshInstance3D.new()
+	_ring.mesh = BoxMesh.new()
+	_ring.material_override = _ring_material
+	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ring.visible = false
+	add_child(_ring)
+
+
+## Wie viele Stueck davon noch nicht im Raum stehen.
+func in_storage(item: ItemData) -> int:
+	return inventory.count(item.id) - furnishing.count(item.id)
+
+
+func select(piece: Furnishing.Placed) -> void:
+	_drop()
+	selected = piece
+	_show_ring()
+	selected_changed.emit(piece)
+
+
+## true, wenn ein Moebel gegriffen wurde (sonst dreht sich die Kamera).
+func press(from: Vector3, direction: Vector3) -> bool:
+	var hit := furnishing.pick(from, direction)
+	if hit.is_empty():
+		return false
+	if hit.piece != selected:
+		select(hit.piece)
+	var at: Variant = _floor(from, direction)
+	if at == null:
+		return false
+	_grab = selected.spot - (at as Vector2)
+	_wanted = selected.spot
+	_dragging = true
+	return true
+
+
+func drag(from: Vector3, direction: Vector3) -> void:
+	var at: Variant = _floor(from, direction)
+	if _dragging and at != null:
+		_wanted = furnishing.clamp_to_room(selected.data, ((at as Vector2) + _grab).snappedf(STEP), selected.yaw)
+		selected.node.position = Vector3(_wanted.x, 0.04, _wanted.y)
+		_show_ring()
+
+
+func release() -> void:
+	_drop()
+	_show_ring()
+
+
+func rotate_selected() -> void:
+	if selected == null:
+		return
+	# Passt es gedreht nicht genau hier, dann so nah wie moeglich
+	var yaw := selected.yaw + TURN
+	var spot := furnishing.clamp_to_room(selected.data, selected.spot, yaw)
+	for ring in 12:
+		for k in maxi(ring * 6, 1):
+			var near := furnishing.clamp_to_room(selected.data, spot + Vector2.from_angle(TAU * k / maxi(ring * 6, 1)) * ring * 0.1, yaw)
+			if furnishing.move(selected, near, yaw):
+				_show_ring()
+				return
+	said.emit("Zum Drehen ist hier kein Platz.")
+
+
+func store_selected() -> void:
+	if selected == null:
+		return
+	if selected.data.is_essential():
+		said.emit("Das braucht dein Fuchs. Du kannst es aber verschieben.")
+		return
+	var piece := selected
+	select(null)
+	furnishing.remove(piece)
+
+
+## Stellt ein Moebel aus dem Lager auf.
+func bring(item: FurnitureData, near: Vector2) -> bool:
+	if in_storage(item) <= 0:
+		return false
+	var spot := furnishing.find_space(item, near)
+	if is_nan(spot.x):
+		said.emit("Dafür ist gerade kein Platz im Zimmer.")
+		return false
+	select(furnishing.place(item, spot))
+	return true
+
+
+func _drop() -> void:
+	if _dragging:
+		_dragging = false
+		if not furnishing.move(selected, _wanted, selected.yaw):
+			said.emit("Da ist kein Platz.")
+			selected.node.position = Vector3(selected.spot.x, 0.0, selected.spot.y)
+
+
+func _show_ring() -> void:
+	_ring.visible = selected != null
+	if selected != null:
+		var at := _wanted if _dragging else selected.spot
+		(_ring.mesh as BoxMesh).size = Vector3(selected.data.footprint.x + 0.12, 0.012, selected.data.footprint.y + 0.12)
+		_ring.position = Vector3(at.x, 0.055 if selected.data.flat else 0.05, at.y)
+		_ring.rotation.y = selected.yaw
+		_ring_material.albedo_color = Color(0.45, 0.8, 0.55, 0.5) if furnishing.fits(selected.data, at, selected.yaw, selected) else Color(0.93, 0.42, 0.38, 0.55)
+
+
+func _floor(from: Vector3, direction: Vector3) -> Variant:
+	var hit: Variant = Plane(Vector3.UP, 0.0).intersects_ray(from, direction)
+	return null if hit == null else Vector2(hit.x, hit.z)

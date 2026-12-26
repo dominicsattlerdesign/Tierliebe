@@ -1,0 +1,34 @@
+"""Baut alle Moebel und Gegenstaende als GLB nach game/models, dazu die Strukturtexturen.
+
+    pip install bpy && python blender_src/props/build.py [name ...]
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import bpy  # noqa: E402
+from propkit import furniture, items, kit, structure  # noqa: E402
+
+OUT = os.path.join(os.path.dirname(os.path.dirname(HERE)), "game", "models")
+
+
+def main():
+    wanted = sys.argv[1:]
+    if not wanted:
+        structure.write(os.path.join(OUT, "structure"))
+    for folder, makers in (("items", items.ITEMS), ("furniture", furniture.FURNITURE)):
+        os.makedirs(os.path.join(OUT, folder), exist_ok=True)
+        for make in makers:
+            name = make.__name__
+            if wanted and name not in wanted:
+                continue
+            bpy.ops.wm.read_factory_settings(use_empty=True)
+            ob = kit.join(name, make())
+            bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, folder, name + ".glb"), export_format="GLB", export_yup=True, export_animations=False, export_vertex_color="ACTIVE", export_all_vertex_colors=False)
+            tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+            size = [round(v, 2) for v in ob.dimensions]
+            print(f"[prop] {name}: {tris} Dreiecke, {size}, {len(ob.data.materials)} Materialien", flush=True)
+
+
+main()

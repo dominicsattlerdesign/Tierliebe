@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/data/item_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/items/food_wet.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/food_wet.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/items/fill_wet.glb" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"food_wet"
+title = "Nassfutter"
+description = "Saftige Häppchen mit Gemüse. Macht richtig satt."
+category = 1
+price = 18
+model = ExtResource("2")
+icon = ExtResource("3")
+effects = Dictionary[StringName, float]({&"hunger": 50.0, &"thirst": 5.0})
+fill_model = ExtResource("4")
+portions = 4

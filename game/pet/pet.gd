@@ -1,0 +1,134 @@
+class_name Pet
+extends Node3D
+## Das Tier im Raum: erzeugt die Tierszene aus AnimalData und buendelt alles, was das Spiel damit tut.
+## Die Tierszene selbst bleibt unveraendert; Halsband, zerzaustes Fell und Schaum kommen nur von aussen dazu.
+
+@export var animal: AnimalData
+@export var needs: PetNeeds
+@export var inventory: Inventory
+
+var model: Node3D
+var life: IdleLife
+var moods: MoodLayer
+var skeleton: Skeleton3D
+var walker: PetWalker
+
+var _fur: FurShells
+var _collar: BoneAttachment3D
+var _zone_bones: Dictionary[StringName, int] = {}
+var _messy := -1.0
+var _reaction_until := 0.0
+var _mood_now: StringName = &""
+var _clock := 0.0
+## Stimmung, die aus dem Verhalten kommt (etwa beim Betteln); geht vor der aus den Beduerfnissen.
+var behaviour_mood: StringName = &""
+
+
+func _ready() -> void:
+	model = animal.scene.instantiate()
+	add_child(model)
+	life = model.get_node(animal.life_path)
+	moods = model.get_node(animal.moods_path)
+	skeleton = model.get_node(animal.skeleton_path)
+	_fur = model.get_node(animal.fur_path)
+	# Gaehnen soll etwas bedeuten; das Spiel entscheidet, wann
+	life.random_gestures = [&"lick"] as Array[StringName]
+	for bone in animal.touch_zones:
+		_zone_bones[bone] = skeleton.find_bone(bone)
+	walker = PetWalker.new()
+	walker.name = "Walker"
+	walker.life = life
+	walker.body = model
+	add_child(walker)
+	inventory.equipped_changed.connect(func(slot: StringName, item: ItemData) -> void:
+		if slot == &"collar":
+			wear_collar(item))
+	needs.changed.connect(func(need: StringName, _value: float) -> void:
+		if need == &"cleanliness":
+			_show_cleanliness())
+	_show_cleanliness()
+
+
+func place(at: Vector2, yaw: float) -> void:
+	model.position = Vector3(at.x, 0.0, at.y)
+	model.rotation.y = yaw
+
+
+func spot() -> Vector2:
+	return Vector2(model.position.x, model.position.z)
+
+
+func head_position() -> Vector3:
+	return skeleton.global_transform * skeleton.get_bone_global_pose(_bone(&"head")).origin
+
+
+## Trifft ein Strahl das Tier? Liefert {position, normal, zone, distance} oder {}.
+func touch(from: Vector3, direction: Vector3) -> Dictionary:
+	var best := {}
+	for zone in _zone_bones:
+		var center := skeleton.global_transform * skeleton.get_bone_global_pose(_zone_bones[zone]).origin
+		var radius := animal.touch_zones[zone]
+		var along := (center - from).dot(direction)
+		var miss := (from + direction * along - center).length()
+		if along > 0.0 and miss < radius:
+			var distance := along - sqrt(radius * radius - miss * miss)
+			if best.is_empty() or distance < best.distance:
+				var at := from + direction * distance
+				best = {"position": at, "normal": (at - center).normalized(), "zone": zone, "distance": distance}
+	return best
+
+
+## Kurze Stimmung als Antwort auf etwas, danach gilt wieder die aus den Beduerfnissen.
+func react(mood: StringName, seconds := 3.0) -> void:
+	_reaction_until = _clock + seconds
+	_mood_now = mood
+	moods.show_mood(mood)
+
+
+func wear_collar(item: ItemData) -> void:
+	if _collar == null:
+		_collar = BoneAttachment3D.new()
+		_collar.name = "Collar"
+		_collar.bone_name = animal.collar_bone
+		skeleton.add_child(_collar)
+	for child in _collar.get_children():
+		child.queue_free()
+	if item != null:
+		var worn := PropLook.create(item.model)
+		worn.transform = animal.collar_offset
+		_collar.add_child(worn)
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+	if _clock >= _reaction_until:
+		var wanted := behaviour_mood if behaviour_mood else _mood_from_needs()
+		if wanted != _mood_now:
+			_mood_now = wanted
+			moods.show_mood(wanted)
+	var tired := needs.is_low(&"energy")
+	walker.may_run = not tired and needs.value(&"joy") > 25.0
+	walker.pace = 0.8 if tired else 1.0
+
+
+func _mood_from_needs() -> StringName:
+	if needs.is_low(&"energy"):
+		return &"tired"
+	for need: StringName in [&"hunger", &"thirst", &"joy", &"affection"]:
+		if needs.is_low(need):
+			return &"sad"
+	if needs.value(&"joy") > 80.0 and needs.value(&"affection") > 65.0:
+		return &"happy"
+	return &""
+
+
+func _bone(bone: StringName) -> int:
+	return skeleton.find_bone(bone)
+
+
+## Je schmutziger, desto zerzauster. In Stufen, weil jede Aenderung das Fell neu einstellt.
+func _show_cleanliness() -> void:
+	var messy := snappedf(1.0 - smoothstep(15.0, 65.0, needs.value(&"cleanliness")), 0.125)
+	if messy != _messy:
+		_messy = messy
+		_fur.comb_strength = lerpf(animal.comb_clean, animal.comb_messy, messy)

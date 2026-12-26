@@ -3,8 +3,8 @@ config_version=5
 [application]
 
 config/name="Tierliebe"
-config/description="3D-Haustier-Simulator - Phase 1: Tiermodelle"
-run/main_scene="res://scenes/model_viewer/model_viewer.tscn"
+config/description="3D-Haustier-Simulator"
+run/main_scene="res://game/room/living_room.tscn"
 config/icon="res://icon.png"
 config/features=PackedStringArray("4.7", "Forward Plus")
 

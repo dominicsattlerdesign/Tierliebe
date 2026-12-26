@@ -1,0 +1,156 @@
+class_name Care
+extends Node
+## Alles, was das Kind fuer das Tier tun kann. Die Hand im Raum und die Knoepfe rufen dieselben Funktionen auf.
+
+## Kurzer Satz fuer das Kind.
+signal said(text: String)
+## Etwas Schoenes ist passiert; kind = heart, star, foam.
+signal sparkled(kind: StringName, at: Vector3, count: int)
+
+## Je Meter Streicheln.
+const PET_EFFECTS: Dictionary[StringName, float] = {&"affection": 9.0, &"joy": 2.0}
+## So weit reicht eine Portion Shampoo (Meter).
+const METERS_PER_WASH := 2.5
+## Schnelleres Wischen zaehlt nicht mehr (Meter je Sekunde).
+const FASTEST_STROKE := 2.2
+
+@export var pet_name := "Flocke"
+@export var pet: Pet
+@export var brain: PetBrain
+@export var world: PetWorld
+@export var needs: PetNeeds
+@export var inventory: Inventory
+@export var shop: Shop
+
+var _since_heart := 0.0
+var _wash_left := 0.0
+var _praised := false
+
+
+func _ready() -> void:
+	shop.bought.connect(_on_bought)
+
+
+func feed(item: ItemData) -> bool:
+	if world.feeding.has_food():
+		said.emit("Im Napf ist noch etwas.")
+	elif needs.value(&"hunger") > 92.0:
+		said.emit("%s ist pappsatt." % pet_name)
+	elif inventory.take(item.id):
+		world.feeding.fill_food(item)
+		sparkled.emit(&"star", world.feeding.food_position() + Vector3.UP * 0.2, 4)
+		brain.request(^"Eat")
+		return true
+	return false
+
+
+func give_water() -> void:
+	world.feeding.fill_water()
+	sparkled.emit(&"star", world.feeding.water_position() + Vector3.UP * 0.2, 3)
+	if needs.value(&"thirst") > 92.0:
+		said.emit("%s hat gerade keinen Durst." % pet_name)
+	else:
+		brain.request(^"Drink")
+
+
+func play_with(item: ItemData, from: Vector3, speed := Vector3.ZERO) -> void:
+	world.toys.throw(item, from, speed)
+	if needs.is_low(&"energy"):
+		said.emit("%s ist zu müde zum Spielen." % pet_name)
+		return
+	brain.find(^"Play").ask()
+	brain.request(^"Play")
+
+
+func play_again() -> void:
+	if world.toys.has_toy():
+		var toy := world.toys.spot()
+		play_with(world.toys.item, Vector3(toy.x, 0.3, toy.y), Vector3.UP)
+
+
+func send_to_bed() -> void:
+	if brain.is_doing(^"Sleep"):
+		wake()
+	elif needs.value(&"energy") > 90.0:
+		said.emit("%s ist hellwach." % pet_name)
+	else:
+		brain.find(^"Sleep").ask()
+		brain.request(^"Sleep")
+
+
+func wake() -> void:
+	if needs.value(&"energy") < 40.0:
+		said.emit("Psst, %s schläft noch." % pet_name)
+	else:
+		brain.interrupt()
+
+
+func call_to(at: Vector2) -> void:
+	if is_asleep():
+		wake()
+		return
+	(brain.find(^"Come")).target = world.map.nearest_free(at)
+	if brain.is_doing(^"Come"):
+		brain.interrupt()
+	brain.request(^"Come")
+
+
+func call_to_player() -> void:
+	if not is_asleep():
+		brain.find(^"VisitPlayer").ask()
+		brain.request(^"VisitPlayer")
+
+
+func is_asleep() -> bool:
+	return pet.life.heading_for() == &"sleep"
+
+
+## Streicht mit der Hand (tool = null), einer Buerste oder Shampoo ueber das Fell. hit kommt von Pet.touch().
+## Liefert false, wenn nichts mehr im Flaeschchen ist.
+func stroke(tool: ItemData, meters: float, delta: float, hit: Dictionary) -> bool:
+	meters = minf(meters, FASTEST_STROKE * delta)
+	if meters <= 0.0:
+		return true
+	if tool != null and tool.is_consumable() and not _use_portion(tool, meters):
+		return false
+	var asleep := is_asleep()
+	if not asleep:
+		brain.find(^"Enjoy").touched()
+		if not brain.is_doing(^"Enjoy") and not pet.life.is_acting() and not brain.is_doing(^"Eat") and not brain.is_doing(^"Drink"):
+			brain.request(^"Enjoy")
+	var effects := tool.effects if tool != null else PET_EFFECTS
+	for need in effects:
+		needs.add(need, effects[need] * meters)
+	_since_heart += meters
+	if _since_heart > (0.22 if tool != null and tool.is_consumable() else 0.45):
+		_since_heart = 0.0
+		var kind := &"heart" if tool == null else &"foam" if tool.is_consumable() else &"star"
+		sparkled.emit(kind, hit.position + hit.normal * 0.06, 1)
+		if not asleep:
+			pet.react(&"happy", 3.5)
+	var clean := needs.value(&"cleanliness") >= 99.5
+	if clean and not _praised and tool != null:
+		said.emit("%s ist blitzsauber!" % pet_name)
+		sparkled.emit(&"star", pet.head_position() + Vector3.UP * 0.3, 8)
+	_praised = clean
+	return true
+
+
+func _use_portion(tool: ItemData, meters: float) -> bool:
+	if _wash_left <= 0.0:
+		if not inventory.take(tool.id):
+			said.emit("Das Fläschchen ist leer.")
+			return false
+		_wash_left = METERS_PER_WASH
+	_wash_left -= meters
+	return true
+
+
+func _on_bought(item: ItemData) -> void:
+	# Neues Halsband und neuer Napf gleich benutzen, das will man sehen
+	if item.slot != &"":
+		inventory.equip(item)
+	if item.category == ItemData.Category.ACCESSORY:
+		for need in item.effects:
+			needs.add(need, item.effects[need])
+		pet.react(&"happy", 5.0)

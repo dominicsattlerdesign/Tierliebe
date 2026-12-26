@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="NeedData" format=3]
+
+[ext_resource type="Script" path="res://game/data/need_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/drop.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"thirst"
+title = "Durst"
+icon = ExtResource("2")
+color = Color(0.384, 0.722, 0.91, 1)
+start = 75.0
+minutes_to_empty = 70.0
+low_below = 35.0

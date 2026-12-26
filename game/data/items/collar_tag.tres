@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/data/item_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/items/collar_tag.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/collar_tag.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"collar_tag"
+title = "Halsband mit Anhänger"
+description = "Mit goldenem Knochen und einem Herz."
+category = 2
+price = 110
+model = ExtResource("2")
+icon = ExtResource("3")
+effects = Dictionary[StringName, float]({&"joy": 8.0})
+slot = &"collar"

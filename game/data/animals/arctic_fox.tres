@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AnimalData" format=3]
+
+[ext_resource type="Script" path="res://game/data/animal_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://animals/arctic_fox/arctic_fox.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"arctic_fox"
+title = "Polarfuchs"
+scene = ExtResource("2")
+skeleton_path = NodePath("Model/fox_rig/Skeleton3D")
+fur_path = NodePath("BodyFur")
+touch_zones = Dictionary[StringName, float]({&"head": 0.24, &"nod": 0.22, &"neck": 0.2, &"chest": 0.2, &"spine": 0.19, &"hips": 0.19, &"tail_02": 0.12, &"tail_03": 0.14, &"tail_04": 0.16, &"tail_05": 0.17, &"tail_06": 0.17})
+head_zones = Array[StringName]([&"head", &"nod"])
+collar_offset = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)

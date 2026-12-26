@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/data/item_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/items/shampoo.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/shampoo.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"shampoo"
+title = "Pflegeshampoo"
+description = "Schäumt herrlich und duftet nach Wiese."
+category = 4
+price = 40
+model = ExtResource("2")
+icon = ExtResource("3")
+effects = Dictionary[StringName, float]({&"cleanliness": 20.0})
+portions = 5
