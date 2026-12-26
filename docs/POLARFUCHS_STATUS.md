@@ -199,9 +199,6 @@ Links vorher, rechts nachher:
 - [ ] Weitere Animationen (trinken, spielen, sich strecken)
 - [ ] Weitere Stimmungen (müde, erschrocken, beleidigt)
 - [ ] IK und Steuerknochen zum Animieren in Blender
-- [ ] Bildrate auf dem Smartphone: Die Test-App ([ANDROID_TEST.md](ANDROID_TEST.md)) läuft auf dem Android-Handy des Auftraggebers mit
-      39 bis 48 Bildern/s. Messung danach: 22 ms Grafikzeit bei Stufe mittel, Ziel sind unter 16. Mit einem Drittel
-      der Dreiecke und einfacherem Fell-Licht sind es 17 ms (etwa 53 Bilder/s). Messung von Prototyp 15e steht aus
 - [ ] Handgemachte Retopologie und UVs für die Endfassung
 
 ## Geprüft
@@ -211,5 +208,8 @@ Links vorher, rechts nachher:
 
 **Vom Auftraggeber geprüft:** Testszene mit langem Fell (Prototyp 7) läuft auf dem eigenen Rechner flüssig.
 
-**Nicht geprüft:** Aussehen auf einem Smartphone (hier wurde nur per Software gerendert),
+**Auf dem Handy geprüft (Pixel 6a):** Die Test-App läuft mit rund 50 Bildern/s bei Stufe mittel, das genügt dem Auftraggeber.
+Gemessen ist das mit Prototyp 15d; 15e sollte etwas schneller sein, ist dort aber nicht gemessen. Werte in [ANDROID_TEST.md](ANDROID_TEST.md).
+
+**Nicht geprüft:** Andere Smartphones (hier wurde nur per Software gerendert),
 Touch-Bedienung im Einzelnen sowie der Bau mit einer installierten Blender-Version statt `bpy`.
