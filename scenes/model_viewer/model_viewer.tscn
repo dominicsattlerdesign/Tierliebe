@@ -45,6 +45,10 @@ albedo_color = Color(0.35, 0.39, 0.43, 1)
 roughness = 0.95
 metallic_specular = 0.2
 
+[sub_resource type="StandardMaterial3D" id="backdrop_mat"]
+shading_mode = 0
+albedo_color = Color(0.48, 0.53, 0.58, 1)
+
 [sub_resource type="SphereMesh" id="backdrop_mesh"]
 flip_faces = true
 radius = 24.0
@@ -88,7 +92,7 @@ surface_material_override/0 = SubResource("floor_mat")
 [node name="Backdrop" type="MeshInstance3D" parent="."]
 cast_shadow = 0
 mesh = SubResource("backdrop_mesh")
-surface_material_override/0 = SubResource("floor_mat")
+surface_material_override/0 = SubResource("backdrop_mat")
 
 [node name="ArcticFox" parent="." instance=ExtResource("1_fox")]
 position = Vector3(0, 0, -0.08)

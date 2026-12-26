@@ -37,8 +37,10 @@ func run() -> void:
 		["ohne Fell", _without_fur],
 		["ohne Fuchs", func() -> void: _fox().visible = false],
 		["halbe Pixel", func() -> void: view.scaling_3d_scale = _scale * 0.5],
-		["Licht wie bisher", func() -> void: _hold(func(fur: FurShells) -> void: fur.fast_light = false)],
-		["alle Dreiecke", func() -> void: _hold(func(fur: FurShells) -> void: fur.lod_bias = 1.0)],
+		["22 Schichten", func() -> void: _hold(func(fur: FurShells) -> void: fur.set_detail(0.52))],
+		["ohne Wind", func() -> void: _fox().get_node("FurMotion").active = false],
+		["ohne Himmel", func() -> void: owner_scene().get_node("Backdrop").visible = false],
+		["ohne Boden", func() -> void: owner_scene().get_node("Floor").visible = false],
 		["ein Licht", func() -> void: _only_light(true)],
 		["ohne Schatten", func() -> void: _only_light(false)],
 		["noch einmal", keep],
@@ -81,6 +83,9 @@ func _hold(change: Callable) -> void:
 func _reset(view: Viewport) -> void:
 	quality.set_process(true)
 	_fox().visible = true
+	_fox().get_node("FurMotion").active = true
+	owner_scene().get_node("Backdrop").visible = true
+	owner_scene().get_node("Floor").visible = true
 	quality.level = FurQuality.Level.MEDIUM
 	view.scaling_3d_scale = _scale
 	for light in _lights:

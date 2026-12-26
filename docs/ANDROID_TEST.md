@@ -11,7 +11,7 @@ Voraussetzung: ein 64-Bit-Handy (arm64) mit Android 7 oder neuer.
 | Zwei Finger | Zoom |
 | Kurz antippen | nächste Bewegung (unten steht, welche) |
 | Text oben antippen | Fellstufe: automatisch, hoch, mittel, niedrig |
-| Knopf „Messen“ | misst 50 Sekunden lang, was wie viel Rechenzeit kostet, und zeigt das Ergebnis zum Abfotografieren |
+| Knopf „Messen“ | misst 60 Sekunden lang, was wie viel Rechenzeit kostet, und zeigt das Ergebnis zum Abfotografieren |
 
 Oben stehen Bildrate, Fellstufe, Grafikchip und die Auflösung, in der gerechnet wird. Die kurze Bildschirmseite wird
 mit höchstens 1080 Punkten gerechnet. Das alles steckt in `scenes/model_viewer/touch_test.gd` und erscheint nur auf Mobilgeräten.
@@ -32,6 +32,12 @@ Pixel 6a (Mali-G78), 1080 x 2400, Grafikzeit je Bild in Millisekunden, Prototyp 
 | mittel, ohne Schatten | 20,0 |
 
 „Hoch“ lief als Erstes auf kühlem Gerät und wirkt darum zu günstig; seit 15c gibt es einen Vorlauf.
+
+Prototyp 15c, gleiches Gerät: mittel 17,0 (gesamt 18,8 ms, etwa 53 Bilder/s), niedrig 14,9 (volle 60 Bilder/s), hoch 25,0,
+ohne Fuchs 11,7. Einzeln gebracht haben das einfachere Fell-Licht etwa 2,6 und die LODs etwa 2,8 ms; ohne Schatten wären es 2,4 weniger.
+Bei geringer Last senkt das Handy den Takt, kleine Werte sind darum eher zu hoch.
+
+Seit 15d: Hintergrund der Testszene ohne Lichtberechnung, Schattenkarte auf dem Handy 1024 statt 2048.
 
 ## App bauen
 

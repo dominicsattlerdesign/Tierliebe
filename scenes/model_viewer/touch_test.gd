@@ -60,7 +60,7 @@ func _ready() -> void:
 	_hint.text = "Antippen: %s" % _actions[0][0]
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_measure = Button.new()
-	_measure.text = "Messen (50 s)"
+	_measure.text = "Messen (60 s)"
 	_measure.focus_mode = Control.FOCUS_NONE
 	_measure.pressed.connect(_start_test)
 	_test = SpeedTest.new()
