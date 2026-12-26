@@ -149,10 +149,10 @@ Tier nur auf der Stelle, gibt `travel` den Fahrtwind vor (so macht es die Testsz
 **Handy:** Auf MEDIUM und LOW nehmen Haut und Fell früher vereinfachte Fassungen des Meshes (`lod_bias`, die LODs legt Godot beim
 Import an) und rechnen das Licht je Eckpunkt statt je Pixel und Schicht (`fast_light`, `fur_shell_fast.gdshader`). Beide Shader
 teilen sich `fur_shell.gdshaderinc`. Grund ist eine Messung auf einem Pixel 6a: Dort bremsen vor allem Fellgeometrie und
-Zusatzlichter, Pixel und Kantenglättung kaum.
+Zusatzlichter, Pixel und Kantenglättung kaum. Schatten wirft nur das Körpermesh (`strip_rest_tracks.gd` schaltet ihn bei den übrigen ab).
 
 **Qualität:** Der Node `FurQuality` bestimmt, wie viele der Schichten gezeichnet werden (`level`: `AUTO`, `HIGH`, `MEDIUM`,
-`LOW`; beim Fuchs 42, 26 und 16). `AUTO` beginnt auf Handy und im Browser mit `MEDIUM`, sonst mit `HIGH`, und geht herunter, wenn die
+`LOW`; beim Fuchs 42, 22 und 16). `AUTO` beginnt auf Handy und im Browser mit `MEDIUM`, sonst mit `HIGH`, und geht herunter, wenn die
 Bildrate zwei Sekunden lang unter 75 % des Möglichen liegt; hinauf geht es nicht von selbst, damit das Fell nicht hin- und
 herspringt. Je kleiner das Tier im Bild ist, desto weniger Schichten sind es (`full_detail_distance`, `least_detail`). Bei wenigen
 Schichten macht `coarse` die Haare dicker und langes Fell etwas kürzer, sonst sähe man Streifen und Stufen. Die Materialien

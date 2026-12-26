@@ -8,7 +8,7 @@ extends Node
 enum Level { AUTO, HIGH, MEDIUM, LOW }
 
 ## Anteil der Schichten und wie grob die Haare sind, je Stufe.
-const DETAIL := {Level.HIGH: 1.0, Level.MEDIUM: 0.62, Level.LOW: 0.38}
+const DETAIL := {Level.HIGH: 1.0, Level.MEDIUM: 0.52, Level.LOW: 0.38}
 const COARSE := {Level.HIGH: 0.0, Level.MEDIUM: 0.4, Level.LOW: 1.0}
 ## Ab wann vereinfachte Meshes genuegen (siehe FurShells.lod_bias) und ob das einfachere Licht gilt.
 const LOD_BIAS := {Level.HIGH: 1.0, Level.MEDIUM: 0.15, Level.LOW: 0.1}

@@ -37,12 +37,11 @@ func run() -> void:
 		["ohne Fell", _without_fur],
 		["ohne Fuchs", func() -> void: _fox().visible = false],
 		["halbe Pixel", func() -> void: view.scaling_3d_scale = _scale * 0.5],
-		["22 Schichten", func() -> void: _hold(func(fur: FurShells) -> void: fur.set_detail(0.52))],
-		["ohne Wind", func() -> void: _fox().get_node("FurMotion").active = false],
-		["ohne Himmel", func() -> void: owner_scene().get_node("Backdrop").visible = false],
+		["26 Schichten", func() -> void: _hold(func(fur: FurShells) -> void: fur.set_detail(0.62))],
+		["Licht wie 15d", func() -> void: owner_scene().get_node("TouchTest").use_mobile_light(false)],
 		["ohne Boden", func() -> void: owner_scene().get_node("Floor").visible = false],
-		["ein Licht", func() -> void: _only_light(true)],
-		["ohne Schatten", func() -> void: _only_light(false)],
+		["ohne Schatten", func() -> void: _lights[0].shadow_enabled = false],
+		["von aussen", func() -> void: _outer_first(true)],
 		["noch einmal", keep],
 	]
 	var lines: Array[String] = ["%s, %s" % [OS.get_model_name(), RenderingServer.get_video_adapter_name()],
@@ -83,13 +82,11 @@ func _hold(change: Callable) -> void:
 func _reset(view: Viewport) -> void:
 	quality.set_process(true)
 	_fox().visible = true
-	_fox().get_node("FurMotion").active = true
-	owner_scene().get_node("Backdrop").visible = true
+	owner_scene().get_node("TouchTest").use_mobile_light(true)
+	_outer_first(false)
 	owner_scene().get_node("Floor").visible = true
 	quality.level = FurQuality.Level.MEDIUM
 	view.scaling_3d_scale = _scale
-	for light in _lights:
-		light.visible = true
 	_lights[0].shadow_enabled = true
 	for i in _layers.size():
 		quality.furs[i].layers = _layers[i]
@@ -100,11 +97,15 @@ func _without_fur() -> void:
 		fur.layers = 0
 
 
-## Entweder nur das Hauptlicht oder alle Lichter ohne Schatten.
-func _only_light(single: bool) -> void:
-	_lights[0].shadow_enabled = single
-	for light in _lights.slice(1):
-		light.visible = not single
+## Aeussere Fellschichten zuerst zeichnen: spart verdeckte Pixel, gibt aber ein Punktmuster. Nur zum Vergleich.
+func _outer_first(on: bool) -> void:
+	for fur in quality.furs:
+		var material := fur.target.get_surface_override_material(fur.surface).next_pass
+		var order := 0
+		while material != null:
+			material.render_priority = order if on else 0
+			order -= 1
+			material = material.next_pass
 
 
 func _measure(view: Viewport) -> String:

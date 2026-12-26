@@ -51,6 +51,7 @@ func _ready() -> void:
 		set_process(false)
 		queue_free()
 		return
+	use_mobile_light(true)
 	_status = Button.new()
 	_status.flat = true
 	_status.focus_mode = Control.FOCUS_NONE
@@ -76,6 +77,15 @@ func _ready() -> void:
 		item.add_theme_constant_override("outline_size", 8)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
+
+
+## Schatten mit festem weichem Rand statt der teuren Halbschatten, die mit wenigen Proben gezackt aussehen,
+## und einfacheres Licht auf dem Boden.
+func use_mobile_light(on: bool) -> void:
+	var viewer := get_parent()
+	(viewer.get_node("Lights/KeyLight") as DirectionalLight3D).light_angular_distance = 0.0 if on else 3.0
+	var ground := (viewer.get_node("Floor") as MeshInstance3D).get_surface_override_material(0) as BaseMaterial3D
+	ground.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX if on else BaseMaterial3D.SHADING_MODE_PER_PIXEL
 
 
 ## Hoch- und Querformat: der Fuchs passt immer ganz ins Bild, Text bleibt neben Kameraloch und Gestenleiste.

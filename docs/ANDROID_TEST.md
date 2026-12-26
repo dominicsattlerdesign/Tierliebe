@@ -37,7 +37,12 @@ Prototyp 15c, gleiches Gerät: mittel 17,0 (gesamt 18,8 ms, etwa 53 Bilder/s), n
 ohne Fuchs 11,7. Einzeln gebracht haben das einfachere Fell-Licht etwa 2,6 und die LODs etwa 2,8 ms; ohne Schatten wären es 2,4 weniger.
 Bei geringer Last senkt das Handy den Takt, kleine Werte sind darum eher zu hoch.
 
-Seit 15d: Hintergrund der Testszene ohne Lichtberechnung, Schattenkarte auf dem Handy 1024 statt 2048.
+Prototyp 15d (Hintergrund ohne Lichtberechnung, Schattenkarte 1024 statt 2048): mittel 17,4, also kein Gewinn, dafür gezackter
+Schattenrand. Die kleine Schattenkarte ist darum wieder weg. Weitere Werte: niedrig 13,6, 22 Schichten 16,4, ohne Boden 15,8,
+nur ein Licht 16,2, ohne Schatten 14,5, ohne Fuchs 10,2.
+
+Seit 15e auf dem Handy: 22 statt 26 Schichten, fester weicher Schattenrand statt Halbschatten, Boden mit Licht je Eckpunkt, nur der
+Körper wirft Schatten. Fellschichten von außen nach innen zu zeichnen wäre schneller, erzeugt aber ein Punktmuster am Kragen.
 
 ## App bauen
 

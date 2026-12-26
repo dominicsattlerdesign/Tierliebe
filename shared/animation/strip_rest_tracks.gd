@@ -5,13 +5,26 @@ extends EditorScenePostImport
 ## Godot ergaenzt in jeder Animation Spuren fuer alle Knochen, die irgendeine andere
 ## Animation bewegt. Damit wuerde etwa das Blinzeln den Schwanz anhalten. Hier fliegen
 ## Spuren raus, die durchgehend der Ruhepose entsprechen; gewollte Posen bleiben.
+## Ausserdem wirft nur das groesste Mesh Schatten: Augen, Zaehne und Zunge liegen ohnehin darin.
 
 
 func _post_import(scene: Node) -> Object:
 	for player: AnimationPlayer in scene.find_children("*", "AnimationPlayer", true, false):
 		for animation_name in player.get_animation_list():
 			_strip(player.get_animation(animation_name), player.get_node(player.root_node))
+	_only_body_casts_shadow(scene)
 	return scene
+
+
+func _only_body_casts_shadow(scene: Node) -> void:
+	var meshes := scene.find_children("*", "MeshInstance3D", true, false)
+	var body: MeshInstance3D = null
+	for mesh: MeshInstance3D in meshes:
+		if body == null or mesh.get_aabb().get_volume() > body.get_aabb().get_volume():
+			body = mesh
+	for mesh: MeshInstance3D in meshes:
+		if mesh != body:
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _strip(animation: Animation, root: Node) -> void:

@@ -51,7 +51,7 @@ Video: [kurven.mp4](bilder/kurven.mp4)
 
 ## Neu in Prototyp 13: Fell-Qualitätsstufen
 
-- Drei Stufen: hoch (42 Schichten, unverändert), mittel (26), niedrig (16)
+- Drei Stufen: hoch (42 Schichten, unverändert), mittel (22, anfangs 26), niedrig (16)
 - Automatisch: Handy und Browser beginnen auf mittel, der Rechner auf hoch; ruckelt es länger, geht es eine Stufe herunter
 - Ist der Fuchs klein im Bild, werden weniger Schichten gezeichnet
 - Rechenzeit je Bild von Nahem, mit Software-Rendering gemessen: mittel etwa 64 %, niedrig etwa 44 % von hoch; auf echten Grafikchips noch nicht gemessen
@@ -201,7 +201,7 @@ Links vorher, rechts nachher:
 - [ ] IK und Steuerknochen zum Animieren in Blender
 - [ ] Bildrate auf dem Smartphone: Die Test-App ([ANDROID_TEST.md](ANDROID_TEST.md)) läuft auf dem Android-Handy des Auftraggebers mit
       39 bis 48 Bildern/s. Messung danach: 22 ms Grafikzeit bei Stufe mittel, Ziel sind unter 16. Mit einem Drittel
-      der Dreiecke und einfacherem Fell-Licht sind es 17 ms (etwa 53 Bilder/s). Messung von Prototyp 15d steht aus
+      der Dreiecke und einfacherem Fell-Licht sind es 17 ms (etwa 53 Bilder/s). Messung von Prototyp 15e steht aus
 - [ ] Handgemachte Retopologie und UVs für die Endfassung
 
 ## Geprüft
