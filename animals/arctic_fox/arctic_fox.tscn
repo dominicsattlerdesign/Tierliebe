@@ -80,6 +80,7 @@ body = NodePath("..")
 twitches = Array[StringName]([&"ear_twitch_L", &"ear_twitch_R"])
 random_gestures = Array[StringName]([&"lick", &"yawn"])
 gesture_after_sleep = &"yawn"
+act_after_sleep = &"stretch"
 
 [node name="MoodLayer" type="Node" parent="." node_paths=PackedStringArray("life", "skeleton")]
 script = ExtResource("5_layer")

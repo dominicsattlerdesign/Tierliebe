@@ -87,6 +87,7 @@ Mundgesten startet man mit `IdleLife.gesture(&"yawn")` (`yawn`, `pant`, `chew`, 
 laufenden Geste gibt der Aufruf `false` zurück.
 
 Einmalige Auftritte startet `IdleLife.act(&"joy")`: Der Fuchs geht dafür erst in den Stand und bleibt danach dort.
+Ebenso `stretch` und `play`. `act_after_sleep` ist der Auftritt, der nach dem Schlafen von selbst kommt, sobald der Fuchs steht.
 
 **Fressen:** `IdleLife.eat(3)` spielt `eat_start`, dreimal `eat_bite` und `eat_stop`, danach schleckt sich der Fuchs das Maul.
 `bite_taken(left)` meldet jeden geschluckten Bissen, `stop_eating()` oder eine neue Haltung beendet das Fressen nach dem laufenden

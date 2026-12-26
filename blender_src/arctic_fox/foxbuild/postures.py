@@ -297,6 +297,111 @@ def startle(rig, t):
     return p
 
 
+def _course(t, *points):
+    """Weicher Verlauf durch (Zeit, Wert)-Punkte ohne Ueberschwingen (monoton kubisch), am Anfang und Ende flach."""
+    x, y = np.array(points, float).T
+    if t <= x[0] or t >= x[-1]:
+        return float(y[0] if t <= x[0] else y[-1])
+    h, d = np.diff(x), np.diff(y) / np.diff(x)
+    m = np.zeros(len(x))
+    for i in range(1, len(d)):
+        if d[i - 1] * d[i] > 0:
+            m[i] = (h[i - 1] + h[i]) / (h[i - 1] / d[i - 1] + h[i] / d[i])
+    i = int(np.searchsorted(x, t, "right")) - 1
+    u = (t - x[i]) / h[i]
+    return float((1 + 2 * u) * (1 - u) ** 2 * y[i] + u * (1 - u) ** 2 * h[i] * m[i]
+                 + u * u * (3 - 2 * u) * y[i + 1] + u * u * (u - 1) * h[i] * m[i + 1])
+
+
+def _arc(t, a, b):
+    return float(np.sin(np.pi * np.clip((t - a) / (b - a), 0, 1)))
+
+
+STRETCH_SECONDS = 4.4
+
+
+def stretch(rig, t):
+    """Strecken nach dem Schlafen: Vorderpfoten vor, Brust runter, Po hoch; dann nach vorn schieben und
+    erst das linke, dann das rechte Hinterbein nach hinten ausstrecken."""
+    p = Pose(rig)
+    c = lambda *points: _course(t, *points)
+    strain = c((.8, 0), (1.15, 1), (1.6, 1), (1.85, 0)) * np.sin(2 * np.pi * 7 * t)      # zittert vor Anspannung
+    p.shift["hips"] = np.array([c((2.1, 0), (2.5, -.014), (2.9, -.014), (3.2, .014), (3.55, .014), (4.0, 0)),
+                                c((0, 0), (.8, .024), (1.65, .030), (2.45, -.040), (3.5, -.040), (4.2, 0)),
+                                c((0, 0), (.8, .013), (1.65, .016), (2.45, -.020), (3.5, -.020), (4.2, 0))])
+    p.turn("hips", x=c((0, 0), (.8, 29), (1.65, 32), (2.45, -2), (3.5, -2), (4.2, 0)) + .3 * strain)
+    p.turn("spine", x=c((0, 0), (.8, 3), (1.65, 4), (2.45, -3), (3.5, -3), (4.2, 0)))
+    p.turn("chest", x=c((0, 0), (.8, 2), (1.65, 1), (2.45, -3), (3.5, -3), (4.2, 0)) + .3 * strain)
+    p.turn("neck", x=c((0, 0), (.45, 2), (1.0, -15), (1.65, -18), (2.45, -7), (3.5, -7), (4.2, 0)))
+    p.turn("head", x=c((0, 0), (1.0, -8), (1.65, -8), (2.45, -4), (3.5, -4), (4.2, 0)),
+           z=c((2.2, 0), (2.6, 5), (2.9, 5), (3.25, -5), (3.6, -5), (4.2, 0)))
+    for i in range(1, 7):
+        p.turn(f"tail_{i:02d}", x=c((0, 0), (.9, 3 if i < 4 else -5), (1.65, 3 if i < 4 else -6), (2.5, -4), (3.5, -4), (4.3, 0)) + .4 * strain)
+    for (kind, s), (ankle, _) in _stand(p).items():
+        if kind == "front":
+            a, b = (.05, 1.75) if s == "L" else (.25, 1.95)              # vorsetzen und spaeter zurueck, links zuerst
+            ankle += np.array([0, -.058 * (smoothstep(a, a + .4, t) - smoothstep(b, b + .4, t)), .022 * (_arc(t, a, a + .4) + _arc(t, b, b + .4))])
+            p.leg(kind, s, ankle, -1, paw=8 * (_arc(t, a, a + .4) + _arc(t, b, b + .4)))
+        else:
+            a = 2.15 if s == "L" else 2.95
+            out = c((a, 0), (a + .4, 1), (a + .6, 1), (a + .95, 0))
+            shake = np.sin(2 * np.pi * 8 * t) * c((a + .25, 0), (a + .4, 1), (a + .55, 1), (a + .65, 0))
+            ankle += np.array([0, .075 * out, .066 * out + .002 * shake])
+            p.leg(kind, s, ankle, 1, paw=52 * out)
+    _plant(p, _course(t, (0, 1), (.12, 0), (STRETCH_SECONDS - .15, 0), (STRETCH_SECONDS, 1)))
+    return p
+
+
+PLAY_SECONDS = 4.4
+
+
+def play(rig, t):
+    """Spielen: Spielaufforderung mit wedelndem Po, anschleichen und zielen, Maeusesprung mit beiden
+    Vorderpfoten voran, neugierig nachsehen, zurueckhuepfen."""
+    p = Pose(rig)
+    c = lambda *points: _course(t, *points)
+    bow = c((0, 0), (.34, 1), (1.45, 1), (1.85, 0))
+    aim = c((1.75, 0), (1.9, 1), (2.12, 1), (2.26, 0))                   # Po wackelt vor dem Absprung
+    wag = lambda lag: bow * np.sin(2 * np.pi * 3.2 * t - lag) + .9 * aim * np.sin(2 * np.pi * 5 * t - lag)
+    p.shift["hips"] = np.array([.012 * wag(.4),
+                                c((1.45, 0), (1.9, .022), (2.14, .026), (2.5, -.060), (2.78, -.115), (3.5, -.115), (3.86, 0)),
+                                c((0, 0), (.14, -.014), (.34, .0), (1.45, .0), (1.88, -.044), (2.14, -.050), (2.28, .002), (2.52, .195),
+                                  (2.78, .058), (2.95, -.026), (3.2, -.012), (3.5, -.028), (3.68, .040), (3.88, -.020), (4.25, 0))])
+    p.turn("hips", x=c((0, 0), (.34, 24), (1.45, 24), (1.88, 5), (2.14, 3), (2.33, -24), (2.54, 10), (2.80, 33), (3.0, 12), (3.5, 8), (3.68, -5), (3.9, 3), (4.25, 0)),
+           z=7 * wag(.2), y=3 * wag(.3))
+    p.turn("spine", x=c((0, 0), (.34, 3), (1.45, 3), (1.88, 6), (2.14, 6), (2.32, -4), (2.54, 8), (2.80, 5), (3.5, 3), (4.0, 0)), z=-4 * wag(.5))
+    p.turn("chest", x=c((1.45, 0), (1.88, 5), (2.14, 5), (2.32, -4), (2.54, 6), (2.80, 5), (3.5, 3), (4.0, 0)), z=-4 * wag(.6))
+    p.turn("neck", x=c((0, 0), (.34, -14), (1.45, -14), (1.88, 6), (2.14, 4), (2.32, -2), (2.54, 10), (2.80, 6), (3.05, 15), (3.45, 14), (3.8, -4), (4.25, 0)))
+    look = c((2.95, 0), (3.12, 1), (3.24, 1), (3.40, -1), (3.55, -1), (3.8, 0))   # Kopf schief: wo ist sie hin?
+    p.turn("head", x=c((0, 0), (.34, -16), (1.45, -16), (1.88, -7), (2.14, -7), (2.54, 4), (2.80, 0), (3.05, 5), (3.45, 5), (3.8, -3), (4.25, 0)),
+           y=5 * bow * np.sin(2 * np.pi * 1.1 * t) + 9 * look, z=3 * look)
+    for i in range(1, 7):
+        p.turn(f"tail_{i:02d}", x=c((0, 0), (.4, 2), (1.45, 2), (1.9, -5), (2.14, -5), (2.4, -7), (2.70, 6), (3.0, 3), (3.5, 0), (3.7, -3), (4.0, 2), (4.3, 0)),
+               z=(4 + 1.2 * i) * wag(.45 * i))
+    for (kind, s), (ankle, _) in _stand(p).items():
+        side = 1 if s == "L" else -1
+        if kind == "front":
+            late = 0 if s == "L" else .10
+            step = _arc(t, .0, .30) + _arc(t, 1.42 + late, 1.70 + late)
+            ankle += np.array([side * c((2.17, 0), (2.7, -.026), (3.5, -.026), (3.8, 0)),
+                               c((0, 0), (.30, -.066), (1.42 + late, -.066), (1.70 + late, 0), (2.17, 0), (2.36, -.040), (2.58, -.150), (2.78, -.178), (3.48, -.178), (3.80, 0)),
+                               .030 * step + c((2.17, 0), (2.36, .140), (2.56, .215), (2.70, .085), (2.78, .004), (2.80, 0)) + .050 * _arc(t, 3.48, 3.80)])
+            p.leg(kind, s, ankle, -1, paw=16 * step + c((2.17, 0), (2.36, 45), (2.58, 25), (2.78, 0)) + 18 * _arc(t, 3.48, 3.80))
+        else:
+            hop = _arc(t, 3.54, 3.84)
+            ankle += np.array([0, c((2.27, 0), (2.36, .020), (2.54, .055), (2.72, .0), (2.90, -.095), (3.54, -.095), (3.84, 0)),
+                               c((2.25, 0), (2.36, .055), (2.54, .200), (2.72, .150), (2.90, 0)) + .050 * hop])
+            p.leg(kind, s, ankle, 1, paw=c((2.29, 0), (2.40, 42), (2.54, 65), (2.72, 35), (2.88, 0)) + 20 * hop)
+    _plant(p, _course(t, (0, 1), (.10, 0), (PLAY_SECONDS - .2, 0), (PLAY_SECONDS - .05, 1)))
+    return p
+
+
+def _plant(p, amount):
+    """Beine anteilig in die Ruhepose, damit Clips genau dort beginnen und enden."""
+    for bone in LEG_BONES:
+        p.local[bone] = _slerp(p.local[bone], np.eye(3), amount)
+
+
 EAT_SECONDS = {"eat_start": 1.3, "eat_bite": 2.0, "eat_stop": 1.0}
 # Beugung in Grad (Huefte, Ruecken, Brust, Hals, Kopf) und wie weit die Huefte sinkt
 EAT_CHEW = np.array([11, 4.5, 5.5, 28, -12, .011])                      # Schnauze etwa 11 cm ueber dem Boden

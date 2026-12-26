@@ -291,6 +291,40 @@ def _startle(rig):
         c.pose(p, f, _posture_bones(p), _breathe(0))
 
 
+def _stretch(rig):
+    c = _Clip(rig, "stretch")
+    for f in range(round(postures.STRETCH_SECONDS * FPS) + 1):
+        p = postures.stretch(rig, f / FPS)
+        c.pose(p, f, _posture_bones(p), _breathe(0))
+
+
+def _stretch_mouth(rig):
+    """Gaehnt genuesslich, waehrend die Brust unten ist."""
+    def keys(t):
+        wide, roll = _bump(t, .55, 1.10, 1.50, 1.95), _bump(t, .70, 1.15, 1.45, 1.85)
+        return dict(jaw=23 * wide, out=.28 * roll, lift=5 * roll, curl=(-6 * roll, -20 * roll, -32 * roll),
+                    corner=(-.002 * wide, .007 * wide, -.003 * wide), nod=(-7 * wide, 0, 0), ears=15 * wide)
+    _mouth_clip(rig, "stretch_mouth", postures.STRETCH_SECONDS, keys,
+                lambda t: max(_bump(t, .45, .95, 1.60, 2.05), .5 * _bump(t, 2.2, 2.6, 3.4, 3.8)), ears=True)
+
+
+def _play(rig):
+    c = _Clip(rig, "play")
+    for f in range(round(postures.PLAY_SECONDS * FPS) + 1):
+        p = postures.play(rig, f / FPS)
+        c.pose(p, f, _posture_bones(p), _breathe(0))
+
+
+def _play_mouth(rig):
+    """Lacht bei der Aufforderung, Mund zu beim Zielen, offen im Sprung."""
+    def keys(t):
+        laugh, leap = _bump(t, .10, .35, 1.40, 1.70), _bump(t, 2.20, 2.40, 2.70, 2.95)
+        pant = .5 + .5 * np.sin(TAU * 3.2 * t)
+        return dict(jaw=laugh * (10 + 3 * pant) + 12 * leap, out=.18 * laugh * (.7 + .3 * pant), curl=(3 * laugh, 6 * laugh, 8 * laugh),
+                    corner=(.004 * laugh, .001 * laugh, .005 * laugh + .002 * leap))
+    _mouth_clip(rig, "play_mouth", postures.PLAY_SECONDS, keys)
+
+
 def _eat(rig, clip):
     c = _Clip(rig, clip)
     for f in range(round(postures.EAT_SECONDS[clip] * FPS) + 1):
@@ -361,7 +395,7 @@ def build(rig):
               _run, lambda r: _run_ramp(r, "run_start", True), lambda r: _run_ramp(r, "run_stop", False),
               *[lambda r, a=side * a: _turn(r, a) for a in postures.TURNS for side in (1, -1)],
               *[lambda r, n=n: _eat(r, n) for n in postures.EAT_SECONDS], _eat_mouth,
-              _joy, _startle, *[lambda r, n=n: _mood(r, n, **MOODS[n]) for n in MOODS], _yawn, _pant, _chew, _lick, _blink, lambda r: _ear_twitch(r, "L"), lambda r: _ear_twitch(r, "R")]
+              _joy, _startle, _stretch, _stretch_mouth, _play, _play_mouth, *[lambda r, n=n: _mood(r, n, **MOODS[n]) for n in MOODS], _yawn, _pant, _chew, _lick, _blink, lambda r: _ear_twitch(r, "L"), lambda r: _ear_twitch(r, "R")]
     for make in makers:
         make(rig)
         rig.animation_data.action = None

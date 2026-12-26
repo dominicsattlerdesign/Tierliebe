@@ -1,6 +1,6 @@
 # Baby-Polarfuchs: Status
 
-Stand: Prototyp 16 (Müde, erschrocken, beleidigt)
+Stand: Prototyp 17 (Strecken und Spielen)
 
 ![Gesicht](bilder/polarfuchs_gesicht.png)
 
@@ -21,11 +21,22 @@ Stand: Prototyp 16 (Müde, erschrocken, beleidigt)
 - [x] PBR-Materialien: Körper (Albedo, Normal, ORM je 2048²), Auge (1024²), Nase, Lid, Lidkante, Lidrand, Glanzpunkt
 - [x] Animationen im GLB: `idle`, `sit`, `sleep` (je 8 s Schleife), `walk` (0,8 s Schleife), `walk_start`,
   `walk_stop`, `run` (0,47 s Schleife), `run_start`, `run_stop`, `turn_left_*` und `turn_right_*` (45, 90, 180 Grad), `yawn`, `pant`, `chew`, `lick`, `sit_down`, `stand_up`, `lie_down`, `wake_up`,
-  `blink`, `ear_twitch_L`, `ear_twitch_R`, `joy`, `startle`, `eat_*` und die Posen `mood_*` für sechs Stimmungen
+  `blink`, `ear_twitch_L`, `ear_twitch_R`, `joy`, `startle`, `stretch`, `play`, `eat_*` und die Posen `mood_*` für sechs Stimmungen
 - [x] GLB-Export; das GLB funktioniert auch ohne den Fell-Shader
 
 **Testszene**
 - [x] Fuchs mittig, Orbit-Kamera mit Zoom (Maus und Touch), Dreipunktlicht, neutraler Hintergrund, Boden
+
+## Neu in Prototyp 17: Strecken und Spielen
+
+- **Strecken** (Taste X): Vorderpfoten vor, Brust runter, Po hoch, dabei gähnen; dann nach vorn schieben und
+  nacheinander die Hinterbeine ausstrecken. Kommt von selbst, wenn er nach dem Schlafen aufsteht und stehen bleibt
+- **Spielen** (Taste P): Spielaufforderung mit wedelndem Schwanz, ducken und mit dem Po wackeln, Mäusesprung mit beiden
+  Vorderpfoten voran, mit schiefem Kopf nachsehen, zurückhüpfen
+
+![Strecken und Spielen](bilder/strecken_spielen.png)
+
+Video: [strecken_spielen.mp4](bilder/strecken_spielen.mp4)
 
 ## Neu in Prototyp 16: Müde, erschrocken, beleidigt
 
@@ -207,7 +218,7 @@ Links vorher, rechts nachher:
 
 ## Fehlt noch
 
-- [ ] Weitere Animationen (trinken, spielen, sich strecken)
+- [ ] Trinken
 - [ ] IK und Steuerknochen zum Animieren in Blender
 - [ ] Handgemachte Retopologie und UVs für die Endfassung
 

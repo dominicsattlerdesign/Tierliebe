@@ -45,6 +45,8 @@ signal bite_taken(left: int)
 @export var random_gestures: Array[StringName] = []
 ## Diese Geste folgt auf das Aufwachen; leer = keine.
 @export var gesture_after_sleep: StringName = &""
+## Auftritt, wenn das Tier nach dem Schlafen wieder steht, etwa sich strecken; leer = keiner.
+@export var act_after_sleep: StringName = &""
 ## Einmalige Auftritte wie der Freudentanz beginnen und enden in dieser Haltung.
 @export var act_posture: StringName = &"stand"
 ## Clips fuers Fressen: hinunter, ein Bissen (wird wiederholt), wieder hoch. Gibt es zu einem Auftritt eine
@@ -84,6 +86,8 @@ var _next := -1
 ## Gewuenschter Auftritt, der auf act_posture wartet, und ob gerade einer laeuft.
 var _act: StringName = &""
 var _acting := false
+## Hat geschlafen und seitdem noch nicht wieder gestanden.
+var _slept := false
 ## Clips, die nach dem laufenden Auftritt noch folgen.
 var _act_queue: Array[StringName] = []
 ## Drehung des naechsten bzw. laufenden Auftritts im Bogenmass und wie viel davon schon geschehen ist.
@@ -324,10 +328,17 @@ func _on_animation_finished(finished: StringName) -> void:
 		_step()
 	elif active and _next >= 0:
 		var slept := posture in eyes_closed_in
+		_slept = _slept or slept
 		_current = _next
 		_next = -1
 		if slept and _target == _current and gesture_after_sleep:
 			gesture(gesture_after_sleep)
+		if _slept and posture == act_posture:
+			_slept = false
+			# Nur wer stehen bleiben will, streckt sich; wer weiter soll, laeuft gleich los
+			if _target == _current and not _act and act_after_sleep:
+				_act = act_after_sleep
+				_turn = 0.0
 		_step()
 
 

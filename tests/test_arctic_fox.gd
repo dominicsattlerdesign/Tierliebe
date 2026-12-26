@@ -183,7 +183,7 @@ func _test_postures() -> void:
 		for track in player.get_animation(clip).get_track_count():
 			ear[player.get_animation(clip).track_get_path(track).get_concatenated_subnames()] = true
 	var clash := []
-	for clip: StringName in [&"sit", &"sleep", &"sit_down", &"stand_up", &"lie_down", &"wake_up", &"walk", &"walk_start", &"walk_stop", &"run", &"run_start", &"run_stop", &"turn_left_90", &"turn_right_90", &"joy", &"startle", &"eat_start", &"eat_bite", &"eat_stop"]:
+	for clip: StringName in [&"sit", &"sleep", &"sit_down", &"stand_up", &"lie_down", &"wake_up", &"walk", &"walk_start", &"walk_stop", &"run", &"run_start", &"run_stop", &"turn_left_90", &"turn_right_90", &"joy", &"startle", &"stretch", &"play", &"eat_start", &"eat_bite", &"eat_stop"]:
 		for track in player.get_animation(clip).get_track_count():
 			var bone := player.get_animation(clip).track_get_path(track).get_concatenated_subnames()
 			var lids := clip in [&"sleep", &"lie_down", &"wake_up"] and bone.begins_with("eye")
@@ -393,6 +393,22 @@ func _test_moods() -> void:
 	await _until(func() -> bool: return not life.is_acting())
 	await process_frame
 	_check(life.player.current_animation == "idle", "steht nach dem Schreck wieder ruhig")
+	life.act(&"play")
+	await _until(func() -> bool: return life.is_acting())
+	_check(life._gesture_player.current_animation == "play_mouth", "spielen: Mund laeuft mit")
+	await _until(func() -> bool: return not life.is_acting())
+	# Nach dem Schlafen strecken, aber nur wer stehen bleiben will
+	life.go_to(&"sleep")
+	await _until(func() -> bool: return life.player.current_animation == "sleep")
+	life.go_to(&"stand")
+	await _until(func() -> bool: return life.is_acting())
+	_check(life.current_act() == &"stretch", "streckt sich nach dem Aufwachen")
+	await _until(func() -> bool: return not life.is_acting())
+	life.go_to(&"sit")
+	await _until(func() -> bool: return life.player.current_animation == "sit")
+	life.go_to(&"stand")
+	await _until(func() -> bool: return life.player.current_animation == "idle")
+	_check(not life.is_acting(), "streckt sich nach dem Sitzen nicht noch einmal")
 	life.go_to(&"sit")
 	await _until(func() -> bool: return life.posture == &"sit")
 	life.act(&"joy")
