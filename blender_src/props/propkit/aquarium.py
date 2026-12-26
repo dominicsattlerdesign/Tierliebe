@@ -73,6 +73,12 @@ def tank_premium():
 
 # --- Steine und Hoehlen ----------------------------------------------------------------------------------------------
 
+def _scaled(parts, k):
+    for ob in parts:
+        ob.data.transform(Matrix.Scale(k, 4))
+    return parts
+
+
 def _rock(size, material, loc, seed, rough=.10):
     """Rund geschliffener Stein."""
     ob = ball((1, 1, 1), material, n=(20, 13))
@@ -137,7 +143,7 @@ def deco_castle():
     p += [cut(np.array(HEART) * .30, .06, mat("ceramic_heart", CORAL), (0, -.47, 1.36), bevel=.015)]
     pole = mat("metal_gold", GOLD)
     p += [tube([(.42, .52, 2.80), (.42, .52, 3.12)], .014, pole, n=6, k=1), cut(np.array([(0, .12), (.30, .02), (0, -.09)]), .02, mat("fabric_flag", GOLD), (.43, .52, 3.02), bevel=.006, k=2)]
-    return p
+    return _scaled(p, .84)
 
 
 def deco_chest():
@@ -286,7 +292,7 @@ def plant_large():
         r = rng.uniform(.10, .42)
         return _leaf([out * .06, out * (.06 + r * .25) + [0, 0, h * .35], out * (.06 + r * .7) + [0, 0, h * .72], out * (.10 + r * 1.35) + [0, 0, h]],
                      lambda t: .070 * (1 - .15 * t) * np.sqrt(np.clip((1.02 - t) * 6, 0, 1)), tones[rng.integers(3)], np.cross(out, [0, 0, 1]))
-    return _fan(9, 5, make) + _fan(5, 9, make)
+    return _scaled(_fan(9, 5, make) + _fan(5, 9, make), .86)
 
 
 def plant_floating():
@@ -352,13 +358,13 @@ def bubbler():
 
 def sponge():
     p = [box((.30, .13, .17), mat("plush_sponge", "F4CF62"), (0, .0, 0), .045), box((.30, .045, .17), mat("plush_scrub", "6DB48F"), (0, .078, 0), .02)]
-    return p + [ball((.05, .02, .045), mat("plush_hole", "DDB044"), (x, -.062, z), n=(10, 6)) for x, z in ((-.08, .03), (.05, -.03), (.09, .045), (-.03, -.05))]
+    return _scaled(p + [ball((.05, .02, .045), mat("plush_hole", "DDB044"), (x, -.062, z), n=(10, 6)) for x, z in ((-.08, .03), (.05, -.03), (.09, .045), (-.03, -.05))], 2.6)
 
 
 def glass_magnet():
     blue, gold = mat("ceramic_body", "4F9DB8"), mat("metal_gold", GOLD)
-    return [box((.34, .10, .22), blue, (0, -.02, 0), .045), box((.32, .03, .20), mat("plush_felt", "F3EDE2"), (0, .045, 0), .012), tube([(-.10, -.06, 0), (-.08, -.14, 0), (.08, -.14, 0), (.10, -.06, 0)], .024, gold, n=10, k=5),
-            cut(np.array(FISH) * .10, .02, mat("ceramic_fish", CORAL), (0, -.072, .062), bevel=.006)]
+    return _scaled([box((.34, .10, .22), blue, (0, -.02, 0), .045), box((.32, .03, .20), mat("plush_felt", "F3EDE2"), (0, .045, 0), .012), tube([(-.10, -.06, 0), (-.08, -.14, 0), (.08, -.14, 0), (.10, -.06, 0)], .024, gold, n=10, k=5),
+            cut(np.array(FISH) * .10, .02, mat("ceramic_fish", CORAL), (0, -.072, .062), bevel=.006)], 2.4)
 
 
 # --- Kies: Schale fuer Shop und Inventar; im Becken legt GravelBed Tausende Koerner aus "pebble" --------------------------

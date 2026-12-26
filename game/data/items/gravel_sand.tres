@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="GravelData" format=3]
+
+[ext_resource type="Script" path="res://game/data/gravel_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/aquarium/gravel_sand.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/gravel_sand.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"gravel_sand"
+title = "Dekorativer Sand"
+description = "Feiner, goldener Sand mit sanften Wellen."
+category = 16
+price = 60
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"aquarium"
+effects = Dictionary[StringName, float]({&"cleanliness": 40.0})
+slot = &"aquarium_gravel"
+colors = Array[Color]([Color(0.937, 0.847, 0.675, 1), Color(0.886, 0.769, 0.561, 1), Color(0.961, 0.890, 0.745, 1), Color(0.847, 0.714, 0.494, 1)])
+sand = true

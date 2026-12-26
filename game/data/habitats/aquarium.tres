@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="HabitatData" format=3]
+
+[ext_resource type="Script" path="res://game/data/habitat_data.gd" id="1"]
+[ext_resource type="Script" path="res://game/data/camera_view.gd" id="2"]
+
+[sub_resource type="Resource" id="view"]
+script = ExtResource("2")
+yaw_deg = 12.0
+pitch_deg = 13.0
+distance = 2.15
+min_distance = 0.75
+max_distance = 3.6
+min_pitch_deg = -4.0
+max_pitch_deg = 80.0
+look_height = 0.25
+follow_height = true
+pan_limit = Vector2(0.5, 0.3)
+follow_between = Vector2(0.85, 1.7)
+far_share = 0.0
+close_distance = 1.25
+close_pitch_deg = 9.0
+decorate_distance = 2.75
+decorate_pitch_deg = 42.0
+shadow_distance = 6.0
+
+[resource]
+script = ExtResource("1")
+id = &"aquarium"
+title = "Aquarium"
+categories = Array[int]([12, 13, 14, 15, 16, 1, 4])
+placeable = Array[int]([12, 13, 15])
+scene_path = "res://game/aquarium/aquarium.tscn"
+piece = &"tank_small"
+piece_role = &"tank"
+piece_near = Vector2(1.2, 2.9)
+start_items = Dictionary[StringName, int]({&"deco_cave": 1, &"deco_stones": 1, &"filter_simple": 1, &"fish_food_simple": 5, &"gravel_white": 1, &"plant_large": 1, &"plant_small": 1, &"sponge": 1, &"tank_small": 1})
+start_equipped = Array[StringName]([&"tank_small", &"gravel_white", &"filter_simple"])
+start_layout = Array[Array]([["deco_cave", 1.58, -0.72, 0.0], ["deco_stones", -0.35, -1.15, 0.0], ["plant_large", -1.6, -1.2, 0.0], ["plant_small", -2.2, 0.9, 0.0]])
+view = SubResource("view")
+words = Dictionary[StringName, String]({&"feed": "Tippe ins Wasser, dort fällt das Futter hinein.", &"missed": "Zieh das Futter über das Wasser.", &"still_food": "Es schwimmt noch Futter im Wasser.", &"care": "Wisch damit über die Scheibe.", &"bedding_fresh": "Der Boden ist noch ganz sauber.", &"bedding_new": "Der neue Boden glitzert!", &"clean": "Die Scheiben sind blitzblank!", &"in_use": "Im Aquarium", &"standing": "Steht im Aquarium", &"no_space": "Im Zimmer ist kein Platz für das Aquarium. Räum erst etwas weg."})

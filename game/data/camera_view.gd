@@ -11,6 +11,8 @@ extends Resource
 @export var max_pitch_deg := 75.0
 ## Hoehe, auf die sie schaut.
 @export var look_height := 0.42
+## Von nahem folgt sie dem Tier auch nach oben und unten (Aquarium).
+@export var follow_height := false
 ## So weit darf man den Blick aus der Mitte schieben.
 @export var pan_limit := Vector2(3.8, 3.0)
 ## Naeher als x folgt sie ganz dem Tier, weiter als y nur noch zum Anteil far_share.

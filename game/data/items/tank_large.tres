@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TankData" format=3]
+
+[ext_resource type="Script" path="res://game/data/tank_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/furniture/tank_large.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/tank_large.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"tank_large"
+title = "Großes Aquarium"
+description = "Viel Raum für Schloss, Höhle und Pflanzen."
+category = 14
+price = 400
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"aquarium"
+slot = &"tank"
+footprint = Vector2(1.8, 1.02)
+role = &"tank"
+inside = Vector3(1.6, 0.8, 0.84)
+glass_at = 0.5
+lamp_back = 0.168
+lamp_width = 0.72

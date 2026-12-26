@@ -63,7 +63,7 @@ func hold(item: ItemData, carrying := false) -> void:
 		_held_box = PropLook.bounds(_held)
 		add_child(_held)
 		_place_held(1.0)
-	rig.set_close(item != null and item.category == ItemData.Category.CARE)
+	rig.set_close(item != null and item.category == ItemData.Category.CARE and home.comes_close_for_care())
 	tool_changed.emit(item)
 
 
@@ -164,7 +164,7 @@ func _press() -> void:
 	_last_hit = {}
 	var ray := _ray()
 	_on_piece = decorator.active and decorator.press(ray[0], ray[1])
-	_on_pet = not decorator.active and (tool == null or tool.category == ItemData.Category.CARE) and not _pet_hit().is_empty() and _enclosure() == null
+	_on_pet = not decorator.active and (tool == null or tool.category == ItemData.Category.CARE) and not _care_hit().is_empty() and _enclosure() == null
 
 
 func _drag(relative: Vector2) -> void:
@@ -207,6 +207,8 @@ func _tap() -> void:
 		return
 	var hit := _pet_hit()
 	var bowl := world.feeding.pick(ray[0], ray[1])
+	if home.tapped(ray[0], ray[1]):
+		return
 	if not hit.is_empty():
 		care.stroke(null, 0.25, 1.0, hit)
 	elif bowl == &"food":
@@ -229,7 +231,7 @@ func _tap() -> void:
 func _enclosure() -> Furnishing.Placed:
 	var ray := _ray()
 	var piece := world.furnishing.pick(ray[0], ray[1])
-	if piece.is_empty() or piece.piece.data.role != &"cage":
+	if piece.is_empty() or piece.piece.data.role not in [&"cage", &"tank"]:
 		return null
 	var hit := _pet_hit()
 	return piece.piece if hit.is_empty() or piece.distance < hit.distance else null
@@ -240,13 +242,11 @@ func _use_at_pointer() -> void:
 	var item := tool
 	if item.category == ItemData.Category.FOOD:
 		var ray := _ray()
-		var at := _on_plane(0.1)
-		var bowl := world.feeding.food_position()
-		if world.feeding.pick(ray[0], ray[1]) == &"food" or at.distance_to(bowl) < 0.6:
+		if world.feeding.takes_food_at(ray[0], ray[1]):
 			hold(null)
 			care.feed(item)
 		else:
-			care.said.emit("Zieh das Futter zum Napf.")
+			care.said.emit(home.animal.habitat.word(&"missed"))
 	elif item.category == ItemData.Category.TOY:
 		var at := _on_plane(0.0)
 		if at == Vector3.INF:
@@ -257,7 +257,7 @@ func _use_at_pointer() -> void:
 
 
 func _stroke(delta: float) -> void:
-	var hit := _pet_hit()
+	var hit := _care_hit()
 	if hit.is_empty():
 		_last_hit = {}
 		return
@@ -277,9 +277,15 @@ func _place_held(t: float) -> void:
 	var right := (global_basis.inverse() * rig.camera.global_basis.x).normalized()
 	var above := (global_basis.inverse() * rig.camera.global_basis.y).normalized()
 	if tool.category == ItemData.Category.CARE:
-		var hit := _pet_hit() if _pressed else {}
+		var hit := _care_hit() if _pressed else {}
 		var brush := not tool.is_consumable()
-		if hit.is_empty():
+		if not home.comes_close_for_care():
+			# An der Scheibe: flach aufgelegt, sonst wartet es davor
+			var place := hit if not hit.is_empty() else home.care_target(tool, to_local(rig.camera.global_position), (to_local(rig.global_position + rig.global_basis.x * 0.12) - to_local(rig.camera.global_position)).normalized())
+			if place.is_empty():
+				return
+			goal = Transform3D(Basis(Vector3.UP.cross(place.normal).normalized(), Vector3.UP, place.normal), place.position + place.normal * (0.24 if not hit.is_empty() else 0.7 + bob))
+		elif hit.is_empty():
 			# Wartet neben dem Kopf, gut sichtbar
 			goal.origin = pet.head_position() + right * 0.62 + Vector3.UP * (0.1 + bob)
 			goal.basis = Basis(Vector3.UP, camera_yaw) * Basis(Vector3.RIGHT, 0.9 if brush else 0.0)
@@ -318,6 +324,12 @@ func _ray() -> Array[Vector3]:
 func _pet_hit() -> Dictionary:
 	var ray := _ray()
 	return pet.touch(ray[0], ray[1])
+
+
+## Wo die leere Hand oder das Werkzeug gerade etwas bewirkt.
+func _care_hit() -> Dictionary:
+	var ray := _ray()
+	return home.care_target(tool, ray[0], ray[1])
 
 
 func _on_plane(height: float) -> Vector3:

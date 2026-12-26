@@ -143,6 +143,14 @@ func pick(from: Vector3, direction: Vector3) -> StringName:
 	return &""
 
 
+## Laesst sich Futter hier ablegen?
+func takes_food_at(from: Vector3, direction: Vector3) -> bool:
+	if pick(from, direction) == &"food":
+		return true
+	var hit: Variant = Plane(Vector3.UP, 0.1).intersects_ray(from, direction)
+	return hit != null and (hit as Vector3).distance_to(food_position()) < 0.6
+
+
 func to_save() -> Dictionary:
 	return {"food": String(food.id) if food != null else "", "food_level": food_level, "water_level": water_level}
 

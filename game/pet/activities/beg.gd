@@ -22,6 +22,8 @@ func _missing() -> StringName:
 		return &"hunger"
 	if needs.is_low(&"thirst") and not world.feeding.has_water():
 		return &"thirst"
+	if needs.is_low(&"water"):
+		return &"water"
 	return &""
 
 
@@ -39,6 +41,6 @@ func run() -> void:
 	asking.emit(need)
 	if not await look_at_point(camera_spot()):
 		return
-	pet.life.gesture(&"lick" if need == &"hunger" else &"pant")
+	pet.life.gesture(&"lick" if need == &"hunger" else &"pant" if need == &"thirst" else &"yawn")
 	if await posture(&"sit"):
 		await wait(6.0)

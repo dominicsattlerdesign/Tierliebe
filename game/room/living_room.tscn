@@ -44,6 +44,7 @@
 [ext_resource type="Script" path="res://game/data/habitat_data.gd" id="42"]
 [ext_resource type="Resource" path="res://game/data/habitats/living_room.tres" id="43"]
 [ext_resource type="Resource" path="res://game/data/habitats/hamster_cage.tres" id="44"]
+[ext_resource type="Resource" path="res://game/data/habitats/aquarium.tres" id="45"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.93, 0.9, 0.88, 1)
@@ -79,7 +80,7 @@ rig = NodePath("CameraRig")
 sounds = NodePath("Sounds")
 hud = NodePath("Hud")
 see_through = NodePath("SeeThrough")
-habitats = Array[ExtResource("42")]([ExtResource("43"), ExtResource("44")])
+habitats = Array[ExtResource("42")]([ExtResource("43"), ExtResource("44"), ExtResource("45")])
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("env")

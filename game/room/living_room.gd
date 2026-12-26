@@ -76,7 +76,7 @@ func _ready() -> void:
 	pet.place(home.map.nearest_free(Vector2(0.2, 0.7)), deg_to_rad(20.0))
 	hud.hand.enclosure_tapped.connect(func(piece: Furnishing.Placed) -> void:
 		for other in homes:
-			if other.animal.habitat.piece == piece.data.id:
+			if other is Enclosure and other.piece_in_room() == piece:
 				visit(other))
 	hud.visit_wanted.connect(visit)
 	_move_in(home)
@@ -151,11 +151,18 @@ func _unlock(item: PetItemData) -> PetHome:
 				state.inventory.add(id, habitat.start_items[id])
 		for id in habitat.start_equipped:
 			state.inventory.equip(Catalog.find(id))
+	for id in habitat.start_equipped:
+		if state.inventory.equipped(Catalog.find(id).slot) != null:
+			enclosure.use(state.inventory.equipped(Catalog.find(id).slot))
 	if enclosure.furnishing.placed.is_empty():
 		enclosure.furnish()
-	for id in habitat.start_equipped:
-		enclosure.use_bedding(state.inventory.equipped(Catalog.find(id).slot) as BeddingData)
-	state.inventory.equipped_changed.connect(func(_slot: StringName, equipped: ItemData) -> void: enclosure.use_bedding(equipped as BeddingData))
+	state.inventory.equipped_changed.connect(func(_slot: StringName, equipped: ItemData) -> void:
+		if equipped != null and equipped.fits_habitat(habitat.id):
+			enclosure.use(equipped))
+	if enclosure is Aquarium:
+		enclosure.view_changed.connect(func() -> void:
+			if current == enclosure:
+				rig.enter(enclosure))
 	enclosure.pet.place(enclosure.map.nearest_free(Vector2(0, 0.3)), 0.2)
 	_move_in(enclosure)
 	return enclosure
@@ -163,7 +170,7 @@ func _unlock(item: PetItemData) -> PetHome:
 
 ## Stellt das Gehege ins Wohnzimmer, falls es dort noch nicht steht.
 func _place_enclosure(habitat: HabitatData) -> void:
-	if furnishing.find(habitat.piece) != null:
+	if habitat.find_piece(furnishing) != null:
 		return
 	var piece: FurnitureData = Catalog.find(habitat.piece)
 	if not state.inventory.owns(piece.id):
@@ -189,10 +196,14 @@ func _space_for(habitat: HabitatData) -> Array:
 func _hindrance(item: ItemData) -> String:
 	if item is PetItemData:
 		var habitat: HabitatData = item.animal().habitat
-		if furnishing.find(habitat.piece) == null and _space_for(habitat).is_empty():
-			return "Im Zimmer ist kein Platz für den Käfig. Räum erst etwas weg."
+		if habitat.find_piece(furnishing) == null and _space_for(habitat).is_empty():
+			return habitat.word(&"no_space")
 	elif not homes.any(func(other: PetHome) -> bool: return item.fits_habitat(other.animal.habitat.id)):
 		return "Dafür brauchst du erst das passende Tier aus dem Tier-Shop."
+	elif item is TankData:
+		for other in homes:
+			if other is Aquarium and not other.has_space_for(item):
+				return other.animal.habitat.word(&"no_space")
 	return ""
 
 

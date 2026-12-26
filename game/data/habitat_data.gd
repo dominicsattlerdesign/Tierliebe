@@ -15,6 +15,8 @@ extends Resource
 @export_file("*.tscn") var scene_path := ""
 ## Das Moebel im Wohnzimmer, in dem das Tier lebt.
 @export var piece: StringName = &""
+## Gibt es das Moebel in mehreren Ausfuehrungen (Aquariengroessen), zaehlt jedes mit dieser Aufgabe.
+@export var piece_role: StringName = &""
 ## Wohin es nach dem Kauf moeglichst kommt (x, z).
 @export var piece_near := Vector2.ZERO
 ## Grundausstattung: Gegenstand -> Anzahl.
@@ -23,3 +25,28 @@ extends Resource
 ## Einrichtung am Anfang: [id, x, z, Drehung in Grad], in den Metern des Geheges.
 @export var start_layout: Array[Array] = []
 @export var view: CameraView
+@export_group("Worte")
+## Eigene Saetze fuer diesen Lebensraum; was fehlt, steht in WORDS.
+@export var words: Dictionary[StringName, String] = {}
+
+const WORDS: Dictionary[StringName, String] = {
+	&"feed": "Tippe auf den Napf oder zieh das Futter hinein.",
+	&"missed": "Zieh das Futter zum Napf.",
+	&"still_food": "Im Napf ist noch etwas.",
+	&"care": "Streich damit übers Fell.",
+	&"bedding_fresh": "Die Einstreu ist noch ganz frisch.",
+	&"bedding_new": "Alles frisch und kuschelig!",
+	&"clean": "%s ist blitzsauber!",
+	&"in_use": "Im Käfig",
+	&"standing": "Steht im Käfig",
+	&"no_space": "Im Zimmer ist kein Platz für den Käfig. Räum erst etwas weg.",
+}
+
+
+func word(key: StringName) -> String:
+	return words.get(key, WORDS[key])
+
+
+## Das Moebel im Wohnzimmer, in dem dieses Zuhause steckt.
+func find_piece(room: Furnishing) -> Furnishing.Placed:
+	return room.find_role(piece_role) if piece_role != &"" else room.find(piece)

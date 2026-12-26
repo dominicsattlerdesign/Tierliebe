@@ -62,7 +62,7 @@ func enter(home: PetHome) -> void:
 		_outside = [_yaw, _pitch, _distance, free, _focus, target]
 	center = home
 	target = home.pet.model
-	view = home.animal.habitat.view
+	view = home.view()
 	reset_view()
 	_start_glide()
 
@@ -149,12 +149,16 @@ func pan(relative: Vector2) -> void:
 func _wanted_focus() -> Vector3:
 	var middle := center.global_position if center != null else Vector3.ZERO
 	var focus := middle
+	var height := view.look_height
 	if target != null:
 		# Weit weg bleibt der Raum in der Mitte, nah dran das Tier
 		var near := view.follow_between.x
 		var far := view.follow_between.y
-		focus = middle.lerp(target.global_position, remap(clampf(_distance, near, far), near, far, 1.0, view.far_share))
-	return Vector3(focus.x, middle.y + view.look_height, focus.z)
+		var share := remap(clampf(_distance, near, far), near, far, 1.0, view.far_share)
+		focus = middle.lerp(target.global_position, share)
+		if view.follow_height:
+			height = lerpf(height, target.global_position.y - middle.y, share)
+	return Vector3(focus.x, middle.y + height, focus.z)
 
 
 func _process(delta: float) -> void:

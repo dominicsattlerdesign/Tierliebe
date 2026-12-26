@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/aquarium/bubbler.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/bubbler.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"bubbler"
+title = "Luftsprudler"
+description = "Eine Muschel, aus der ein Vorhang aus Blasen aufsteigt."
+category = 15
+price = 75
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"aquarium"
+effects = Dictionary[StringName, float]({&"joy": 3.0})
+footprint = Vector2(1.1, 0.92)
+role = &"bubbler"
+optional = true

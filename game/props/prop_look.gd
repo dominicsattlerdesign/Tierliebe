@@ -2,14 +2,14 @@ class_name PropLook
 ## Gemeinsame Materialien aller Moebel und Gegenstaende, eins je Materialart.
 ##
 ## Die GLBs aus blender_src/props bringen ihre Farben in den Eckpunkten mit und nennen ihre Materialien nach der
-## Art (wood, fabric, plush, ceramic, metal, glass, pane, plain). Wer hier etwas aendert, aendert alle Dinge im Raum.
+## Art (wood, fabric, plush, ceramic, metal, glass, pane, plain, leaf, glow). Wer hier etwas aendert, aendert alle Dinge im Raum.
 
 const STRUCTURE := "res://game/models/structure/%s.png"
 
 ## Der Fuchs ist das Hellste im Raum: Alle Dinge sind etwas gedaempft, damit sein weisses Fell leuchtet.
 const CALM := Color(0.74, 0.725, 0.71)
 
-static var _materials: Dictionary[StringName, StandardMaterial3D] = {}
+static var _materials: Dictionary[StringName, Material] = {}
 
 
 ## Erzeugt das Modell mit den gemeinsamen Materialien.
@@ -49,9 +49,15 @@ static func bounds(node: Node3D) -> AABB:
 	return box
 
 
-static func material(kind: StringName) -> StandardMaterial3D:
+static func material(kind: StringName) -> Material:
 	if _materials.has(kind):
 		return _materials[kind]
+	if kind == &"leaf":
+		var leaf := ShaderMaterial.new()
+		leaf.resource_name = kind
+		leaf.shader = preload("res://game/props/leaf.gdshader")
+		_materials[kind] = leaf
+		return leaf
 	var m := StandardMaterial3D.new()
 	m.resource_name = kind
 	m.vertex_color_use_as_albedo = true
@@ -87,6 +93,10 @@ static func material(kind: StringName) -> StandardMaterial3D:
 			m.roughness = 0.3
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.metallic_specular = 0.05
+		&"glow":
+			# Lampen leuchten in ihrer eigenen Farbe
+			m.albedo_color = Color.WHITE
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_:
 			m.roughness = 0.6
 	_materials[kind] = m

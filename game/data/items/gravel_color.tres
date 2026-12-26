@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="GravelData" format=3]
+
+[ext_resource type="Script" path="res://game/data/gravel_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/aquarium/gravel_color.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/gravel_color.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"gravel_color"
+title = "Bunter Kies"
+description = "Kunterbunte Steinchen."
+category = 16
+price = 45
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"aquarium"
+effects = Dictionary[StringName, float]({&"cleanliness": 40.0})
+slot = &"aquarium_gravel"
+colors = Array[Color]([Color(0.941, 0.541, 0.486, 1), Color(0.961, 0.761, 0.380, 1), Color(0.486, 0.780, 0.753, 1), Color(0.561, 0.706, 0.890, 1)])
+sand = false

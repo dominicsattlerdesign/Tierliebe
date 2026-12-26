@@ -7,7 +7,7 @@ signal bought(item: ItemData)
 enum Result { OK, TOO_EXPENSIVE, ALREADY_OWNED, NOT_FOR_SALE, NOT_NOW }
 
 ## Wer nichts mehr zu fuettern hat und sich nichts leisten kann, bekommt dieses Futter geschenkt.
-@export var gift_foods: Array[StringName] = [&"food_dry", &"ham_food_mix"]
+@export var gift_foods: Array[StringName] = [&"food_dry", &"ham_food_mix", &"fish_food_simple"]
 
 @export var inventory: Inventory
 

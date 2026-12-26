@@ -10,7 +10,13 @@ signal visit_wanted(home: PetHome)
 const CARE_BUTTONS: Dictionary[StringName, Array] = {
 	&"feed": ["bowl_dry", "Füttern"], &"drink": ["drop", "Trinken"], &"pet": ["hand", "Streicheln"], &"brush": ["brush", "Pflegen"],
 	&"play": ["toy_ball", "Spielen"], &"toys": ["toy_busy", "Spielen"], &"wheel": ["wheel_wood", "Laufrad"],
-	&"bedding": ["litter_paper", "Einstreu"], &"sleep": ["moon", "Schlafen"],
+	&"bedding": ["litter_paper", "Einstreu"], &"watch": ["pet_goldfish", "Zuschauen"], &"clean": ["sponge", "Putzen"],
+	&"water": ["drop", "Wasser"], &"gravel": ["gravel_color", "Boden"], &"light": ["light_color", "Licht"], &"sleep": ["moon", "Schlafen"],
+}
+
+## Was ein Tier dem Kind sagt, wenn etwas fehlt.
+const ASKING: Dictionary[StringName, String] = {
+	&"hunger": "%s hat Hunger.", &"thirst": "%s hat Durst.", &"water": "%s wünscht sich frisches Wasser.",
 }
 
 @export var state: GameState
@@ -89,7 +95,7 @@ func add_home(new_home: PetHome) -> void:
 	new_home.rewards.earned.connect(func(_amount: int) -> void: UiLook.pop(_coins.get_parent().get_parent()))
 	new_home.care.said.connect(say)
 	new_home.brain.find(^"Beg").asking.connect(func(need: StringName) -> void:
-		say("%s hat %s." % [new_home.animal.nickname, "Hunger" if need == &"hunger" else "Durst"], 4.0))
+		say(ASKING[need] % new_home.animal.nickname, 4.0))
 	_show_pets()
 
 
@@ -110,6 +116,7 @@ func use_home(new_home: PetHome) -> void:
 		_needs_row.add_child(_badges[need.id])
 	for what in CARE_BUTTONS:
 		_buttons[what].visible = what in home.animal.interactions
+		_buttons[what].icon = home.animal.button_icons.get(what, UiLook.icon(CARE_BUTTONS[what][0]))
 	for i in home.animal.interactions.size():
 		_care_bar.move_child(_buttons[home.animal.interactions[i]], i)
 	_care_bar.reset_size()
@@ -330,7 +337,7 @@ func _build_frame_rate() -> void:
 
 func _care_pressed(what: StringName) -> void:
 	match what:
-		&"feed", &"brush", &"play", &"bedding":
+		&"feed", &"brush", &"play", &"bedding", &"clean", &"gravel":
 			_open_tray(what)
 		&"drink":
 			_close_tray()
@@ -341,6 +348,16 @@ func _care_pressed(what: StringName) -> void:
 			say("Streichle %s mit dem Finger übers Fell." % care.pet_name)
 			if not care.brain.is_doing(^"Enjoy") and not care.is_asleep():
 				care.call_to_player()
+		&"watch":
+			_close_tray()
+			rig.set_close(true)
+			care.watch()
+		&"water":
+			_close_tray()
+			care.freshen_water()
+		&"light":
+			_close_tray()
+			care.next_light()
 		&"wheel":
 			_close_tray()
 			care.run_wheel()
@@ -353,7 +370,7 @@ func _care_pressed(what: StringName) -> void:
 
 
 func _open_tray(what: StringName) -> void:
-	var category: ItemData.Category = {&"feed": ItemData.Category.FOOD, &"brush": ItemData.Category.CARE, &"play": ItemData.Category.TOY, &"bedding": ItemData.Category.BEDDING}[what]
+	var category: ItemData.Category = {&"feed": ItemData.Category.FOOD, &"brush": ItemData.Category.CARE, &"play": ItemData.Category.TOY, &"bedding": ItemData.Category.BEDDING, &"clean": ItemData.Category.CARE, &"gravel": ItemData.Category.GRAVEL}[what]
 	var was_open := tray.visible and tray.categories == [category]
 	_close_tray()
 	if not was_open:
@@ -384,11 +401,11 @@ func _show_tool(item: ItemData) -> void:
 		return
 	match item.category:
 		ItemData.Category.FOOD:
-			say("Tippe auf den Napf oder zieh das Futter hinein.")
+			say(home.animal.habitat.word(&"feed"))
 		ItemData.Category.TOY:
 			say("Tippe auf den Boden, wo es hinfliegen soll.")
 		ItemData.Category.CARE:
-			say("Streich damit übers Fell.")
+			say(home.animal.habitat.word(&"care"))
 
 
 func _open_panel(selling: bool) -> void:

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TechData" format=3]
+
+[ext_resource type="Script" path="res://game/data/tech_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/aquarium/light_color.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/light_color.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"light_color"
+title = "Aquariumbeleuchtung"
+description = "Farbiges Licht: bringt Lagunenlicht und Korallenlicht dazu."
+category = 15
+price = 150
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"aquarium"
+slot = &"aquarium_lamp"

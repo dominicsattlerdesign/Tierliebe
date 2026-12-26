@@ -73,6 +73,8 @@ func listen_to(home: PetHome) -> void:
 		if kind != &"foam":
 			play("sparkle", 0.25))
 	home.care.poured.connect(func(what: StringName) -> void: play("pour_" + what))
+	if home is Aquarium:
+		home.feeding_place().splashed.connect(func(_at: Vector2) -> void: play("drip", 0.07, _distance_db(home)))
 	if home.toys != null:
 		home.toys.bounced.connect(func(strength: float) -> void: play("bounce", 0.06, linear_to_db(clampf(strength / 3.0, 0.08, 1.0)) + _distance_db(home)))
 	home.bond.level_up.connect(func(_level: int) -> void: play("level"))
@@ -123,6 +125,8 @@ func _on_animation(clip: StringName, home: PetHome) -> void:
 			play("lap", 0.0, _distance_db(home))
 		&"wheel":
 			_wheel_home = home
+		&"bubbles":
+			play("bubbles", 0.0, _distance_db(home))
 		&"sniff", &"gnaw", &"groom":
 			if home == visited:
 				play(String(clip))
@@ -131,6 +135,9 @@ func _on_animation(clip: StringName, home: PetHome) -> void:
 
 
 func _on_stroked(tool: ItemData, home: PetHome) -> void:
+	if tool != null and home is Aquarium:
+		play("wipe", 0.38)
+		return
 	if tool == null:
 		play("pet", 0.35)
 	elif tool.is_consumable():
@@ -144,7 +151,7 @@ func _on_stroked(tool: ItemData, home: PetHome) -> void:
 func _process(delta: float) -> void:
 	_clock += delta
 	var asleep := visited != null and visited.pet.life != null and visited.pet.life.posture == &"sleep"
-	if asleep:
+	if asleep and not visited.animal.swims:
 		play("breath", 4.0)
 	if _wheel_home != null:
 		if _wheel_home.pet.life.player.current_animation == &"wheel":

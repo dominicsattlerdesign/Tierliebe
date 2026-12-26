@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/aquarium/deco_coral.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/deco_coral.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"deco_coral"
+title = "Korallen"
+description = "Weiche Korallen in Rot, Gelb und Violett."
+category = 12
+price = 70
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"aquarium"
+effects = Dictionary[StringName, float]({&"joy": 3.0})
+footprint = Vector2(1.32, 0.76)

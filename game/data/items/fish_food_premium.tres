@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/data/item_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/aquarium/fish_food_premium.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/fish_food_premium.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/aquarium/bit_premium.glb" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"fish_food_premium"
+title = "Premium-Fischfutter"
+description = "Mit allem, was ein Goldfisch braucht."
+category = 1
+price = 35
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"aquarium"
+effects = Dictionary[StringName, float]({&"hunger": 60.0, &"joy": 6.0})
+portions = 5
+fill_model = ExtResource("4")

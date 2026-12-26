@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="GravelData" format=3]
+
+[ext_resource type="Script" path="res://game/data/gravel_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/aquarium/gravel_dark.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/gravel_dark.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"gravel_dark"
+title = "Dunkler Kies"
+description = "Darauf leuchtet der Goldfisch besonders schön."
+category = 16
+price = 35
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"aquarium"
+effects = Dictionary[StringName, float]({&"cleanliness": 40.0})
+slot = &"aquarium_gravel"
+colors = Array[Color]([Color(0.369, 0.400, 0.439, 1), Color(0.471, 0.502, 0.541, 1), Color(0.294, 0.322, 0.357, 1), Color(0.565, 0.596, 0.627, 1)])
+sand = false

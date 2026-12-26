@@ -10,14 +10,21 @@ extends Resource
 ## Bild fuer den Wechselknopf.
 @export var portrait: Texture2D
 ## Was das Kind mit ihm tun kann, in der Reihenfolge der Knoepfe (siehe Hud.CARE_BUTTONS).
+## Eigene Bilder fuer einzelne Knoepfe.
+@export var button_icons: Dictionary[StringName, Texture2D] = {}
 @export var interactions: Array[StringName] = [&"feed", &"drink", &"pet", &"brush", &"play", &"sleep"]
 @export var scene: PackedScene
 @export_group("Knoten in der Tierszene")
 @export var life_path: NodePath = ^"IdleLife"
 @export var moods_path: NodePath = ^"MoodLayer"
 @export var skeleton_path: NodePath
+## Leer = hat kein Fell.
 @export var fur_path: NodePath
 @export_group("Koerper")
+## Schwimmt frei im Wasser (PetSwimmer) statt zu laufen; der Ursprung des Modells ist dann die Koerpermitte.
+@export var swims := false
+## Nur Schwimmer: so weit reicht der Koerper samt Flossen von der Mitte aus (links/rechts, unten/oben, Schwanz/Nase).
+@export var body_box := AABB(Vector3(-0.42, -0.5, -0.95), Vector3(0.84, 1.05, 1.52))
 ## Halber Platzbedarf beim Gehen in Metern.
 @export var walk_radius := 0.42
 ## Von der Tiermitte bis zur Schnauze am Napf.

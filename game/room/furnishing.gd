@@ -21,6 +21,10 @@ const WALL_GAP := 0.03
 
 var room_size := Vector2(8.8, 7.0)
 var placed: Array[Placed] = []
+## Wasserhoehe, auf der Schwimmpflanzen liegen.
+var float_height := 0.0
+## Belegte Stellen ohne Moebel, etwa der Filter: [Mitte, Groesse, Drehung, Hoehe].
+var reserved: Array = []
 
 
 ## Stellt etwas auf; null, wenn dort kein Platz ist.
@@ -53,6 +57,13 @@ func remove(piece: Placed) -> bool:
 	piece.node.queue_free()
 	changed.emit()
 	return true
+
+
+## Tauscht ein Stueck gegen ein anderes mit derselben Aufgabe, etwa ein groesseres Aquarium.
+func swap(piece: Placed, data: FurnitureData, spot: Vector2, yaw: float) -> Placed:
+	placed.erase(piece)
+	piece.node.queue_free()
+	return place(data, spot, yaw, false)
 
 
 ## Wichtiges bleibt, ausser es steht noch ein zweites Stueck fuer dieselbe Aufgabe da.
@@ -90,8 +101,11 @@ func fits(data: FurnitureData, spot: Vector2, yaw: float, ignore: Placed = null)
 			return false
 	if data.flat:
 		return true
+	for taken: Array in reserved:
+		if not data.floats and not Geometry2D.intersect_polygons(corners, _box(taken[0], taken[1], taken[2])).is_empty():
+			return false
 	for other in placed:
-		if other != ignore and not other.data.flat \
+		if other != ignore and not other.data.flat and other.data.floats == data.floats \
 				and not Geometry2D.intersect_polygons(corners, _corners(other.data, other.spot, other.yaw)).is_empty():
 			return false
 	return true
@@ -107,14 +121,14 @@ func clamp_to_room(data: FurnitureData, spot: Vector2, yaw: float) -> Vector2:
 
 
 ## Irgendein freier Platz, moeglichst nah an near; NAN-Vektor, wenn der Raum voll ist.
-func find_space(data: FurnitureData, near: Vector2, yaw := 0.0) -> Vector2:
+func find_space(data: FurnitureData, near: Vector2, yaw := 0.0, ignore: Placed = null) -> Vector2:
 	var best := Vector2(NAN, NAN)
 	var best_distance := INF
 	for x in range(-22, 23):
 		for y in range(-18, 19):
 			var spot := clamp_to_room(data, Vector2(x, y) * 0.2, yaw)
 			var distance := spot.distance_squared_to(near)
-			if distance < best_distance and fits(data, spot, yaw):
+			if distance < best_distance and fits(data, spot, yaw, ignore):
 				best = spot
 				best_distance = distance
 	return best
@@ -122,14 +136,14 @@ func find_space(data: FurnitureData, near: Vector2, yaw := 0.0) -> Vector2:
 
 ## Stellflaechen, um die das Tier herumgeht.
 func obstacles() -> Array:
-	return placed.filter(func(piece: Placed) -> bool: return not piece.data.flat) \
-			.map(func(piece: Placed) -> Array: return [piece.spot, piece.data.footprint, piece.yaw])
+	return placed.filter(func(piece: Placed) -> bool: return not piece.data.flat and not piece.data.floats and not piece.data.soft) \
+			.map(func(piece: Placed) -> Array: return [piece.spot, piece.data.footprint, piece.yaw, piece.bounds.end.y]) + reserved
 
 
 ## Tueren von Haeuschen und Laufraedern fuer RoomMap.
 func gates() -> Array:
 	return placed.filter(func(piece: Placed) -> bool: return piece.data.entrance > 0.0) \
-			.map(func(piece: Placed) -> Array: return [piece.spot, piece.beside(Vector2(0, piece.data.entrance))])
+			.map(func(piece: Placed) -> Array: return [piece.spot, piece.beside(Vector2(0, piece.data.entrance)), piece.beside(Vector2(0, -piece.data.entrance))])
 
 
 ## Trifft ein Strahl (in den Koordinaten dieses Knotens) ein Moebel? Liefert das vorderste; Teppiche nur, wenn sonst nichts getroffen ist.
@@ -170,12 +184,20 @@ func from_save(saved: Dictionary) -> void:
 func _put(piece: Placed, spot: Vector2, yaw: float) -> void:
 	piece.spot = spot
 	piece.yaw = wrapf(yaw, -PI, PI)
-	piece.node.position = Vector3(spot.x, 0.0, spot.y)
+	piece.node.position = Vector3(spot.x, height_of(piece.data), spot.y)
 	piece.node.rotation.y = yaw
 
 
+func height_of(data: FurnitureData) -> float:
+	return float_height if data.floats else 0.0
+
+
 func _corners(data: FurnitureData, spot: Vector2, yaw: float) -> PackedVector2Array:
-	var half := data.footprint / 2.0
+	return _box(spot, data.footprint, yaw)
+
+
+func _box(spot: Vector2, footprint: Vector2, yaw: float) -> PackedVector2Array:
+	var half := footprint / 2.0
 	var out: PackedVector2Array = []
 	for corner: Vector2 in [Vector2(-half.x, -half.y), Vector2(half.x, -half.y), Vector2(half.x, half.y), Vector2(-half.x, half.y)]:
 		# Drehung um Y dreht in der (x, z)-Ebene andersherum

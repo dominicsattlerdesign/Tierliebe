@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/aquarium/plant_floating.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/plant_floating.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"plant_floating"
+title = "Schwimmpflanzen"
+description = "Seerosenblätter mit Blüte, oben auf dem Wasser."
+category = 13
+price = 45
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"aquarium"
+effects = Dictionary[StringName, float]({&"joy": 2.0})
+footprint = Vector2(1.3, 1.05)
+floats = true
+soft = true

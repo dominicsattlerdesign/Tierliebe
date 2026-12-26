@@ -51,7 +51,7 @@ func interrupt() -> void:
 
 
 func is_doing(activity: NodePath) -> bool:
-	return current == get_node(activity)
+	return current != null and current == get_node_or_null(activity)
 
 
 func _process(delta: float) -> void:

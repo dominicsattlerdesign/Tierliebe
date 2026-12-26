@@ -25,7 +25,8 @@ func furnish() -> void:
 
 func connect_parts(camera: Camera3D) -> void:
 	super(camera)
-	(feeding as CageFeeding).map = map
+	if feeding is CageFeeding:
+		(feeding as CageFeeding).map = map
 	# Das Tier ist kleiner im Bild, als seine eigenen Meter vermuten lassen
 	var quality := pet.model.get_node_or_null(^"FurQuality") as FurQuality
 	if quality != null:
@@ -35,6 +36,12 @@ func connect_parts(camera: Camera3D) -> void:
 			_show_dirt())
 	_follow_piece()
 	_find_posts()
+
+
+## Etwas mit festem Platz wird benutzt, etwa Einstreu.
+func use(item: ItemData) -> void:
+	if item is BeddingData:
+		use_bedding(item)
 
 
 func use_bedding(item: BeddingData) -> void:
@@ -63,14 +70,19 @@ func _process(_delta: float) -> void:
 	_follow_piece()
 
 
+## Das Moebel, in dem dieses Gehege steckt.
+func piece_in_room() -> Furnishing.Placed:
+	return animal.habitat.find_piece(stands_in) if stands_in != null else null
+
+
 func _follow_piece() -> void:
-	var piece := stands_in.find(animal.habitat.piece) if stands_in != null else null
+	var piece := piece_in_room()
 	if piece != null:
 		transform = piece.node.transform * Transform3D(Basis.from_scale(Vector3.ONE * scale_in_room), Vector3.UP * floor_height)
 
 
 func _find_posts() -> void:
-	var piece := stands_in.find(animal.habitat.piece) if stands_in != null else null
+	var piece := piece_in_room()
 	if piece == null:
 		return
 	for mesh in PropLook.meshes(piece.node):

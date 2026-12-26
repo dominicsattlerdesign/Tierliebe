@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/aquarium/plant_elodea.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/plant_elodea.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"plant_elodea"
+title = "Wasserpest"
+description = "Dicht und fein, wächst hoch hinauf und hält das Wasser länger klar."
+category = 13
+price = 35
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"aquarium"
+effects = Dictionary[StringName, float]({&"joy": 1.0})
+footprint = Vector2(0.8, 0.7)
+soft = true

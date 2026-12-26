@@ -6,7 +6,8 @@ extends Node
 ## ok = angekommen, sonst abgebrochen.
 signal finished(ok: bool)
 
-enum Phase { IDLE, TURN, GO, STOP, FACE, SETTLE }
+## LIFT: Schwimmer steigen oder sinken fast senkrecht.
+enum Phase { IDLE, TURN, GO, STOP, FACE, SETTLE, LIFT }
 
 const TURN_IN_PLACE := deg_to_rad(65.0)
 const LOST := deg_to_rad(110.0)
@@ -20,6 +21,7 @@ const WALK_AGAIN_AT := 1.35
 
 @export var life: IdleLife
 
+var animal: AnimalData
 var body: Node3D
 var room: RoomMap
 ## Muede Tiere rennen nicht.
@@ -86,6 +88,11 @@ func stop() -> void:
 			life.go_to(&"stand")
 		life.steer = 0.0
 		_finish(false)
+
+
+## Hoehe, auf der das Tier an diesem Ort abgesetzt wird.
+func resting_height(_at: Vector2) -> float:
+	return 0.0
 
 
 static func yaw_to(from: Vector2, to: Vector2) -> float:

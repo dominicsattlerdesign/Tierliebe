@@ -11,7 +11,7 @@ signal use_wanted(item: ItemData)
 const PETS := &"pets"
 
 const NEED_ICONS: Dictionary[StringName, String] = {
-	&"hunger": "bowl_dry", &"thirst": "drop", &"energy": "moon", &"joy": "star", &"cleanliness": "brush", &"affection": "heart",
+	&"hunger": "bowl_dry", &"thirst": "drop", &"energy": "moon", &"joy": "star", &"cleanliness": "brush", &"affection": "heart", &"water": "drop",
 }
 
 var inventory: Inventory
@@ -234,6 +234,13 @@ func _decorate(item: ItemData) -> void:
 	close()
 
 
+func _word(item: ItemData, key: StringName) -> String:
+	for entry in habitats:
+		if entry.id == item.habitat:
+			return entry.word(key)
+	return HabitatData.WORDS[key]
+
+
 func _own_button(button: Button, item: ItemData) -> void:
 	UiLook.tint(button, UiLook.TEAL, Color.WHITE, 25, 8)
 	if item is PetItemData:
@@ -241,7 +248,7 @@ func _own_button(button: Button, item: ItemData) -> void:
 		button.pressed.connect(func() -> void: use_wanted.emit(item))
 	elif inventory.is_equipped(item):
 		var collar := item.slot == &"collar"
-		button.text = "Ablegen" if collar else "Im Käfig" if item is BeddingData else "Ist im Zimmer" if item is SurfaceData else "Steht im Raum"
+		button.text = "Ablegen" if collar else _word(item, &"in_use") if item is BeddingData or item is TankData or item is TechData else "Ist im Zimmer" if item is SurfaceData else "Steht im Raum"
 		button.disabled = not collar
 		UiLook.tint(button, UiLook.CORAL, Color.WHITE, 25, 8)
 		button.pressed.connect(func() -> void: inventory.unequip(item.slot))
@@ -257,7 +264,7 @@ func _own_button(button: Button, item: ItemData) -> void:
 	elif item is FurnitureData:
 		var there := furnishings.get(item.habitat) as Furnishing
 		var left := inventory.count(item.id) - (there.count(item.id) if there != null else 0)
-		button.text = "Aufstellen" if left > 0 else "Steht im Raum" if item.category == ItemData.Category.FURNITURE else "Steht im Käfig"
+		button.text = "Aufstellen" if left > 0 else "Steht im Raum" if item.category == ItemData.Category.FURNITURE else _word(item, &"standing")
 		button.disabled = left <= 0
 		button.pressed.connect(func() -> void: use_wanted.emit(item))
 	else:

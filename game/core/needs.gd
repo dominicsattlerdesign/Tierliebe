@@ -23,6 +23,8 @@ const ABSENCE_REST_PER_MINUTE := 2.0
 var absence_pace := 1.0
 ## Faktor auf das Absinken, z. B. 0 fuer Muedigkeit im Schlaf.
 var pace: Dictionary[StringName, float] = {}
+## Dasselbe dauerhaft, z. B. weil ein guter Filter das Wasser laenger klar haelt; gilt auch in der Abwesenheit.
+var steady_pace: Dictionary[StringName, float] = {}
 
 var _values: Dictionary[StringName, float] = {}
 
@@ -48,7 +50,9 @@ func data(need: StringName) -> NeedData:
 
 
 func is_low(need: StringName) -> bool:
-	return value(need) < data(need).low_below
+	var entry := data(need)
+	# Ein Fisch hat keinen Durst: Was es nicht gibt, fehlt auch nicht
+	return entry != null and value(need) < entry.low_below
 
 
 func set_value(need: StringName, new_value: float) -> void:
@@ -73,7 +77,7 @@ func add(need: StringName, points: float) -> float:
 ## Laesst Spielzeit vergehen.
 func pass_time(seconds: float) -> void:
 	for need in list:
-		var loss := HIGHEST / (need.minutes_to_empty * 60.0) * seconds * float(pace.get(need.id, 1.0))
+		var loss := HIGHEST / (need.minutes_to_empty * 60.0) * seconds * float(pace.get(need.id, 1.0)) * float(steady_pace.get(need.id, 1.0))
 		if loss > 0.0:
 			add(need.id, -loss)
 
@@ -87,7 +91,7 @@ func pass_absence(seconds: float) -> void:
 			set_value(need.id, value(need.id) + seconds / 60.0 * ABSENCE_REST_PER_MINUTE)
 			continue
 		var before := value(need.id)
-		var loss := minf(HIGHEST / (need.minutes_to_empty * 60.0) * seconds * ABSENCE_SPEED * absence_pace, ABSENCE_MAX_LOSS)
+		var loss := minf(HIGHEST / (need.minutes_to_empty * 60.0) * seconds * ABSENCE_SPEED * absence_pace * float(steady_pace.get(need.id, 1.0)), ABSENCE_MAX_LOSS)
 		set_value(need.id, minf(before, maxf(before - loss, ABSENCE_FLOOR)))
 
 

@@ -30,12 +30,14 @@ func _ready() -> void:
 	life = model.get_node(animal.life_path)
 	moods = model.get_node(animal.moods_path)
 	skeleton = model.get_node(animal.skeleton_path)
-	_fur = model.get_node(animal.fur_path)
+	if not animal.fur_path.is_empty():
+		_fur = model.get_node(animal.fur_path)
 	# Gaehnen soll etwas bedeuten; das Spiel entscheidet, wann
 	life.random_gestures = [&"lick"] as Array[StringName]
 	for bone in animal.touch_zones:
 		_zone_bones[bone] = skeleton.find_bone(bone)
-	walker = PetWalker.new()
+	walker = PetSwimmer.new() if animal.swims else PetWalker.new()
+	walker.animal = animal
 	walker.name = "Walker"
 	walker.life = life
 	walker.body = model
@@ -50,8 +52,8 @@ func _ready() -> void:
 
 
 func place(at: Vector2, yaw: float) -> void:
-	model.position = Vector3(at.x, 0.0, at.y)
-	model.rotation.y = yaw
+	model.position = Vector3(at.x, walker.resting_height(at), at.y)
+	model.rotation = Vector3(0.0, yaw, 0.0)
 
 
 func spot() -> Vector2:
@@ -65,6 +67,11 @@ func head_position() -> Vector3:
 ## Ort eines Knochens in den Koordinaten des Zuhauses.
 func _in_home(bone: int) -> Vector3:
 	return to_local(skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin)
+
+
+## Wo das Maul ist.
+func mouth_position() -> Vector3:
+	return _in_home(_bone(&"lip_lower"))
 
 
 ## Trifft ein Strahl (in den Koordinaten des Zuhauses) das Tier? Liefert {position, normal, zone, distance} oder {}.
@@ -114,14 +121,15 @@ func _process(delta: float) -> void:
 			_mood_now = wanted
 			moods.show_mood(wanted)
 	var tired := needs.is_low(&"energy")
-	walker.may_run = not tired and needs.value(&"joy") > 25.0
-	walker.pace = 0.8 if tired else 1.0
+	var dull := needs.is_low(&"water")
+	walker.may_run = not tired and not dull and needs.value(&"joy") > 25.0
+	walker.pace = 0.8 if tired or dull else 1.0
 
 
 func _mood_from_needs() -> StringName:
 	if needs.is_low(&"energy"):
 		return &"tired"
-	for need: StringName in [&"hunger", &"thirst", &"joy", &"affection"]:
+	for need: StringName in [&"hunger", &"thirst", &"joy", &"affection", &"water"]:
 		if needs.is_low(need):
 			return &"sad"
 	if needs.value(&"joy") > 80.0 and needs.value(&"affection") > 65.0:
@@ -135,6 +143,8 @@ func _bone(bone: StringName) -> int:
 
 ## Je schmutziger, desto zerzauster. In Stufen, weil jede Aenderung das Fell neu einstellt.
 func _show_cleanliness() -> void:
+	if _fur == null:
+		return
 	var messy := snappedf(1.0 - smoothstep(15.0, 65.0, needs.value(&"cleanliness")), 0.125)
 	if messy != _messy:
 		_messy = messy

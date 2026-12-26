@@ -40,7 +40,7 @@ func _ready() -> void:
 
 func feed(item: ItemData) -> bool:
 	if world.feeding.has_food():
-		said.emit("Im Napf ist noch etwas.")
+		said.emit(_word(&"still_food"))
 	elif needs.value(&"hunger") > 92.0:
 		said.emit("%s ist pappsatt." % pet_name)
 	elif inventory.take(item.id):
@@ -100,7 +100,7 @@ func _send(activity: NodePath, role: StringName, missing: String) -> void:
 ## Frische Einstreu, derselben oder einer anderen Sorte.
 func change_bedding(item: BeddingData) -> void:
 	if inventory.is_equipped(item) and needs.value(&"cleanliness") > 92.0:
-		said.emit("Die Einstreu ist noch ganz frisch.")
+		said.emit(_word(&"bedding_fresh"))
 		return
 	inventory.equip(item)
 	poured.emit(&"bedding")
@@ -108,7 +108,36 @@ func change_bedding(item: BeddingData) -> void:
 		needs.add(need, item.effects[need])
 	for i in 5:
 		sparkled.emit(&"star", Vector3(randf_range(-0.35, 0.35) * world.map.size.x, 0.3, randf_range(-0.35, 0.35) * world.map.size.y), 1)
-	said.emit("Alles frisch und kuschelig!")
+	said.emit(_word(&"bedding_new"))
+
+
+## Das Kind schaut einfach zu; das Tier freut sich darueber und zeigt, was es kann.
+func watch() -> void:
+	if is_asleep():
+		said.emit("Psst, %s schläft gerade." % pet_name)
+	elif not brain.is_doing(^"Watch"):
+		brain.request(^"Watch")
+		said.emit("Schau %s ein bisschen zu." % pet_name)
+
+
+## Wasserpflege im Aquarium.
+func freshen_water() -> void:
+	if needs.value(&"water") > 92.0:
+		said.emit("Das Wasser ist noch ganz klar.")
+		return
+	poured.emit(&"water")
+	(world.home as Aquarium).change_water()
+	needs.add(&"water", 45.0)
+	said.emit("Frisches Wasser! Das tut %s gut." % pet_name)
+
+
+func next_light() -> void:
+	said.emit((world.home as Aquarium).next_light())
+	needs.add(&"joy", 1.0)
+
+
+func _word(key: StringName) -> String:
+	return pet.animal.habitat.word(key)
 
 
 func send_to_bed() -> void:
@@ -160,7 +189,7 @@ func stroke(tool: ItemData, meters: float, delta: float, hit: Dictionary) -> boo
 		return false
 	stroked.emit(tool)
 	var asleep := is_asleep()
-	if not asleep:
+	if not asleep and hit.zone != &"glass":
 		brain.find(^"Enjoy").touched()
 		if not brain.is_doing(^"Enjoy") and not pet.life.is_acting() and not brain.is_doing(^"Eat") and not brain.is_doing(^"Drink"):
 			brain.request(^"Enjoy")
@@ -176,8 +205,8 @@ func stroke(tool: ItemData, meters: float, delta: float, hit: Dictionary) -> boo
 			pet.react(&"happy", 3.5)
 	var clean := needs.value(&"cleanliness") >= 99.5
 	if clean and not _praised and tool != null:
-		said.emit("%s ist blitzsauber!" % pet_name)
-		sparkled.emit(&"star", pet.head_position() + Vector3.UP * 0.3, 8)
+		said.emit(_word(&"clean").replace("%s", pet_name))
+		sparkled.emit(&"star", hit.position if hit.zone == &"glass" else pet.head_position() + Vector3.UP * 0.3, 8)
 	_praised = clean
 	return true
 

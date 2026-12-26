@@ -50,7 +50,7 @@ func is_faded(piece: Furnishing.Placed) -> bool:
 
 
 func _in_the_way(piece: Furnishing.Placed) -> bool:
-	if piece.data.flat or piece.data.is_essential() or decorator.active:
+	if piece.data.flat or piece.data.soft or piece.data.floats or piece.data.is_essential() or decorator.active:
 		return false
 	var to_piece := piece.node.global_transform.affine_inverse()
 	var eye := to_piece * rig.camera.global_position
@@ -83,7 +83,9 @@ func _body_points(width: float) -> Array[Vector3]:
 	var up := pet.global_basis.y
 	var center := pet.model.global_position
 	var side := rig.camera.global_basis.x * width * up.length()
-	return [pet.to_global(pet.head_position()), center + up * 0.35, center + up * 0.3 + side, center + up * 0.3 - side]
+	# Der Fisch hat seinen Ursprung in der Mitte, nicht an den Pfoten
+	var middle := center + up * (0.0 if pet.animal.swims else 0.3)
+	return [pet.to_global(pet.head_position()), middle + up * 0.05, middle + side, middle - side]
 
 
 func _own_materials(piece: Furnishing.Placed) -> Array:

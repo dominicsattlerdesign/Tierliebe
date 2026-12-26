@@ -112,6 +112,22 @@ def hamster():
     save("pour_bedding", mix(1.5, [(i * .22, noise(.42, 900, 5200) * np.sin(np.pi * t_(.42) / .42) ** 1.3 * v) for i, v in enumerate((.6, 1, .8, 1, .6))]), .17)
 
 
+def goldfish():
+    # Goldfisch: blubbernde, runde Laute; dazu Blasen, Tropfen und das Wischen auf der Scheibe
+    def blub(f0, f1, s, v=1.):
+        t = t_(s)
+        return np.sin(2 * np.pi * np.cumsum(f0 + (f1 - f0) * (t / s) ** 1.6) / SR) * np.sin(np.pi * t / s) ** .7 * v
+    save("blub_happy_1", mix(.42, [(0, blub(420, 900, .09)), (.13, blub(520, 1150, .10)), (.27, blub(640, 1400, .11))]), .22)
+    save("blub_happy_2", mix(.34, [(0, blub(500, 1200, .12)), (.16, blub(700, 1500, .13))]), .22)
+    save("blub_happy_3", mix(.6, [(i * .1, blub(f, f * 2, .085)) for i, f in enumerate((430, 540, 480, 620, 720))]), .20)
+    save("blub_sad", mix(.8, [(0, blub(560, 330, .30)), (.36, blub(440, 240, .38))]), .20)
+    save("blub_yawn", mix(1.1, [(0, blub(260, 640, .5)), (.5, blub(620, 220, .55))]), .18)
+    save("bubbles", mix(2.2, [(.5 + i * .4 + rng.uniform(0, .1) + j * .07, blub(rng.uniform(500, 900), rng.uniform(1300, 2200), .06, rng.uniform(.5, 1))) for i in range(4) for j in range(3)]), .17)
+    save("drip", mix(.22, [(0, blub(900, 2300, .05)), (.05, blub(1300, 2700, .07, .4))]), .14)
+    save("wipe", noise(.34, 700, 2600) * np.sin(np.pi * t_(.34) / .34) ** 1.4 * (1 + .5 * np.sin(2 * np.pi * 21 * t_(.34))), .12)
+    save("pour_gravel", mix(1.4, [(rng.uniform(0, 1.15), noise(.03, 1500, 6500) * env(t_(.03), .001, .007) * rng.uniform(.3, 1)) for _ in range(120)]), .2)
+
+
 def music_sleep():
     """Schlafmusik: ruhige Spieluhr mit weichem Teppich, 16 Takte, nahtlos wiederholbar."""
     beat = 60 / 76
@@ -218,3 +234,4 @@ effects()
 music_sleep()
 music()
 hamster()  # zuletzt, damit der Zufall fuer Musik und Fuchs gleich bleibt
+goldfish()

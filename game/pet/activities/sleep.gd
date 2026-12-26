@@ -49,12 +49,17 @@ func run() -> void:
 	if not bed.is_empty():
 		if not await walk_to(bed.spot, bed.yaw, true):
 			return
+	elif pet.walker is PetSwimmer:
+		# Ein Fisch ruht an einer freien Stelle dicht ueber dem Boden
+		(pet.walker as PetSwimmer).swim_to((world.map as WaterMap).resting_place(pet.model.position))
+		if not await pet.walker.finished or cancelled:
+			return
 	if not await posture(&"sleep"):
 		return
 	fell_asleep.emit()
 	needs.pace[&"energy"] = 0.0
 	# Im Schlaf vergehen Hunger und Durst langsamer oder gar nicht
-	for need: StringName in [&"hunger", &"thirst", &"joy", &"affection", &"cleanliness"]:
+	for need: StringName in [&"hunger", &"thirst", &"joy", &"affection", &"cleanliness", &"water"]:
 		needs.pace[need] = pet.animal.asleep_pace
 	var slept := 0.0
 	while not cancelled and (needs.value(&"energy") < goal or slept < shortest):

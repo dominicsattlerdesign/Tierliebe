@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/data/item_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/aquarium/glass_magnet.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/glass_magnet.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"glass_magnet"
+title = "Scheibenmagnet"
+description = "Putzt doppelt so schnell."
+category = 4
+price = 90
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"aquarium"
+effects = Dictionary[StringName, float]({&"cleanliness": 6.0, &"water": 0.6})

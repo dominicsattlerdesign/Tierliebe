@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/aquarium/deco_stones.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/deco_stones.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"deco_stones"
+title = "Dekorative Steine"
+description = "Rund geschliffene Steine zum Umschwimmen."
+category = 12
+price = 35
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"aquarium"
+effects = Dictionary[StringName, float]({&"joy": 2.0})
+footprint = Vector2(1.47, 1.02)

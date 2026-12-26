@@ -51,7 +51,7 @@ func _process(_delta: float) -> void:
 
 ## Wie viele Stueck davon noch nicht im Raum stehen.
 func in_storage(item: ItemData) -> int:
-	return inventory.count(item.id) - furnishing.count(item.id)
+	return inventory.count(item.id) - furnishing.count(item.id) if item is FurnitureData else 0
 
 
 func select(piece: Furnishing.Placed) -> void:
@@ -81,7 +81,7 @@ func drag(from: Vector3, direction: Vector3) -> void:
 	var at: Variant = _floor(from, direction)
 	if _dragging and at != null:
 		_wanted = furnishing.clamp_to_room(selected.data, ((at as Vector2) + _grab).snappedf(STEP), selected.yaw)
-		selected.node.position = Vector3(_wanted.x, 0.04, _wanted.y)
+		selected.node.position = Vector3(_wanted.x, furnishing.height_of(selected.data) + 0.04, _wanted.y)
 		_show_ring()
 
 
@@ -133,7 +133,7 @@ func _drop() -> void:
 		_dragging = false
 		if not furnishing.move(selected, _wanted, selected.yaw):
 			said.emit("Da ist kein Platz.")
-			selected.node.position = Vector3(selected.spot.x, 0.0, selected.spot.y)
+			selected.node.position = Vector3(selected.spot.x, furnishing.height_of(selected.data), selected.spot.y)
 
 
 func _show_ring() -> void:
@@ -141,11 +141,11 @@ func _show_ring() -> void:
 	if selected != null:
 		var at := _wanted if _dragging else selected.spot
 		(_ring.mesh as BoxMesh).size = Vector3(selected.data.footprint.x + 0.12, 0.012, selected.data.footprint.y + 0.12)
-		_ring.position = Vector3(at.x, 0.055 if selected.data.flat else 0.05, at.y)
+		_ring.position = Vector3(at.x, furnishing.height_of(selected.data) + (0.055 if selected.data.flat else 0.05), at.y)
 		_ring.rotation.y = selected.yaw
 		_ring_material.albedo_color = Color(0.45, 0.8, 0.55, 0.5) if furnishing.fits(selected.data, at, selected.yaw, selected) else Color(0.93, 0.42, 0.38, 0.55)
 
 
 func _floor(from: Vector3, direction: Vector3) -> Variant:
-	var hit: Variant = Plane(Vector3.UP, 0.0).intersects_ray(from, direction)
+	var hit: Variant = Plane(Vector3.UP, furnishing.height_of(selected.data)).intersects_ray(from, direction)
 	return null if hit == null else Vector2(hit.x, hit.z)

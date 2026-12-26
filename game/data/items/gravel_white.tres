@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="GravelData" format=3]
+
+[ext_resource type="Script" path="res://game/data/gravel_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/aquarium/gravel_white.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/gravel_white.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"gravel_white"
+title = "Weißer Kies"
+description = "Hell und freundlich."
+category = 16
+price = 30
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"aquarium"
+effects = Dictionary[StringName, float]({&"cleanliness": 40.0})
+slot = &"aquarium_gravel"
+colors = Array[Color]([Color(0.965, 0.945, 0.910, 1), Color(0.910, 0.886, 0.847, 1), Color(1.000, 0.992, 0.973, 1), Color(0.855, 0.839, 0.812, 1)])
+sand = false

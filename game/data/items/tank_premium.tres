@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TankData" format=3]
+
+[ext_resource type="Script" path="res://game/data/tank_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/furniture/tank_premium.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/tank_premium.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"tank_premium"
+title = "Premium-Aquarium"
+description = "Riesig, mit goldenem Rahmen und viel Tiefe."
+category = 14
+price = 700
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"aquarium"
+slot = &"tank"
+footprint = Vector2(2.18, 1.16)
+role = &"tank"
+inside = Vector3(1.95, 0.92, 0.96)
+glass_at = 0.5
+lamp_back = 0.192
+lamp_width = 0.72

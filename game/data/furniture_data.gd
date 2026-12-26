@@ -6,14 +6,19 @@ extends ItemData
 @export var footprint := Vector2.ONE
 ## Liegt flach (Teppich): Das Tier geht darueber, und anderes darf darauf stehen.
 @export var flat := false
-## Aufgabe im Raum: bed, feeding, cage, im Gehege auch food_bowl, water, wheel, tunnel, toy; leer = nur Deko.
+## Schwimmt oben auf dem Wasser und stoesst nur an andere Schwimmpflanzen.
+@export var floats := false
+## Weich wie eine Wasserpflanze: Das Tier darf hindurch.
+@export var soft := false
+## Aufgabe im Raum: bed, feeding, cage, im Gehege auch food_bowl, water, wheel, tunnel, toy; im Aquarium hide, arch, bubbler;
+## leer = nur Deko.
 @export var role: StringName = &""
 ## Hat eine Aufgabe, darf aber trotzdem weggeraeumt werden.
 @export var optional := false
 ## Liege- oder Standhoehe fuer das Tier darin.
 @export var surface_height := 0.0
 @export_group("Begehbar")
-## Eingang vorn: So weit vor der Mitte liegt der Punkt vor der Tuer. 0 = keine Tuer.
+## Eingang vorn: So weit vor der Mitte liegt der Punkt vor der Tuer. 0 = keine Tuer. Ein Torbogen (arch) hat dahinter noch einen.
 @export var entrance := 0.0
 ## Tunnel laengs X: So weit neben der Mitte liegen die Punkte vor beiden Oeffnungen. 0 = kein Tunnel.
 @export var passage := 0.0

@@ -36,7 +36,7 @@ func prepare(new_animal: AnimalData, state: GameState) -> void:
 
 ## Verbindet die Teile miteinander.
 func connect_parts(camera: Camera3D) -> void:
-	map = RoomMap.new(size, animal.walk_radius)
+	map = _make_map()
 	needs.absence_pace = animal.absence_pace
 	furnishing.room_size = size
 	world.map = map
@@ -51,6 +51,30 @@ func connect_parts(camera: Camera3D) -> void:
 	pet.walker.ground = world.ground_height
 	furnishing.changed.connect(_on_furniture_changed)
 	care.sparkled.connect(effects.sparkle)
+
+
+func _make_map() -> RoomMap:
+	return RoomMap.new(size, animal.walk_radius)
+
+
+## Wie die Kamera dieses Zuhause zeigt.
+func view() -> CameraView:
+	return animal.habitat.view
+
+
+## Worauf Buerste, Shampoo und Co. wirken: das Fell des Tiers. Wie Pet.touch().
+func care_target(_tool: ItemData, from: Vector3, direction: Vector3) -> Dictionary:
+	return pet.touch(from, direction)
+
+
+## Beim Pflegen faehrt die Kamera ans Tier heran.
+func comes_close_for_care() -> bool:
+	return true
+
+
+## Mit leerer Hand auf etwas getippt, das nur dieses Zuhause kennt; false = nichts davon.
+func tapped(_from: Vector3, _direction: Vector3) -> bool:
+	return false
 
 
 func _on_furniture_changed() -> void:
