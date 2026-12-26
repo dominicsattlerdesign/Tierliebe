@@ -16,7 +16,8 @@ INSIDE, FLOOR_AT = (1.73, 1.15, .84), .56
 
 
 def cage():
-    """Glaskaefig mit Holzrahmen auf einem niedrigen Schraenkchen."""
+    """Glaskaefig mit Holzrahmen auf einem niedrigen Schraenkchen. Die Eckpfosten sind eigene Objekte, damit das Spiel sie
+    einzeln durchscheinend machen kann (Enclosure sucht Namen, die mit "post" beginnen)."""
     w, d, h = INSIDE
     wood, dark, light = mat("wood_body", WOOD), mat("wood_leg", DARK), mat("wood_light", LIGHT)
     glass = mat("pane_clear", "DFF1F2", .03)
@@ -29,9 +30,10 @@ def cage():
     for s in (-1, 1):
         p += [box((w + 2 * t, t, z1 - z0), wood, (0, s * (d / 2 + t / 2), (z0 + z1) / 2), .012), box((t, d, z1 - z0), wood, (s * (w / 2 + t / 2), 0, (z0 + z1) / 2), .012)]
     top = FLOOR_AT + h
+    out = {"cage": p}
     for sx in (-1, 1):
         for sy in (-1, 1):
-            p.append(box((.045, .045, top - z1 + .03), wood, (sx * (w / 2 + .014), sy * (d / 2 + .014), (top + z1) / 2), .014))
+            out[f"post_{len(out)}"] = [box((.045, .045, top - z1 + .03), wood, (sx * (w / 2 + .014), sy * (d / 2 + .014), (top + z1) / 2), .014)]
     for s in (-1, 1):
         p += [box((w + .09, .05, .05), wood, (0, s * (d / 2 + .014), top), .018), box((.05, d + .09, .05), wood, (s * (w / 2 + .014), 0, top), .018)]
         p += [box((w, .006, top - z1), glass, (0, s * (d / 2 + .010), (top + z1) / 2), .001), box((.006, d, top - z1), glass, (s * (w / 2 + .010), 0, (top + z1) / 2), .001)]
@@ -39,7 +41,8 @@ def cage():
     metal = mat("metal_wire", "F1EDE4")
     p += [tube([(x, -d / 2, top + .008), (x, d / 2, top + .008)], .0045, metal, n=6, k=1) for x in np.linspace(-w / 2, w / 2, 25)[1:-1]]
     p += [tube([(-w / 2, y, top + .014), (w / 2, y, top + .014)], .006, metal, n=6, k=1) for y in (-d / 4, 0, d / 4)]
-    return p + [cut(HEART * .13, .035, mat("ceramic_loveheart", "F0708A"), (0, -d / 2 - .04, top + .005), bevel=.010)]
+    p.append(cut(HEART * .13, .035, mat("ceramic_loveheart", "F0708A"), (0, -d / 2 - .04, top + .005), bevel=.010))
+    return out
 
 
 # --- Bausteine ---------------------------------------------------------------------------------------------------

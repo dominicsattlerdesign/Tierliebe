@@ -102,7 +102,7 @@ func visit(wanted: PetHome) -> void:
 	hud.hand.use_home(current)
 	hud.decorator.use_home(current)
 	see_through.pet = current.pet
-	see_through.cage = current.furnishing if current.is_enclosure() else null
+	see_through.enclosure = current as Enclosure
 	if current.is_enclosure():
 		rig.enter(current)
 	else:

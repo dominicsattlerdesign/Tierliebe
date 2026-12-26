@@ -135,6 +135,34 @@ def rest_in(p, amount):
 
 # --- Trippeln und Rennen ---------------------------------------------------------------------------------------
 
+# Drehpunkt der runden Zehen (vor dem Knoechel, Radius), aus der Form der Pfoten gemessen
+TOES = {"front": (.065, .040), "hind": (.125, .048)}
+HEEL = .025
+ANKLE = .065
+
+
+def roll(kind, pitch):
+    """Weg des Knoechels, wenn die Pfote um pitch Grad (+ = Zehen nach unten) auf dem Boden abrollt, ohne zu rutschen."""
+    ahead, radius = TOES[kind] if pitch > 0 else (HEEL, 0.)
+    center = np.array([0, -ahead, radius - ANKLE])
+    return center - rot(x=pitch) @ center - [0, radius * np.radians(pitch), 0]
+
+
+_fox_walk = fox.walk
+
+
+def walk(rig, phase, amount=1.):
+    """Koerper wie beim Fuchs, aber die Pfoten rollen ueber die eigenen, laengeren Zehen ab."""
+    p = _fox_walk(rig, phase, amount)
+    for (kind, s), (ankle, _) in fox._stand(p).items():
+        y, lift, pitch = fox._step((phase + fox.WALK_OFFSET[kind, s]) % 1)
+        ankle = ankle + amount * np.array([0, fox.WALK_REACH[kind] * y, fox.WALK_LIFT[kind] * lift]) + roll(kind, pitch * amount)
+        p.leg(kind, s, ankle, 1 if kind == "hind" else -1, paw=pitch * amount)
+    if amount < .25:                                                 # im Stand exakt die Ruhepose
+        fox._plant(p, 1 - float(smoothstep(0, .25, amount)))
+    return p
+
+
 RUN_OFFSET = {("hind", "L"): 0., ("front", "R"): .08, ("hind", "R"): .5, ("front", "L"): .58}
 
 
@@ -153,11 +181,9 @@ def run(rig, phase, wheel=False):
     for (kind, s), (ankle, _) in fox._stand(p).items():
         y, lift, pitch = fox._step((phase + RUN_OFFSET[kind, s]) % 1, fox.RUN_STANCE)
         p.shift[f"{kind}_upper_leg_{s}"] = np.array([0, .022 * y, .008 * lift])
-        bone = f"{kind}_paw_{s}"
         pitch *= .7
-        toe = (fox._toe(p, bone) if pitch > 0 else fox._heel(p, bone)) - p.rest[bone][:3, 3]
         ankle += np.array([0, fox.RUN_REACH * y, fox.RUN_LIFT[kind] * lift + (.022 * extra if kind == "front" else 0.)])
-        ankle += toe - rot(x=pitch) @ toe
+        ankle += roll(kind, pitch)
         p.leg(kind, s, ankle, 1 if kind == "hind" else -1, paw=pitch)
     return p
 
@@ -361,6 +387,6 @@ def install():
     fox.RUN_SECONDS, fox.RUN_STANCE, fox.RUN_REACH, fox.RUN_LIFT = 10 / 30, .42, .074, {"front": .044, "hind": .040}
     fox.RUN_SPEED = 2 * fox.RUN_REACH / (fox.RUN_STANCE * fox.RUN_SECONDS)
     fox.TURNS = {45: (2, .55), 90: (3, .85), 180: (5, 1.35)}
-    fox.POSTURES, fox.between, fox.hold, fox.run = POSTURES, between, hold, run
+    fox.POSTURES, fox.between, fox.hold, fox.walk, fox.run = POSTURES, between, hold, walk, run
     fox.JOY_SECONDS, fox.PLAY_SECONDS, fox.EAT_SECONDS = JOY_SECONDS, PLAY_SECONDS, EAT_SECONDS
     fox.joy, fox.play, fox.eat, fox.drink = joy, play, eat, drink

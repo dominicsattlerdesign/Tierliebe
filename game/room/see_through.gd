@@ -6,12 +6,12 @@ const FADED := 0.16
 const SECONDS := 0.3
 
 @export var furnishing: Furnishing
-## Einrichtung des Geheges, das gerade besucht wird; sonst null.
-var cage: Furnishing
-
 @export var pet: Pet
 @export var rig: FollowCamera
 @export var decorator: Decorator
+
+## Das Gehege, das gerade besucht wird; sonst null.
+var enclosure: Enclosure
 
 ## Moebel -> [Deckkraft, eigene Materialien]. Nur, solange es nicht ganz deckend ist.
 var _fading: Dictionary[Furnishing.Placed, Array] = {}
@@ -20,10 +20,12 @@ var _depth: StandardMaterial3D
 
 func _process(delta: float) -> void:
 	var pieces := furnishing.placed.duplicate()
-	if cage != null:
-		pieces.append_array(cage.placed)
+	if enclosure != null:
+		pieces.append_array(enclosure.furnishing.placed)
+		pieces.append_array(enclosure.posts)
 	for piece: Furnishing.Placed in pieces:
-		var goal := FADED if _in_the_way(piece) else 1.0
+		var blocks := _post_in_the_way(piece) if piece.data == null else _in_the_way(piece)
+		var goal := FADED if blocks else 1.0
 		if goal < 1.0 and not _fading.has(piece):
 			_fading[piece] = [1.0, _own_materials(piece)]
 		if not _fading.has(piece):
@@ -58,12 +60,30 @@ func _in_the_way(piece: Furnishing.Placed) -> bool:
 		# Im Laufrad und durch die Haustuer sieht man das Tier auch so
 		if piece.data.role == &"wheel" or eye.z > piece.bounds.end.z:
 			return false
-	# Kopf, Rumpf und beide Seiten: Eine verdeckte Pfote allein zaehlt noch nicht
-	var side := rig.camera.global_basis.x * 0.25 * up.length()
+	# Eine verdeckte Pfote allein zaehlt noch nicht
 	var hidden := 0
-	for point: Vector3 in [pet.to_global(pet.head_position()), center + up * 0.35, center + up * 0.3 + side, center + up * 0.3 - side]:
+	for point in _body_points(0.25):
 		hidden += int(piece.bounds.grow(-0.04).intersects_segment(eye, to_piece * point) != null)
 	return hidden >= 2
+
+
+## Ein schmaler Pfosten verdeckt nie viel auf einmal, stoert aber schon vor dem Gesicht. Ist er einmal blass, bleibt er
+## es etwas laenger, sonst flackert er, wenn das Tier daran entlanglaeuft.
+func _post_in_the_way(post: Furnishing.Placed) -> bool:
+	if decorator.active:
+		return false
+	var to_post := post.node.global_transform.affine_inverse()
+	var eye := to_post * rig.camera.global_position
+	var bounds := post.bounds.grow(0.05 if _fading.has(post) else 0.02)
+	return _body_points(0.32).any(func(point: Vector3) -> bool: return bounds.intersects_segment(eye, to_post * point) != null)
+
+
+## Kopf, Rumpf und beide Seiten des Tiers; width = halbe Breite in seinen eigenen Metern.
+func _body_points(width: float) -> Array[Vector3]:
+	var up := pet.global_basis.y
+	var center := pet.model.global_position
+	var side := rig.camera.global_basis.x * width * up.length()
+	return [pet.to_global(pet.head_position()), center + up * 0.35, center + up * 0.3 + side, center + up * 0.3 - side]
 
 
 func _own_materials(piece: Furnishing.Placed) -> Array:

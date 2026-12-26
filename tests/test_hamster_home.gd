@@ -169,6 +169,16 @@ func _test_camera() -> void:
 	var middle := rig.camera.unproject_position(home.to_global(Vector3(0, 1.0, 0)))
 	_check(middle.distance_to(root.get_visible_rect().size / 2.0) < 110.0, "der Kaefig ist in der Mitte des Bildes")
 	_check(room.see_through.pet == home.pet and room.hand().pet == home.pet and room.decorator().furnishing == home.furnishing, "Hand und Einrichten gelten jetzt dem Hamster")
+	# Jeden Pfosten einmal genau vor das Tier bringen
+	_check((home as Enclosure).posts.size() == 4, "vier Eckpfosten")
+	home.pet.place(Vector2(0, 0.4), 0.0)
+	home.process_mode = Node.PROCESS_MODE_DISABLED
+	for post in (home as Enclosure).posts:
+		var way := post.node.to_global(post.bounds.get_center()) - home.pet.global_position
+		rig.set_view(rad_to_deg(atan2(way.x, way.z)), 12.0, 1.8)
+		await _wait(1.5)
+		_check(room.see_through.is_faded(post) and (home as Enclosure).posts.filter(room.see_through.is_faded).size() == 1, "nur der Pfosten vor Kruemel wird durchscheinend")
+	home.process_mode = Node.PROCESS_MODE_INHERIT
 	rig.set_view(90.0, 60.0, 0.1)
 	await _wait(2.0)
 	_check(absf(rig.camera.position.z - rig.view.min_distance) < 0.05, "Drehen und Zoomen im Kaefig, mit Grenze")

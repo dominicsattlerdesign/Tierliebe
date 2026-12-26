@@ -36,8 +36,9 @@ func _initialize() -> void:
 				seam = maxf(seam, (animation.track_get_key_value(track, 0) as Quaternion).angle_to(animation.track_get_key_value(track, animation.track_get_key_count(track) - 1)))
 	_check(seam < 0.02, "Schleifen schliessen nahtlos (%.3f)" % seam)
 	for clip: Array in [[&"walk", life.walk_speed], [&"run", life.run_speed]]:
-		var slip := _slip(life, skeleton, clip[0], clip[1])
-		_check(slip < 0.2, "%s: Pfoten rutschen kaum (%.0f %% des Tempos)" % [clip[0], slip * 100])
+		var soles := _soles(life, skeleton, body, clip[0], clip[1])
+		_check(soles[0] < 0.12, "%s: Sohlen am Boden rutschen nicht (%.0f %% des Tempos)" % [clip[0], soles[0] * 100])
+		_check(soles[1] < 0.004, "%s: Zehen tauchen nicht in den Boden (%.1f mm)" % [clip[0], soles[1] * 1000])
 	print("Verhalten")
 	life.player.play(&"idle")
 	for posture: StringName in [&"sleep", &"stand", &"run", &"sit", &"stand"]:
@@ -53,29 +54,54 @@ func _initialize() -> void:
 	quit(mini(_failed, 1))
 
 
-## Groesste mittlere Abweichung einer stehenden Pfote vom Lauftempo, als Anteil. Das Abrollen zaehlt mit, deshalb nie ganz 0.
-func _slip(life: IdleLife, skeleton: Skeleton3D, clip: StringName, speed: float) -> float:
+## Rechnet die Haut der Pfoten nach: [wie stark sie am Boden rutschen (Anteil des Tempos), wie tief sie einsinken (m)].
+func _soles(life: IdleLife, skeleton: Skeleton3D, body: MeshInstance3D, clip: StringName, speed: float) -> Array[float]:
+	const STEPS := 40
+	var arrays := body.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var each := bones.size() / points.size()
+	var binds: Array[int] = []
+	for i in body.skin.get_bind_count():
+		var named := skeleton.find_bone(body.skin.get_bind_name(i))
+		binds.append(named if named >= 0 else body.skin.get_bind_bone(i))
 	life.player.play(clip)
 	var length := life.player.current_animation_length
-	var worst := 0.0
+	var slip := 0.0
+	var depth := 0.0
 	for foot: String in ["front_paw_L", "front_paw_R", "hind_paw_L", "hind_paw_R"]:
 		var bone := skeleton.find_bone(foot)
-		var heights: Array[float] = []
-		var places: Array[float] = []
-		for i in 41:
-			life.player.seek(length * i / 40.0, true)
-			var at := skeleton.get_bone_global_pose(bone) * Vector3(0, 0.05, 0)
-			heights.append(at.y)
-			places.append(at.z)
-		var lowest: float = heights.min()
+		var sole: Array[int] = []
+		for v in points.size():
+			var own := 0.0
+			for k in each:
+				if binds[bones[v * each + k]] == bone:
+					own += weights[v * each + k]
+			if own > 0.6 and points[v].y < 0.05:
+				sole.append(v)
+		var before: PackedVector3Array = []
 		var sum := 0.0
 		var count := 0
-		for i in 40:
-			if heights[i] < lowest + 0.006 and heights[i + 1] < lowest + 0.006:
-				sum += (places[i + 1] - places[i]) / (length / 40.0)
-				count += 1
-		worst = maxf(worst, absf(sum / maxi(count, 1) + speed) / speed)
-	return worst
+		for step in STEPS + 1:
+			life.player.seek(length * step / STEPS, true)
+			var moved: Array[Transform3D] = []
+			for i in binds.size():
+				moved.append(skeleton.get_bone_global_pose(binds[i]) * body.skin.get_bind_pose(i))
+			var now: PackedVector3Array = []
+			for v in sole:
+				var at := Vector3.ZERO
+				for k in each:
+					at += moved[bones[v * each + k]] * points[v] * weights[v * each + k]
+				now.append(at)
+				depth = maxf(depth, -at.y)
+			for j in before.size():
+				if before[j].y < 0.005 and now[j].y < 0.005:
+					sum += absf((now[j].z - before[j].z) / (length / STEPS) + speed)
+					count += 1
+			before = now
+		slip = maxf(slip, sum / maxi(count, 1) / speed)
+	return [slip, depth]
 
 
 func _until(limit: float, done: Callable) -> bool:

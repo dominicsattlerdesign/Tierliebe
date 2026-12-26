@@ -108,5 +108,4 @@ und einen Eintrag in `GameState.parts`. Gekauftes wird sofort gespeichert; Gegen
 - Größeres oder zweites Zimmer
 - Töne und Musik sind rechnerisch erzeugt und nur gemessen, nicht nach Gehör abgestimmt
 - Beim Gehen durch enge Stellen kann der Schwanz Möbel berühren
-- Auf dem Handy lief Prototyp 22 laut Test flüssig; mit zwei Tieren (Prototyp 23) ist es noch nicht geprüft
-- Nah am Käfig kann ein Eckpfosten das Tier verdecken; dann hilft Drehen
+- Auf dem Handy lief Prototyp 22 laut Test flüssig; mit zwei Tieren (ab Prototyp 23) ist es noch nicht geprüft

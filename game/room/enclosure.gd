@@ -9,6 +9,8 @@ extends PetHome
 
 ## Einrichtung des Wohnzimmers, in der das Gehege als Moebel steht.
 var stands_in: Furnishing
+## Die Eckpfosten; SeeThrough blendet sie aus, wenn einer das Tier verdeckt.
+var posts: Array[Furnishing.Placed] = []
 
 var _bedding: BeddingData
 var _floor: Node3D
@@ -32,6 +34,7 @@ func connect_parts(camera: Camera3D) -> void:
 		if need == &"cleanliness":
 			_show_dirt())
 	_follow_piece()
+	_find_posts()
 
 
 func use_bedding(item: BeddingData) -> void:
@@ -64,6 +67,18 @@ func _follow_piece() -> void:
 	var piece := stands_in.find(animal.habitat.piece) if stands_in != null else null
 	if piece != null:
 		transform = piece.node.transform * Transform3D(Basis.from_scale(Vector3.ONE * scale_in_room), Vector3.UP * floor_height)
+
+
+func _find_posts() -> void:
+	var piece := stands_in.find(animal.habitat.piece) if stands_in != null else null
+	if piece == null:
+		return
+	for mesh in PropLook.meshes(piece.node):
+		if mesh.name.begins_with("post"):
+			var post := Furnishing.Placed.new()
+			post.node = mesh
+			post.bounds = mesh.get_aabb()
+			posts.append(post)
 
 
 func _on_furniture_changed() -> void:

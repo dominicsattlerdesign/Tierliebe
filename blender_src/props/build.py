@@ -24,9 +24,11 @@ def main():
             if wanted and name not in wanted:
                 continue
             bpy.ops.wm.read_factory_settings(use_empty=True)
-            ob = kit.join(name, make())
+            made = make()                                                # Liste von Teilen oder {Objektname: Teile}
+            obs = [kit.join(n, parts) for n, parts in (made if isinstance(made, dict) else {name: made}).items()]
+            ob = obs[0]
             bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, folder, name + ".glb"), export_format="GLB", export_yup=True, export_animations=False, export_vertex_color="ACTIVE", export_all_vertex_colors=False)
-            tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+            tris = sum(len(p.vertices) - 2 for o in obs for p in o.data.polygons)
             size = [round(v, 2) for v in ob.dimensions]
             print(f"[prop] {name}: {tris} Dreiecke, {size}, {len(ob.data.materials)} Materialien", flush=True)
 
