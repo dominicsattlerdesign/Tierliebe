@@ -18,7 +18,7 @@ Der Polarfuchs (`animals/arctic_fox`, `shared`, `blender_src/arctic_fox`) ist da
 
 **Feinschliff (Prototyp 24)**
 - Die Pfoten rollen über die eigenen Zehen ab. Vorher saß der Drehpunkt wie beim Fuchs, die längeren Hinterzehen tauchten dadurch
-  17 mm in den Boden und schoben nach hinten. Sohlen am Boden rutschen jetzt mit 9 % statt 68 % des Tempos, beim Rennen 7 % statt 31 %
+  17 mm in den Boden und schoben nach hinten. Sohlen am Boden rutschen jetzt mit 4 % statt 68 % des Tempos, beim Rennen 3 % statt 31 %
 - Eckpfosten des Käfigs werden durchscheinend, solange sie Krümel verdecken
 
 Modell neu bauen: `python blender_src/hamster/build.py`, danach in Godot importieren.

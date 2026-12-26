@@ -156,6 +156,7 @@ def walk(rig, phase, amount=1.):
     p = _fox_walk(rig, phase, amount)
     for (kind, s), (ankle, _) in fox._stand(p).items():
         y, lift, pitch = fox._step((phase + fox.WALK_OFFSET[kind, s]) % 1)
+        pitch *= .55 if kind == "hind" else .8                        # lange Pfoten an kurzen Beinen: sonst zieht der Schenkel das Bauchfell hoch
         ankle = ankle + amount * np.array([0, fox.WALK_REACH[kind] * y, fox.WALK_LIFT[kind] * lift]) + roll(kind, pitch * amount)
         p.leg(kind, s, ankle, 1 if kind == "hind" else -1, paw=pitch * amount)
     if amount < .25:                                                 # im Stand exakt die Ruhepose
@@ -181,7 +182,7 @@ def run(rig, phase, wheel=False):
     for (kind, s), (ankle, _) in fox._stand(p).items():
         y, lift, pitch = fox._step((phase + RUN_OFFSET[kind, s]) % 1, fox.RUN_STANCE)
         p.shift[f"{kind}_upper_leg_{s}"] = np.array([0, .022 * y, .008 * lift])
-        pitch *= .7
+        pitch *= .5 if kind == "hind" else .7
         ankle += np.array([0, fox.RUN_REACH * y, fox.RUN_LIFT[kind] * lift + (.022 * extra if kind == "front" else 0.)])
         ankle += roll(kind, pitch)
         p.leg(kind, s, ankle, 1 if kind == "hind" else -1, paw=pitch)
