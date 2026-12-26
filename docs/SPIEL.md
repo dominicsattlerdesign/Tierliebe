@@ -1,25 +1,43 @@
-# Das Spiel: Wohnzimmer und Pflegesystem
+# Das Spiel: Wohnzimmer, Hamsterkäfig und Pflegesystem
 
-Alles Spielbezogene liegt in `game/`. Der Fuchs in `animals/` und die Bausteine in `shared/` bleiben davon unberührt:
-Das Spiel erzeugt die fertige Tierszene und steuert sie nur von außen.
+Alles Spielbezogene liegt in `game/`. Die Tiere in `animals/` und die Bausteine in `shared/` bleiben davon unberührt:
+Das Spiel erzeugt die fertigen Tierszenen und steuert sie nur von außen.
 
 ```
 game/
   core/       Regeln ohne Darstellung: needs, inventory, shop, bond, rewards, save_file, game_state, catalog
-  data/       Beschreibungen als .tres: items/, needs/, animals/ (Klassen: item_data, furniture_data, surface_data, need_data, animal_data)
-  pet/        Tier im Raum: pet (Hülle um die Tierszene), pet_walker (Wege), pet_brain (Entscheidung), care (Pflege)
-    activities/  je Verhalten eine Datei: eat, drink, beg, sleep, play, visit_player, wander, rest, come, enjoy
+  data/       Beschreibungen als .tres: items/, needs/, animals/, habitats/ (Klassen: item_data, furniture_data, surface_data, bedding_data,
+              pet_item_data, need_data, animal_data, habitat_data, camera_view)
+  pet/        pet_home (ein Tier mit allem, was dazugehört), pet (Hülle um die Tierszene), pet_walker (Wege), pet_brain (Entscheidung), care (Pflege)
+    activities/  je Verhalten eine Datei: eat, drink, beg, sleep, play, visit_player, wander, rest, come, enjoy,
+                 run_wheel, explore_tunnel, use_toy, habit (schnuppern, putzen)
   room/       Wohnzimmer: living_room (verdrahtet alles), room_shell, room_map, furnishing, decorator, feeding_place, toy_box, hand, follow_camera,
               room_shell baut den Raum, surface_maker Tapeten und Böden,
               see_through (Möbel vor dem Tier werden durchscheinend), room_sounds (alle Töne)
+              enclosure (Gehege als Möbel im Zimmer), hamster_cage.tscn, cage_feeding (Napf und Trinkflasche als Möbel)
   ui/         Oberfläche: hud, item_panel (Shop und Inventar), tray, need_badge, look (Farben und Formen)
   props/      prop_look: gemeinsame Materialien aller Dinge
   models/, icons/, audio/, fonts/   erzeugte Modelle, Symbole und Töne, Schrift Fredoka (OFL)
 blender_src/props/   Quelle aller Möbel und Gegenstände
 tools/render_icons.gd   rendert die Symbole aus den 3D-Modellen
 tools/make_sounds.py   erzeugt alle Töne und die Musik (nur numpy)
-tests/test_game.gd   prüft die Spielregeln
+tests/test_game.gd   prüft die Spielregeln, tests/test_hamster_home.gd alles rund um den Hamster
 ```
+
+## Mehrere Tiere
+
+Jedes Tier hat ein eigenes `PetHome`: Bedürfnisse, Freundschaft, Verhalten, Einrichtung, Futterstelle und Pflege. Die Klassen
+dahinter sind für alle Tiere dieselben. Der Fuchs lebt im Wohnzimmer (`FoxHome` in `living_room.tscn`), der Hamster in einem
+`Enclosure`, das als Möbel im Wohnzimmer steht. `LivingRoom.visit()` schaltet Kamera, Hand, Einrichten, Töne und Oberfläche um.
+Gemeinsam sind nur Münzen, Inventar und Shop.
+
+Im Gehege gelten eigene Meter: Dort ist der Hamster so groß wie seine Modelldatei, `scale_in_room` verkleinert alles zusammen.
+Hand, Wege und Einrichtung rechnen immer in den Koordinaten des Zuhauses und merken davon nichts.
+
+**Hamster:** gibt es im Tier-Shop für 250 Münzen, zusammen mit Käfig und Grundausstattung. Antippen des Käfigs, das Bild oben
+links oder „Besuchen“ führt hin, „Zurück“ zur vorherigen Ansicht. Von 18 bis 7 Uhr (Uhr des Geräts) ist er munter, tagsüber döst
+er öfter, kommt aber, wenn man ihn ruft. Ruhe schadet ihm nie: Im Schlaf und solange das Spiel zu ist, sinkt kein Wert.
+Wen man gerade nicht besucht, dessen Werte sinken halb so schnell.
 
 ## Bedürfnisse
 
@@ -34,7 +52,7 @@ Alle Werte laufen von 0 bis 100, und **100 ist immer gut** (satt, wach, sauber).
 | Sauberkeit | 150 min | Fell zerzaust; Bürsten glättet es |
 | Zuneigung | 110 min | traurig; hoch: kommt öfter von selbst |
 
-**Abwesenheit** (Spiel war zu): Die Werte sinken nur mit 12 % des Tempos, höchstens um 25 Punkte und nie unter 45. Was schon
+**Abwesenheit** (Spiel war zu), beim Fuchs: Die Werte sinken nur mit 12 % des Tempos, höchstens um 25 Punkte und nie unter 45. Was schon
 niedriger war, bleibt gleich. Müdigkeit erholt sich.
 
 **Freundschaft** (Herz oben rechts, Stufe 1 bis 10) wächst mit jeder guten Pflege und wird nie kleiner. **Münzen** gibt es für
@@ -63,6 +81,9 @@ Die `id` nie mehr ändern, sie steht in den Spielständen.
 
 **Möbel** genauso, mit `FurnitureData`: `footprint` ist die Stellfläche, `flat` gilt für Teppiche, `role` für besondere Plätze.
 
+**Ding für den Käfig** ebenso, mit `habitat = &"hamster_cage"`; Modelle in `propkit/hamster.py`, gebaut in Hamster-Metern.
+`entrance` ist der Abstand der Tür von der Mitte (Häuser, Räder), `passage` der Abstand der Tunnelöffnungen, `play_clip` die Animation am Spielzeug.
+
 **Tapete oder Boden** braucht kein Modell: eine `wall_….tres` oder `floor_….tres` in `game/data/items/` duplizieren, `id`, Farben
 (`colors`) und Muster (`pattern`) ändern, dann das Symbol rendern. Neue Muster kommen in `surface_maker.gd`.
 
@@ -75,7 +96,9 @@ Signal verbinden. Eine andere Musik ersetzt einfach `game/audio/music.wav`; `mus
 läuft, solange das Tier schläft.
 
 **Tier:** eigene `AnimalData` in `game/data/animals/` mit Szene, Berührungszonen und Halsband-Sitz. Die Tierszene braucht
-`IdleLife` und `MoodLayer` wie der Fuchs.
+`IdleLife` und `MoodLayer` wie der Fuchs. Dazu eine `HabitatData` (Kategorien im Shop, Startausstattung, Kameraansicht, Szene des
+Geheges) und eine `PetItemData` als Ware im Tier-Shop. `hamster.tres`, `habitats/hamster_cage.tres`, `pet_hamster.tres` und
+`hamster_cage.tscn` sind die Vorlage; am Wohnzimmer selbst ändert sich nur die Liste `habitats`.
 
 **Speicherstand:** `user://spielstand.json`, dazu eine Sicherung `.bak`. Neue Teile brauchen nur `to_save()` und `from_save()`
 und einen Eintrag in `GameState.parts`. Gekauftes wird sofort gespeichert; Gegenstände, die eine Version nicht kennt, bleiben erhalten.
@@ -85,4 +108,5 @@ und einen Eintrag in `GameState.parts`. Gekauftes wird sofort gespeichert; Gegen
 - Größeres oder zweites Zimmer
 - Töne und Musik sind rechnerisch erzeugt und nur gemessen, nicht nach Gehör abgestimmt
 - Beim Gehen durch enge Stellen kann der Schwanz Möbel berühren
-- Auf dem Handy läuft Prototyp 22 laut Test flüssig; genaue Bildraten sind nicht notiert
+- Auf dem Handy lief Prototyp 22 laut Test flüssig; mit zwei Tieren (Prototyp 23) ist es noch nicht geprüft
+- Nah am Käfig kann ein Eckpfosten das Tier verdecken; dann hilft Drehen

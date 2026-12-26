@@ -1,8 +1,10 @@
 # Tierliebe – 3D-Haustier-Simulator
 
 Ein Baby-Polarfuchs lebt in deinem Wohnzimmer: füttern, tränken, streicheln, bürsten, spielen, schlafen legen, einkaufen und einrichten.
+Im Tier-Shop gibt es dazu einen Hamster mit eigenem Käfig.
 
 ![Wohnzimmer](docs/bilder/wohnzimmer.png)
+![Hamsterkäfig](docs/bilder/hamsterkaefig.png)
 
 ## Starten
 
@@ -18,6 +20,7 @@ Ein Baby-Polarfuchs lebt in deinem Wohnzimmer: füttern, tränken, streicheln, b
 | Neben dem Fuchs ziehen | Kamera drehen |
 | Mausrad / zwei Finger | Zoom |
 | Rechte Maustaste / zwei Finger schieben | Umsehen |
+| Käfig oder Tierbild antippen | Zum Hamster oder zurück zum Fuchs |
 | Noten-Knopf | Ton an / nur Töne / Ton aus |
 
 ## Testszene für den Fuchs
@@ -49,6 +52,7 @@ Der Fenstertitel zeigt Fellstufe, Schichten und Bilder pro Sekunde.
 
 - [Das Spiel](docs/SPIEL.md): Aufbau, Bedürfnisse, neue Gegenstände, Möbel, Verhalten und Tiere hinzufügen
 - [Status des Polarfuchses](docs/POLARFUCHS_STATUS.md): was fertig ist und was fehlt
+- [Status des Hamsters](docs/HAMSTER_STATUS.md)
 - [Architektur](docs/ARCHITEKTUR.md): Aufbau, Rig, Fell, Modell neu bauen
 
 ## Test
@@ -63,4 +67,12 @@ godot --headless --path . --script res://tests/test_arctic_fox.gd
 
 ```bash
 godot --headless --fixed-fps 30 --path . --script res://tests/test_game.gd
+```
+
+```bash
+godot --headless --fixed-fps 30 --path . --script res://tests/test_hamster_home.gd
+```
+
+```bash
+godot --headless --path . --script res://tests/test_hamster.gd
 ```

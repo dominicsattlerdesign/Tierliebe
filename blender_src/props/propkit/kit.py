@@ -9,7 +9,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
-ROUGH = {"wood": .55, "fabric": .92, "plush": .97, "ceramic": .22, "metal": .28, "glass": .08, "plain": .6}
+ROUGH = {"wood": .55, "fabric": .92, "plush": .97, "ceramic": .22, "metal": .28, "glass": .08, "pane": .08, "plain": .6}
 
 
 def srgb(h):
