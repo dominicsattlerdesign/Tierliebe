@@ -9,6 +9,9 @@ enum Result { OK, TOO_EXPENSIVE, ALREADY_OWNED, NOT_FOR_SALE, NOT_NOW }
 ## Wer nichts mehr zu fuettern hat und sich nichts leisten kann, bekommt dieses Futter geschenkt.
 @export var gift_foods: Array[StringName] = [&"food_dry", &"ham_food_mix", &"fish_food_simple"]
 
+## Davon darf man mehrere haben.
+const MANY: Array[ItemData.Category] = [ItemData.Category.FURNITURE, ItemData.Category.DECOR, ItemData.Category.PLANT]
+
 @export var inventory: Inventory
 
 ## Sagt, warum etwas gerade nicht gekauft werden kann (Satz fuer das Kind), sonst "". Setzt der Raum.
@@ -22,7 +25,7 @@ func price_of(item: ItemData) -> int:
 func check(item: ItemData) -> Result:
 	if item == null or not item.for_sale:
 		return Result.NOT_FOR_SALE
-	if not item.is_consumable() and item.category != ItemData.Category.FURNITURE and inventory.owns(item.id):
+	if not item.is_consumable() and not item.category in MANY and inventory.owns(item.id):
 		return Result.ALREADY_OWNED
 	if inventory.coins < price_of(item):
 		return Result.TOO_EXPENSIVE

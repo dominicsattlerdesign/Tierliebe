@@ -164,6 +164,11 @@ func show_state() -> void:
 func say(text: String, seconds := 3.0) -> void:
 	_hint.text = text
 	_hint_box.visible = true
+	# Bei mehreren Tieren rueckt sie neben die Tierbilder, statt sie zu verdecken
+	var holder := _hint_box.get_parent() as Control
+	var row := _pets_row.get_global_rect()
+	var left := (_root.size.x - _hint_box.get_combined_minimum_size().x) / 2.0
+	holder.offset_left = maxf(row.end.x + 12.0 - left, 0.0) * 2.0 if _pets_row.get_child_count() > 0 else 0.0
 	_hint_box.modulate.a = 1.0
 	if _hint_tween != null:
 		_hint_tween.kill()

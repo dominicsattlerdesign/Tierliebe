@@ -36,7 +36,7 @@ void fragment() {
 		// Glas: helle Kanten und ein schraeger Glanzstreifen
 		float edge = 1.0 - smoothstep(0.004, 0.012, min(UV.x, 1.0 - UV.x));
 		float slant = UV.x + UV.y * 0.28;
-		float gleam = smoothstep(0.10, 0.13, slant) * smoothstep(0.24, 0.21, slant) + 0.6 * smoothstep(0.26, 0.27, slant) * smoothstep(0.30, 0.29, slant);
+		float gleam = smoothstep(0.10, 0.13, slant) * (1.0 - smoothstep(0.21, 0.24, slant)) + 0.6 * smoothstep(0.26, 0.27, slant) * (1.0 - smoothstep(0.29, 0.30, slant));
 		float shine = max(edge * 0.45, gleam * 0.10 * smoothstep(0.1, 0.9, UV.y));
 		color = mix(color, vec3(1.0), shine / max(shine + alpha, 0.001));
 		alpha += shine;

@@ -287,6 +287,10 @@ func _test_furnishing() -> void:
 	_check(not inside.fits(stones.data, Vector2(-home.size.x / 2.0 + 0.8, -home.size.y / 2.0 + 0.6), 0.0, stones), "wo der Filter haengt, ist besetzt")
 	_check(inside.move(stones, stones.spot + Vector2(-0.15, 0.7), PI / 2), "Steine verschieben und drehen")
 	_check(inside.remove(inside.find(&"plant_small")) and room.state.inventory.count(&"plant_small") == 1, "Pflanze wegraeumen, sie liegt im Inventar")
+	for i in 2:
+		shop.buy(Catalog.find(&"plant_elodea"))
+		inside.place(Catalog.find(&"plant_elodea"), inside.find_space(Catalog.find(&"plant_elodea"), Vector2(0, 1)))
+	_check(inside.count(&"plant_elodea") == 2, "von Pflanzen darf man mehrere haben")
 	for gravel: StringName in [&"gravel_color", &"gravel_dark", &"gravel_sand"]:
 		shop.buy(Catalog.find(gravel))
 		_check(home.bedding().id == gravel, "neuer Boden: %s" % gravel)

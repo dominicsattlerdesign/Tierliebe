@@ -1,4 +1,4 @@
-# Das Spiel: Wohnzimmer, Hamsterkäfig und Pflegesystem
+# Das Spiel: Wohnzimmer, Hamsterkäfig, Aquarium und Pflegesystem
 
 Alles Spielbezogene liegt in `game/`. Die Tiere in `animals/` und die Bausteine in `shared/` bleiben davon unberührt:
 Das Spiel erzeugt die fertigen Tierszenen und steuert sie nur von außen.
@@ -21,7 +21,8 @@ game/
 blender_src/props/   Quelle aller Möbel und Gegenstände
 tools/render_icons.gd   rendert die Symbole aus den 3D-Modellen
 tools/make_sounds.py   erzeugt alle Töne und die Musik (nur numpy)
-tests/test_game.gd   prüft die Spielregeln, tests/test_hamster_home.gd alles rund um den Hamster
+tests/test_game.gd   prüft die Spielregeln, tests/test_hamster_home.gd alles rund um den Hamster,
+                     tests/test_goldfish_home.gd alles rund um den Goldfisch
 ```
 
 ## Mehrere Tiere
@@ -33,6 +34,18 @@ Gemeinsam sind nur Münzen, Inventar und Shop.
 
 Im Gehege gelten eigene Meter: Dort ist der Hamster so groß wie seine Modelldatei, `scale_in_room` verkleinert alles zusammen.
 Hand, Wege und Einrichtung rechnen immer in den Koordinaten des Zuhauses und merken davon nichts.
+
+**Goldfisch:** gibt es im Tier-Shop für 350 Münzen, zusammen mit kleinem Aquarium und Grundausstattung. Er lebt in
+`game/aquarium/aquarium.tscn` (`Aquarium extends Enclosure`). Neu gegenüber dem Käfig sind nur:
+
+- `PetSwimmer` statt `PetWalker`: dieselben Aufrufe, dazu die Höhe (`swim_to`). Er hält Nase, Schwanz und Flossen im Wasser
+- `WaterMap` statt `RoomMap`: Wege in drei Richtungen, auch über Hindernisse hinweg
+- `FishFeeding`: sechs Bröckchen fallen hinein, treiben, sinken; der Fisch holt jedes einzeln
+- `WaterBody`, `GravelBed`, `Bubbles`: Wasser, Bodengrund und Blasen in jeder Beckengröße
+- Bedürfnis `water` (Wasserqualität): Filter und Pflanzen halten es länger oben, Wasserwechsel füllt es auf. Trübes Wasser macht
+  ihn nur langsamer, er bittet dann freundlich um frisches
+
+Eine weitere Fischart braucht Modell, `AnimalData` mit `swims = true` und eine `PetItemData`; `aquarium.tscn` bleibt gleich.
 
 **Hamster:** gibt es im Tier-Shop für 250 Münzen, zusammen mit Käfig und Grundausstattung. Antippen des Käfigs, das Bild oben
 links oder „Besuchen“ führt hin, „Zurück“ zur vorherigen Ansicht. Von 18 bis 7 Uhr (Uhr des Geräts) ist er munter, tagsüber döst
@@ -80,6 +93,10 @@ Danach eine `.tres` in `game/data/items/` anlegen (am einfachsten eine ähnliche
 Die `id` nie mehr ändern, sie steht in den Spielständen.
 
 **Möbel** genauso, mit `FurnitureData`: `footprint` ist die Stellfläche, `flat` gilt für Teppiche, `role` für besondere Plätze.
+
+**Ding für das Aquarium** ebenso, mit `habitat = &"aquarium"`; Modelle in `propkit/aquarium.py`. `soft` = Pflanze, durch die der
+Fisch schwimmen darf; `floats` = liegt auf dem Wasser; Rolle `hide` = Höhle, `arch` = Torbogen, `bubbler` = sprudelt. Becken sind
+`TankData`, Kies und Sand `GravelData` (nur Farben), Filter und Lampe `TechData`.
 
 **Ding für den Käfig** ebenso, mit `habitat = &"hamster_cage"`; Modelle in `propkit/hamster.py`, gebaut in Hamster-Metern.
 `entrance` ist der Abstand der Tür von der Mitte (Häuser, Räder), `passage` der Abstand der Tunnelöffnungen, `play_clip` die Animation am Spielzeug.
