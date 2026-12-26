@@ -104,6 +104,7 @@ class _Layer extends SkeletonModifier3D:
 	var _tremble_time := 0.0
 	var _side := 1.0
 	var _peek := 0.0
+	var _turned_away := 0.0
 	var _peek_in := 3.0
 	var _furry: Array[MeshInstance3D] = []
 	var _bristled := 0.0
@@ -141,7 +142,9 @@ class _Layer extends SkeletonModifier3D:
 		_gesture_in = _blend + 0.4
 		_doze_time = 0.0
 		_peek_in = randf_range(2.0, 3.5)
-		_side = -1.0 if randf() < 0.5 else 1.0
+		# Die Seite nur wechseln, solange der Kopf nicht schon weggedreht ist, sonst klappt er herum
+		if _turned_away < 0.01:
+			_side = -1.0 if randf() < 0.5 else 1.0
 
 	func _starts_with(text: String, beginnings: PackedStringArray) -> bool:
 		for beginning in beginnings:
@@ -221,6 +224,7 @@ class _Layer extends SkeletonModifier3D:
 			_turn_in_model(sk, bone, Vector3.BACK, deg_to_rad(roll))
 		if absf(sink) > 0.01:
 			_turn_in_model(sk, sk.find_bone(owner_node.tilt_bone), Vector3.RIGHT, deg_to_rad(sink * _mouth_free))
+		_turned_away = away
 		if away > 0.01:
 			_look_away(sk, deg_to_rad(away) * _side)
 		if shiver > 0.01:

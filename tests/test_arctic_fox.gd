@@ -378,6 +378,12 @@ func _test_moods() -> void:
 	layer.show_mood(&"offended")
 	await create_timer(0.4).timeout
 	_check(seen["neck"] > 10.0 and seen["nod"] > 15.0 and body.get_instance_shader_parameter(&"bristle") < 0.01, "beleidigt: Kopf weggedreht, Fell wieder glatt %s" % seen)
+	# Beim Beenden darf der Kopf nicht auf die andere Seite klappen; mehrmals, weil die Seite gelost wird
+	var side: float = layer._layer._side
+	for i in 12:
+		layer.show_mood(&"")
+		layer.show_mood(&"offended")
+	_check(layer._layer._side == side, "beleidigt: Kopf bleibt beim Wechsel auf seiner Seite")
 	layer.show_mood(&"")
 	await create_timer(0.8).timeout
 	_check(seen["jaw"] < 0.1 and seen["ear_01_L"] < 0.1 and seen["eyelid_upper_L"] < 0.1 and seen["nod"] < 0.1, "danach alles neutral %s" % seen)
