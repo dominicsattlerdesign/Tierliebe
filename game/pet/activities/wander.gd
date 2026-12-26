@@ -5,7 +5,8 @@ extends PetActivity
 func wish() -> float:
 	if needs.is_low(&"energy"):
 		return 0.04
-	return remap(needs.value(&"joy"), 0.0, 100.0, 0.03, 0.17)
+	var lively := 1.25 if pet.animal.nocturnal and world.is_dusk_or_night() else 1.0
+	return remap(needs.value(&"joy"), 0.0, 100.0, 0.03, 0.17) * lively
 
 
 func run() -> void:

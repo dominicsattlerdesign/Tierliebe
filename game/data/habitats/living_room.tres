@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="HabitatData" format=3]
+
+[ext_resource type="Script" path="res://game/data/habitat_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"living_room"
+title = "Wohnzimmer"
+categories = Array[int]([0, 1, 2, 3, 4, 5, 6])
+placeable = Array[int]([5])

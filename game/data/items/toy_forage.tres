@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/toy_forage.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/hamster/toy_forage.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"toy_forage"
+title = "Futtersuchspielzeug"
+description = "Unter den Deckeln sind Kerne versteckt."
+category = 3
+price = 95
+icon = ExtResource("3")
+habitat = &"hamster_cage"
+model = ExtResource("2")
+effects = Dictionary[StringName, float]({&"joy": 14.0, &"hunger": 5.0})
+footprint = Vector2(1.1, 0.8)
+role = &"toy"
+optional = true
+play_clip = &"play"

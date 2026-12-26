@@ -18,6 +18,7 @@ var active := false:
 			select(null)
 var selected: Furnishing.Placed
 
+var _home: PetHome
 var _grab := Vector2.ZERO
 var _dragging := false
 var _wanted := Vector2.ZERO
@@ -34,6 +35,18 @@ func _ready() -> void:
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ring.visible = false
 	add_child(_ring)
+
+
+func use_home(home: PetHome) -> void:
+	active = false
+	_home = home
+	furnishing = home.furnishing
+	global_transform = home.global_transform
+
+
+func _process(_delta: float) -> void:
+	if _home != null:
+		global_transform = _home.global_transform
 
 
 ## Wie viele Stueck davon noch nicht im Raum stehen.
@@ -95,8 +108,8 @@ func rotate_selected() -> void:
 func store_selected() -> void:
 	if selected == null:
 		return
-	if selected.data.is_essential():
-		said.emit("Das braucht dein Fuchs. Du kannst es aber verschieben.")
+	if not furnishing.can_remove(selected):
+		said.emit("Das wird hier gebraucht. Du kannst es aber verschieben.")
 		return
 	var piece := selected
 	select(null)
@@ -109,7 +122,7 @@ func bring(item: FurnitureData, near: Vector2) -> bool:
 		return false
 	var spot := furnishing.find_space(item, near)
 	if is_nan(spot.x):
-		said.emit("Dafür ist gerade kein Platz im Zimmer.")
+		said.emit("Dafür ist hier gerade kein Platz.")
 		return false
 	select(furnishing.place(item, spot))
 	return true

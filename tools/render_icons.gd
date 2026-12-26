@@ -6,9 +6,11 @@ const SIZE := 192
 const OUT := "res://game/icons"
 ## Aus mehreren Modellen zusammengesetzt.
 const COMBINED := {"bowl_dry": ["bowl_ceramic", "fill_dry"], "bowl_full": ["bowl_water", "water_fill"]}
-const SKIP := ["water_fill", "water_stream", "foam", "window", "picture", "picture_heart", "fill_dry", "fill_wet", "fill_fish", "fill_biscuit", "fill_premium"]
+const SKIP := ["water_fill", "water_stream", "foam", "window", "picture", "picture_heart", "fill_dry", "fill_wet", "fill_fish", "fill_biscuit", "fill_premium", "cage"]
 ## Blick von oben statt von schraeg vorn.
 const FROM_ABOVE := ["rug_round", "rug_long", "toy_feather", "food_mat"]
+## Portraets der Tiere.
+const PETS := {"pet_arctic_fox": "res://animals/arctic_fox/arctic_fox.tscn", "pet_hamster": "res://animals/hamster/hamster.tscn"}
 const FRONTAL := ["heart", "star", "drop", "moon", "coin", "hand", "bag", "note"]
 
 
@@ -39,15 +41,20 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(OUT)
 
 	var models: Dictionary[String, Array] = {}
-	for folder: String in ["items", "furniture"]:
+	for folder: String in ["items", "furniture", "hamster"]:
 		for file in ResourceLoader.list_directory("res://game/models/" + folder):
-			if file.ends_with(".glb") and not file.get_basename() in SKIP:
+			if file.ends_with(".glb") and not file.get_basename() in SKIP and not _is_part(file):
 				models[file.get_basename()] = ["%s/%s" % [folder, file]]
 	for icon: String in COMBINED:
 		models[icon] = COMBINED[icon].map(func(part: String) -> String: return "items/%s.glb" % part)
 	for file in ResourceLoader.list_directory("res://game/data/items"):
 		if file.begins_with("wall_") or file.begins_with("floor_"):
 			models[file.get_basename()] = []
+	models["hamster_cage"] = ["furniture/cage.glb"]
+	for wheel: String in ["wheel_simple", "wheel_wood", "wheel_premium"]:
+		models[wheel] = []
+	for pet: String in PETS:
+		models[pet] = []
 	var wanted := OS.get_cmdline_user_args()
 	for icon in models:
 		if not wanted.is_empty() and not icon in wanted:
@@ -56,7 +63,12 @@ func _initialize() -> void:
 		view.add_child(stage)
 		for part: String in models[icon]:
 			stage.add_child(PropLook.create(load("res://game/models/" + part)))
-		var swatch := models[icon].is_empty()
+		if icon.begins_with("wheel_"):
+			stage.add_child((load("res://game/data/items/%s.tres" % icon) as FurnitureData).build())
+		elif PETS.has(icon):
+			await _portrait(icon, view, stage, camera, environment.environment)
+			continue
+		var swatch: bool = models[icon].is_empty() and stage.get_child_count() == 0
 		if swatch:
 			stage.add_child(_swatch(icon))
 		environment.environment.ambient_light_energy = 0.95 if swatch else 0.55
@@ -91,6 +103,30 @@ func _initialize() -> void:
 		image.save_png("%s/%s.png" % [OUT, icon])
 		stage.free()
 	quit()
+
+
+## Fuellungen, Einstreuflaechen und Raeder allein brauchen kein Bild.
+func _is_part(file: String) -> bool:
+	return file.begins_with("ham_fill") or file.begins_with("bedding_") or file.ends_with("_rotor.glb") or file.begins_with("ham_bottle_water")
+
+
+## Kopf und Schultern des Tiers von schraeg vorn.
+func _portrait(icon: String, view: SubViewport, stage: Node3D, camera: Camera3D, look: Environment) -> void:
+	var pet: Node3D = load(PETS[icon]).instantiate()
+	stage.add_child(pet)
+	(pet.get_node(^"IdleLife") as IdleLife).blink_pause = Vector2(99, 99)
+	(pet.get_node(^"FurQuality") as FurQuality).level = FurQuality.Level.HIGH
+	look.ambient_light_energy = 0.7
+	camera.look_at_from_position(Vector3(0.75, 0.85, 2.5), Vector3(0.0, 0.57, 0.1))
+	for i in 12:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var image := view.get_texture().get_image()
+	image.convert(Image.FORMAT_RGBA8)
+	image.fix_alpha_edges()
+	image.resize(SIZE, SIZE, Image.INTERPOLATE_LANCZOS)
+	image.save_png("%s/%s.png" % [OUT, icon])
+	stage.free()
 
 
 ## Muster einer Tapete oder eines Bodens als kleine Kachel. Verweist die .tres auf ein Bild,

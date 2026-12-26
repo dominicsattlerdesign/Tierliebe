@@ -1,6 +1,6 @@
 class_name RoomEffects
 extends Node3D
-## Aufsteigende Herzen, Sterne und Schaum aus denselben Modellen wie die Symbole.
+## Orte in den Koordinaten des Zuhauses. Aufsteigende Herzen, Sterne und Schaum aus denselben Modellen wie die Symbole.
 
 const MODELS: Dictionary[StringName, PackedScene] = {
 	&"heart": preload("res://game/models/items/heart.glb"),
@@ -23,7 +23,7 @@ func sparkle(kind: StringName, at: Vector3, count := 1) -> void:
 		piece.scale = Vector3.ONE * 0.01
 		var camera := get_viewport().get_camera_3d()
 		if camera != null:
-			piece.rotation.y = camera.global_rotation.y + randf_range(-0.35, 0.35)
+			piece.rotation.y = camera.global_rotation.y - global_rotation.y + randf_range(-0.35, 0.35)
 		var foam := kind == &"foam"
 		var size := randf_range(0.7, 1.1)
 		var life := 4.5 if foam else 1.5

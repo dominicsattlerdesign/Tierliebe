@@ -13,6 +13,10 @@ class Placed:
 	var yaw := 0.0
 	var bounds: AABB
 
+	## Ein Punkt neben dem Moebel; at = (rechts, vorn) in seinen eigenen Richtungen.
+	func beside(at: Vector2) -> Vector2:
+		return spot + at.rotated(-yaw)
+
 const WALL_GAP := 0.03
 
 var room_size := Vector2(8.8, 7.0)
@@ -25,7 +29,7 @@ func place(data: FurnitureData, spot: Vector2, yaw := 0.0, check := true) -> Pla
 		return null
 	var piece := Placed.new()
 	piece.data = data
-	piece.node = PropLook.create(data.model)
+	piece.node = data.build()
 	piece.bounds = PropLook.bounds(piece.node)
 	add_child(piece.node)
 	placed.append(piece)
@@ -43,12 +47,28 @@ func move(piece: Placed, spot: Vector2, yaw: float) -> bool:
 
 
 func remove(piece: Placed) -> bool:
-	if piece.data.is_essential() or not piece in placed:
+	if not can_remove(piece) or not piece in placed:
 		return false
 	placed.erase(piece)
 	piece.node.queue_free()
 	changed.emit()
 	return true
+
+
+## Wichtiges bleibt, ausser es steht noch ein zweites Stueck fuer dieselbe Aufgabe da.
+func can_remove(piece: Placed) -> bool:
+	return not piece.data.is_essential() or with_role(piece.data.role).size() > 1
+
+
+func with_role(role: StringName) -> Array[Placed]:
+	return placed.filter(func(piece: Placed) -> bool: return piece.data.role == role)
+
+
+func find(id: StringName) -> Placed:
+	for piece in placed:
+		if piece.data.id == id:
+			return piece
+	return null
 
 
 func find_role(role: StringName) -> Placed:
@@ -106,14 +126,20 @@ func obstacles() -> Array:
 			.map(func(piece: Placed) -> Array: return [piece.spot, piece.data.footprint, piece.yaw])
 
 
-## Trifft ein Strahl ein Moebel? Liefert das vorderste; Teppiche nur, wenn sonst nichts getroffen ist.
+## Tueren von Haeuschen und Laufraedern fuer RoomMap.
+func gates() -> Array:
+	return placed.filter(func(piece: Placed) -> bool: return piece.data.entrance > 0.0) \
+			.map(func(piece: Placed) -> Array: return [piece.spot, piece.beside(Vector2(0, piece.data.entrance))])
+
+
+## Trifft ein Strahl (in den Koordinaten dieses Knotens) ein Moebel? Liefert das vorderste; Teppiche nur, wenn sonst nichts getroffen ist.
 func pick(from: Vector3, direction: Vector3) -> Dictionary:
 	var best := {}
 	for piece in placed:
-		var to_piece := piece.node.global_transform.affine_inverse()
+		var to_piece := piece.node.transform.affine_inverse()
 		var hit: Variant = piece.bounds.intersects_ray(to_piece * from, to_piece.basis * direction)
 		if hit != null:
-			var distance := from.distance_to(piece.node.global_transform * (hit as Vector3)) + (100.0 if piece.data.flat else 0.0)
+			var distance := from.distance_to(piece.node.transform * (hit as Vector3)) + (100.0 if piece.data.flat else 0.0)
 			if best.is_empty() or distance < best.distance:
 				best = {"piece": piece, "distance": distance}
 	return best

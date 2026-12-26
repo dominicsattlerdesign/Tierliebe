@@ -26,8 +26,9 @@ static func find(id: StringName) -> ItemData:
 	return _items.get(id)
 
 
-static func in_category(category: ItemData.Category) -> Array[ItemData]:
-	var found := all().filter(func(item: ItemData) -> bool: return item.category == category)
+## Alles einer Sorte, das in diesen Lebensraum passt.
+static func in_category(category: ItemData.Category, habitat: StringName = &"living_room") -> Array[ItemData]:
+	var found := all().filter(func(item: ItemData) -> bool: return item.category == category and item.fits_habitat(habitat))
 	if category == ItemData.Category.SURFACE:
 		# Erst alle Tapeten, dann alle Boeden
 		return found.filter(func(item: ItemData) -> bool: return item.slot == &"wallpaper") + found.filter(func(item: ItemData) -> bool: return item.slot != &"wallpaper")

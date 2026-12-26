@@ -8,6 +8,8 @@ var size := Vector2(8.8, 7.0)
 
 var _margin := 0.42
 var _grid := AStarGrid2D.new()
+## Tueren als [Mitte drinnen, Punkt davor]: Hinein und hinaus geht es nur hier entlang.
+var _gates: Array = []
 
 
 func _init(room_size: Vector2, walk_radius: float) -> void:
@@ -22,8 +24,9 @@ func _init(room_size: Vector2, walk_radius: float) -> void:
 	set_obstacles([])
 
 
-## obstacles: Stellflaechen als [Mitte, Groesse, Drehung].
-func set_obstacles(obstacles: Array) -> void:
+## obstacles: Stellflaechen als [Mitte, Groesse, Drehung], gates: Tueren als [Mitte drinnen, Punkt davor].
+func set_obstacles(obstacles: Array, gates: Array = []) -> void:
+	_gates = gates
 	for x in range(_grid.region.position.x, _grid.region.end.x):
 		for y in range(_grid.region.position.y, _grid.region.end.y):
 			var at := Vector2(x, y) * CELL
@@ -43,8 +46,31 @@ func keep_inside(at: Vector2) -> Vector2:
 	return at.clamp(-limit, limit)
 
 
+## Steht dort jemand in einem Haeuschen oder Laufrad? Liefert den Punkt vor der Tuer, sonst INF.
+func door_of(at: Vector2) -> Vector2:
+	for gate: Array in _gates:
+		if at.distance_to(gate[0]) < 0.6:
+			return gate[1]
+	return Vector2.INF
+
+
 ## Eckpunkte des Weges, ohne den Start, mit dem genauen Ziel am Ende.
 func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
+	var out_door := door_of(from)
+	var in_door := door_of(to)
+	if out_door == in_door:
+		return [to] if out_door != Vector2.INF else _find_open_path(from, to)
+	var path: PackedVector2Array = []
+	if out_door != Vector2.INF:
+		path.append(out_door)
+		from = out_door
+	path.append_array(_find_open_path(from, to if in_door == Vector2.INF else in_door))
+	if in_door != Vector2.INF:
+		path.append(to)
+	return path
+
+
+func _find_open_path(from: Vector2, to: Vector2) -> PackedVector2Array:
 	var points: PackedVector2Array = []
 	# Ganz nah (von Napf zu Napf) geht es direkt, auch wenn die Moebel eng stehen
 	if from.distance_to(to) < 0.9 or _sees(from, to):

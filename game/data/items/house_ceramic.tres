@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/house_ceramic.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/hamster/house_ceramic.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"house_ceramic"
+title = "Keramikhaus"
+description = "Ein Pilzhaus, innen schön kühl."
+category = 7
+price = 180
+icon = ExtResource("3")
+habitat = &"hamster_cage"
+model = ExtResource("2")
+footprint = Vector2(1.9, 1.8)
+role = &"bed"
+optional = true
+entrance = 1.6
+surface_height = 0.03

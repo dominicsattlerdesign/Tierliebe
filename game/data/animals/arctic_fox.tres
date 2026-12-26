@@ -2,11 +2,16 @@
 
 [ext_resource type="Script" path="res://game/data/animal_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://animals/arctic_fox/arctic_fox.tscn" id="2"]
+[ext_resource type="Resource" path="res://game/data/habitats/living_room.tres" id="3"]
+[ext_resource type="Texture2D" path="res://game/icons/pet_arctic_fox.png" id="4"]
 
 [resource]
 script = ExtResource("1")
 id = &"arctic_fox"
 title = "Polarfuchs"
+nickname = "Flocke"
+habitat = ExtResource("3")
+portrait = ExtResource("4")
 scene = ExtResource("2")
 skeleton_path = NodePath("Model/fox_rig/Skeleton3D")
 fur_path = NodePath("BodyFur")

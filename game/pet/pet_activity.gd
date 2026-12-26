@@ -35,10 +35,10 @@ func wait(seconds: float) -> bool:
 	return not cancelled
 
 
-func walk_to(to: Vector2, facing := NAN, exact := false, hurry := false) -> bool:
+func walk_to(to: Vector2, facing := NAN, exact := false, hurry := false, straight := false) -> bool:
 	if cancelled:
 		return false
-	pet.walker.go(to, facing, exact, hurry)
+	pet.walker.go(to, facing, exact, hurry, straight)
 	var ok: bool = await pet.walker.finished
 	return ok and not cancelled
 

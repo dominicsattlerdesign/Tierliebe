@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/tunnel_pipes.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/hamster/tunnel_pipes.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"tunnel_pipes"
+title = "Röhrensystem"
+description = "Bunte Röhren zum Hineinschauen."
+category = 9
+price = 140
+icon = ExtResource("3")
+habitat = &"hamster_cage"
+model = ExtResource("2")
+effects = Dictionary[StringName, float]({&"joy": 12.0})
+footprint = Vector2(2.55, 1.35)
+role = &"tunnel"
+optional = true
+passage = 1.92

@@ -19,6 +19,8 @@ const ABSENCE_REST_PER_MINUTE := 2.0
 ## Dieses Beduerfnis erholt sich in der Abwesenheit.
 @export var rest_need: StringName = &"energy"
 
+## So viel vom Absinken gilt in der Abwesenheit; 0 = gar nichts.
+var absence_pace := 1.0
 ## Faktor auf das Absinken, z. B. 0 fuer Muedigkeit im Schlaf.
 var pace: Dictionary[StringName, float] = {}
 
@@ -85,7 +87,7 @@ func pass_absence(seconds: float) -> void:
 			set_value(need.id, value(need.id) + seconds / 60.0 * ABSENCE_REST_PER_MINUTE)
 			continue
 		var before := value(need.id)
-		var loss := minf(HIGHEST / (need.minutes_to_empty * 60.0) * seconds * ABSENCE_SPEED, ABSENCE_MAX_LOSS)
+		var loss := minf(HIGHEST / (need.minutes_to_empty * 60.0) * seconds * ABSENCE_SPEED * absence_pace, ABSENCE_MAX_LOSS)
 		set_value(need.id, minf(before, maxf(before - loss, ABSENCE_FLOOR)))
 
 

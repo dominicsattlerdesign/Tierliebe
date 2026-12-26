@@ -4,16 +4,19 @@ extends Node
 
 signal bought(item: ItemData)
 
-enum Result { OK, TOO_EXPENSIVE, ALREADY_OWNED, NOT_FOR_SALE }
+enum Result { OK, TOO_EXPENSIVE, ALREADY_OWNED, NOT_FOR_SALE, NOT_NOW }
 
 ## Wer nichts mehr zu fuettern hat und sich nichts leisten kann, bekommt dieses Futter geschenkt.
-@export var gift_food: StringName = &"food_dry"
+@export var gift_foods: Array[StringName] = [&"food_dry", &"ham_food_mix"]
 
 @export var inventory: Inventory
 
+## Sagt, warum etwas gerade nicht gekauft werden kann (Satz fuer das Kind), sonst "". Setzt der Raum.
+var hindrance: Callable = func(_item: ItemData) -> String: return ""
+
 
 func price_of(item: ItemData) -> int:
-	return 0 if item.id == gift_food and _needs_gift(item) else item.price
+	return 0 if item.id in gift_foods and _needs_gift(item) else item.price
 
 
 func check(item: ItemData) -> Result:
@@ -21,7 +24,9 @@ func check(item: ItemData) -> Result:
 		return Result.NOT_FOR_SALE
 	if not item.is_consumable() and item.category != ItemData.Category.FURNITURE and inventory.owns(item.id):
 		return Result.ALREADY_OWNED
-	return Result.OK if inventory.coins >= price_of(item) else Result.TOO_EXPENSIVE
+	if inventory.coins < price_of(item):
+		return Result.TOO_EXPENSIVE
+	return Result.OK if hindrance.call(item) == "" else Result.NOT_NOW
 
 
 ## Bezahlt und legt den Gegenstand ins Inventar, beides oder keins von beidem.
@@ -34,4 +39,4 @@ func buy(item: ItemData) -> Result:
 
 
 func _needs_gift(item: ItemData) -> bool:
-	return inventory.coins < item.price and inventory.owned(ItemData.Category.FOOD).is_empty()
+	return inventory.coins < item.price and inventory.owned(ItemData.Category.FOOD, item.habitat).is_empty()

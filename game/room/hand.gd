@@ -7,6 +7,8 @@ extends Node3D
 
 signal tool_changed(tool: ItemData)
 signal food_bowl_tapped
+## Ein Gehege im Wohnzimmer wurde angetippt.
+signal enclosure_tapped(piece: Furnishing.Placed)
 
 const TAP_PIXELS := 14.0
 const TAP_SECONDS := 0.4
@@ -17,6 +19,7 @@ const TAP_SECONDS := 0.4
 @export var world: PetWorld
 @export var decorator: Decorator
 
+var home: PetHome
 ## Was die Hand gerade haelt; null = nur die Hand.
 var tool: ItemData
 
@@ -34,6 +37,17 @@ var _touches: Dictionary[int, Vector2] = {}
 ## Werkzeug wurde mit gedruecktem Finger vom Knopf in den Raum gezogen.
 var _carrying := false
 var _hover := 0.0
+
+
+## Wendet sich einem Tier zu. Die Hand arbeitet in den Koordinaten seines Zuhauses.
+func use_home(new_home: PetHome) -> void:
+	hold(null)
+	_cancel_press()
+	home = new_home
+	pet = home.pet
+	care = home.care
+	world = home.world
+	global_transform = home.global_transform
 
 
 ## Nimmt etwas in die Hand. carrying = der Finger ist noch auf dem Knopf und zieht es gleich in den Raum.
@@ -55,6 +69,8 @@ func hold(item: ItemData, carrying := false) -> void:
 
 func _process(delta: float) -> void:
 	_hover += delta
+	if home != null:
+		global_transform = home.global_transform
 	if _pressed:
 		_pressed_for += delta
 	if _pressed and _on_pet:
@@ -148,7 +164,7 @@ func _press() -> void:
 	_last_hit = {}
 	var ray := _ray()
 	_on_piece = decorator.active and decorator.press(ray[0], ray[1])
-	_on_pet = not decorator.active and (tool == null or tool.category == ItemData.Category.CARE) and not _pet_hit().is_empty()
+	_on_pet = not decorator.active and (tool == null or tool.category == ItemData.Category.CARE) and not _pet_hit().is_empty() and _enclosure() == null
 
 
 func _drag(relative: Vector2) -> void:
@@ -185,6 +201,10 @@ func _cancel_press() -> void:
 ## Antippen mit leerer Hand: Das Vorderste gewinnt.
 func _tap() -> void:
 	var ray := _ray()
+	var enclosure := _enclosure()
+	if enclosure != null:
+		enclosure_tapped.emit(enclosure)
+		return
 	var hit := _pet_hit()
 	var bowl := world.feeding.pick(ray[0], ray[1])
 	if not hit.is_empty():
@@ -201,8 +221,18 @@ func _tap() -> void:
 			care.send_to_bed()
 		elif piece.is_empty() or piece.piece.data.flat:
 			var floor_hit := _on_plane(0.0)
-			if floor_hit != Vector3.INF and floor_hit.length() < 7.0:
+			if floor_hit != Vector3.INF and floor_hit.length() < world.map.size.length() * 0.62:
 				care.call_to(world.map.keep_inside(Vector2(floor_hit.x, floor_hit.z)))
+
+
+## Das Gehege unter dem Finger, wenn davor nichts anderes steht.
+func _enclosure() -> Furnishing.Placed:
+	var ray := _ray()
+	var piece := world.furnishing.pick(ray[0], ray[1])
+	if piece.is_empty() or piece.piece.data.role != &"cage":
+		return null
+	var hit := _pet_hit()
+	return piece.piece if hit.is_empty() or piece.distance < hit.distance else null
 
 
 ## Futter in den Napf, Spielzeug in den Raum.
@@ -243,34 +273,35 @@ func _stroke(delta: float) -> void:
 func _place_held(t: float) -> void:
 	var goal := Transform3D.IDENTITY
 	var bob := sin(_hover * 3.0) * 0.02
-	var camera_yaw := rig.rotation.y
+	var camera_yaw := rig.rotation.y - global_rotation.y
+	var right := (global_basis.inverse() * rig.camera.global_basis.x).normalized()
+	var above := (global_basis.inverse() * rig.camera.global_basis.y).normalized()
 	if tool.category == ItemData.Category.CARE:
 		var hit := _pet_hit() if _pressed else {}
 		var brush := not tool.is_consumable()
 		if hit.is_empty():
 			# Wartet neben dem Kopf, gut sichtbar
-			var side := rig.camera.global_basis.x
-			goal.origin = pet.head_position() + side * 0.62 + Vector3.UP * (0.1 + bob)
+			goal.origin = pet.head_position() + right * 0.62 + Vector3.UP * (0.1 + bob)
 			goal.basis = Basis(Vector3.UP, camera_yaw) * Basis(Vector3.RIGHT, 0.9 if brush else 0.0)
 		elif brush:
 			# Borsten (-Y) zum Fell, Griff vom Kopf weg
 			var up: Vector3 = hit.normal
-			var along := rig.camera.global_basis.y.slide(up).normalized()
+			var along := above.slide(up).normalized()
 			goal = Transform3D(Basis(up.cross(along).normalized(), up, along), hit.position + up * 0.02)
 			goal.basis = goal.basis.orthonormalized()
 		else:
 			goal.origin = hit.position + hit.normal * 0.22 + Vector3.UP * 0.05
 			goal.basis = Basis(Vector3.UP, camera_yaw) * Basis(Vector3.BACK, 2.0)
 	elif _carrying:
-		var origin := rig.camera.project_ray_origin(_pointer)
+		var ray := _ray()
 		var over := _on_plane(0.35)
-		goal.origin = over if over != Vector3.INF and over.distance_to(origin) < 11.0 else origin + rig.camera.project_ray_normal(_pointer) * 5.0
+		goal.origin = over if over != Vector3.INF and over.distance_to(ray[0]) * global_basis.x.length() < 11.0 else ray[0] + ray[1] * rig.camera.position.z * 0.55 / global_basis.x.length()
 		goal.basis = Basis(Vector3.UP, camera_yaw)
 	elif tool.category == ItemData.Category.FOOD:
 		goal.origin = world.feeding.food_position() + Vector3.UP * (0.42 + bob)
 		goal.basis = Basis(Vector3.UP, camera_yaw)
 	else:
-		goal.origin = rig.global_position + Vector3.UP * (0.7 + bob) + rig.camera.global_basis.x * 0.9
+		goal.origin = to_local(rig.global_position) + Vector3.UP * (0.7 + bob) + right * 0.9
 		goal.basis = Basis(Vector3.UP, camera_yaw)
 	if t >= 1.0:
 		_held.transform = goal
@@ -278,8 +309,10 @@ func _place_held(t: float) -> void:
 		_held.transform = _held.transform.orthonormalized().interpolate_with(goal, t)
 
 
+## Strahl unter dem Finger in den Koordinaten des Zuhauses.
 func _ray() -> Array[Vector3]:
-	return [rig.camera.project_ray_origin(_pointer), rig.camera.project_ray_normal(_pointer)]
+	var to_home := global_transform.affine_inverse()
+	return [to_home * rig.camera.project_ray_origin(_pointer), (to_home.basis * rig.camera.project_ray_normal(_pointer)).normalized()]
 
 
 func _pet_hit() -> Dictionary:
@@ -294,7 +327,7 @@ func _on_plane(height: float) -> Vector3:
 
 
 func _on_toy(ray: Array[Vector3]) -> bool:
-	if not world.toys.has_toy():
+	if world.toys == null or not world.toys.has_toy():
 		return false
 	var center := Vector3(world.toys.spot().x, 0.12, world.toys.spot().y)
 	var along := (center - ray[0]).dot(ray[1])

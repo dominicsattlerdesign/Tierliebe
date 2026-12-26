@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="AnimalData" format=3]
+
+[ext_resource type="Script" path="res://game/data/animal_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://animals/hamster/hamster.tscn" id="2"]
+[ext_resource type="Resource" path="res://game/data/habitats/hamster_cage.tres" id="3"]
+[ext_resource type="Texture2D" path="res://game/icons/pet_hamster.png" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"hamster"
+title = "Hamster"
+nickname = "Krümel"
+habitat = ExtResource("3")
+portrait = ExtResource("4")
+interactions = Array[StringName]([&"feed", &"drink", &"pet", &"brush", &"wheel", &"toys", &"bedding", &"sleep"])
+scene = ExtResource("2")
+skeleton_path = NodePath("Model/hamster_rig/Skeleton3D")
+fur_path = NodePath("BodyFur")
+walk_radius = 0.44
+eat_reach = 0.6
+drink_reach = 0.45
+touch_zones = Dictionary[StringName, float]({&"head": 0.3, &"nod": 0.3, &"chest": 0.24, &"spine": 0.26, &"hips": 0.27})
+head_zones = Array[StringName]([&"head", &"nod"])
+nocturnal = true
+asleep_pace = 0.0
+absence_pace = 0.0
+voice = &"squeak"
+collar_bone = &""

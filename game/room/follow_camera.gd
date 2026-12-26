@@ -1,22 +1,19 @@
 class_name FollowCamera
 extends Node3D
 ## Kamera, die dem Tier ruhig folgt. Drehen, zoomen und umsehen; beim Pflegen kommt sie von selbst naeher.
+## enter() gleitet zu einem Gehege, leave() zurueck zur Ansicht von vorher.
 
-@export var start_yaw_deg := 24.0
-@export var start_pitch_deg := 27.0
-@export var start_distance := 9.4
-@export var min_distance := 2.1
-@export var max_distance := 10.5
-@export var min_pitch_deg := 7.0
-@export var max_pitch_deg := 75.0
+## Ansicht des Wohnzimmers.
+@export var room_view: CameraView
 @export var rotate_speed := 0.3
 @export var smoothing := 6.0
-## Hoehe, auf die sie schaut.
-@export var look_height := 0.42
-## So weit darf man den Blick vom Tier wegschieben.
-@export var room_limit := Vector2(3.8, 3.0)
+## So lange dauert das Gleiten zu einem Gehege und zurueck.
+@export var glide_seconds := 1.3
 
 var target: Node3D
+## Welche Ansicht gerade gilt; Knoten, um den sie kreist (null = Zimmermitte).
+var view: CameraView
+var center: Node3D
 ## Umsehen: Der Blick bleibt, wo er ist, statt dem Tier zu folgen.
 var free := false
 
@@ -26,29 +23,90 @@ var _distance := 0.0
 var _focus := Vector3.ZERO
 ## Ansicht vor dem Heranfahren.
 var _before: Array = []
+## Ansicht des Zimmers, solange man bei einem Gehege ist.
+var _outside: Array = []
+## 0 = gerade losgefahren, 1 = angekommen.
+var _glide := 1.0
+var _glide_from: Array = []
 
 @onready var camera: Camera3D = $Camera3D
 
 
 func _ready() -> void:
+	view = room_view if room_view != null else CameraView.new()
+	room_view = view
 	reset_view()
 	snap()
 
 
 func reset_view() -> void:
-	_yaw = start_yaw_deg + 360.0 * roundf((_yaw - start_yaw_deg) / 360.0)
-	_pitch = start_pitch_deg
-	_distance = start_distance
+	_yaw = _near_turn(_start_yaw())
+	_pitch = view.pitch_deg
+	_distance = view.distance
+	free = false
+
+
+func _start_yaw() -> float:
+	return view.yaw_deg + (rad_to_deg(center.global_rotation.y) if center != null else 0.0)
+
+
+## Derselbe Winkel, aber ohne unnoetige ganze Drehung dorthin.
+func _near_turn(degrees: float) -> float:
+	return degrees + 360.0 * roundf((_yaw - degrees) / 360.0)
+
+
+## Gleitet zu einem Gehege und nimmt es in die Mitte.
+func enter(home: PetHome) -> void:
+	set_close(false)
+	if _outside.is_empty():
+		_outside = [_yaw, _pitch, _distance, free, _focus, target]
+	center = home
+	target = home.pet.model
+	view = home.animal.habitat.view
+	reset_view()
+	_start_glide()
+
+
+## Zurueck zur Ansicht vor enter().
+func leave() -> void:
+	if _outside.is_empty():
+		return
+	set_close(false)
+	center = null
+	view = room_view
+	_yaw = _near_turn(_outside[0])
+	_pitch = _outside[1]
+	_distance = _outside[2]
+	free = _outside[3]
+	_focus = _outside[4]
+	target = _outside[5]
+	_outside = []
+	_start_glide()
+
+
+func is_gliding() -> bool:
+	return _glide < 1.0
+
+
+func _start_glide() -> void:
+	_glide = 0.0
+	_glide_from = [position, rotation.x, rotation.y, camera.position.z]
+
+
+## Ansicht zum Einrichten: von schraeg oben, alles im Bild.
+func show_decorating() -> void:
+	set_view(_near_turn(_start_yaw()), view.decorate_pitch_deg, view.decorate_distance)
 	free = false
 
 
 func set_view(yaw_deg: float, pitch_deg: float, distance: float) -> void:
 	_yaw = yaw_deg
-	_pitch = clampf(pitch_deg, min_pitch_deg, max_pitch_deg)
-	_distance = clampf(distance, min_distance, max_distance)
+	_pitch = clampf(pitch_deg, view.min_pitch_deg, view.max_pitch_deg)
+	_distance = clampf(distance, view.min_distance, view.max_distance)
 
 
 func snap() -> void:
+	_glide = 1.0
 	_focus = _wanted_focus()
 	position = _focus
 	rotation = Vector3(deg_to_rad(-_pitch), deg_to_rad(_yaw), 0.0)
@@ -60,8 +118,8 @@ func set_close(close: bool) -> void:
 	if close and _before.is_empty():
 		_before = [_pitch, _distance]
 		free = false
-		_distance = minf(_distance, 3.3)
-		_pitch = minf(_pitch, 20.0)
+		_distance = minf(_distance, view.close_distance)
+		_pitch = minf(_pitch, view.close_pitch_deg)
 	elif not close and not _before.is_empty():
 		_pitch = _before[0]
 		_distance = _before[1]
@@ -83,22 +141,35 @@ func pan(relative: Vector2) -> void:
 	var side := Vector3(basis.x.x, 0, basis.x.z).normalized()
 	var ahead := Vector3.UP.cross(side).normalized()
 	_focus += (ahead * relative.y - side * relative.x) * scale_now
-	_focus.x = clampf(_focus.x, -room_limit.x, room_limit.x)
-	_focus.z = clampf(_focus.z, -room_limit.y, room_limit.y)
+	var middle := center.global_position if center != null else Vector3.ZERO
+	_focus.x = clampf(_focus.x, middle.x - view.pan_limit.x, middle.x + view.pan_limit.x)
+	_focus.z = clampf(_focus.z, middle.z - view.pan_limit.y, middle.z + view.pan_limit.y)
 
 
 func _wanted_focus() -> Vector3:
-	if target == null:
-		return Vector3(0, look_height, 0)
-	# Weit weg bleibt der Raum in der Mitte, nah dran das Tier
-	var share := remap(clampf(_distance, 3.0, 9.0), 3.0, 9.0, 1.0, 0.45)
-	return Vector3(target.global_position.x * share, look_height, target.global_position.z * share)
+	var middle := center.global_position if center != null else Vector3.ZERO
+	var focus := middle
+	if target != null:
+		# Weit weg bleibt der Raum in der Mitte, nah dran das Tier
+		var near := view.follow_between.x
+		var far := view.follow_between.y
+		focus = middle.lerp(target.global_position, remap(clampf(_distance, near, far), near, far, 1.0, view.far_share))
+	return Vector3(focus.x, middle.y + view.look_height, focus.z)
 
 
 func _process(delta: float) -> void:
 	var t := 1.0 - exp(-smoothing * delta)
 	if not free:
 		_focus = _wanted_focus()
+	if _glide < 1.0:
+		# Sanft anfahren und sanft ankommen, auch wenn das Ziel sich dabei noch bewegt
+		_glide = minf(_glide + delta / glide_seconds, 1.0)
+		var k := smoothstep(0.0, 1.0, _glide)
+		position = (_glide_from[0] as Vector3).lerp(_focus, k)
+		rotation.x = lerpf(_glide_from[1], deg_to_rad(-_pitch), k)
+		rotation.y = lerpf(_glide_from[2], deg_to_rad(_yaw), k)
+		camera.position.z = lerpf(_glide_from[3], _distance, k)
+		return
 	position = position.lerp(_focus, t * 0.6)
 	rotation.x = lerpf(rotation.x, deg_to_rad(-_pitch), t)
 	rotation.y = lerpf(rotation.y, deg_to_rad(_yaw), t)

@@ -59,14 +59,19 @@ func spot() -> Vector2:
 
 
 func head_position() -> Vector3:
-	return skeleton.global_transform * skeleton.get_bone_global_pose(_bone(&"head")).origin
+	return _in_home(_bone(&"head"))
 
 
-## Trifft ein Strahl das Tier? Liefert {position, normal, zone, distance} oder {}.
+## Ort eines Knochens in den Koordinaten des Zuhauses.
+func _in_home(bone: int) -> Vector3:
+	return to_local(skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin)
+
+
+## Trifft ein Strahl (in den Koordinaten des Zuhauses) das Tier? Liefert {position, normal, zone, distance} oder {}.
 func touch(from: Vector3, direction: Vector3) -> Dictionary:
 	var best := {}
 	for zone in _zone_bones:
-		var center := skeleton.global_transform * skeleton.get_bone_global_pose(_zone_bones[zone]).origin
+		var center := _in_home(_zone_bones[zone])
 		var radius := animal.touch_zones[zone]
 		var along := (center - from).dot(direction)
 		var miss := (from + direction * along - center).length()
@@ -86,6 +91,8 @@ func react(mood: StringName, seconds := 3.0) -> void:
 
 
 func wear_collar(item: ItemData) -> void:
+	if animal.collar_bone == &"":
+		return
 	if _collar == null:
 		_collar = BoneAttachment3D.new()
 		_collar.name = "Collar"

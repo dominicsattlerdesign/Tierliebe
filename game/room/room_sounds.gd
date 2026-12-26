@@ -7,21 +7,16 @@ signal mode_changed(mode: Mode)
 enum Mode { ALL, NO_MUSIC, SILENT }
 
 const FOLDER := "res://game/audio/%s.wav"
-const HAPPY := ["voice_happy_1", "voice_happy_2", "voice_happy_3"]
+## Stimmen: <voice des Tiers>_happy_1 bis 3, _sad und _yawn.
+const HAPPY := ["_happy_1", "_happy_2", "_happy_3"]
 const VOICES := 8
 const FADE_SECONDS := 3.0
 
-@export var pet: Pet
-@export var brain: PetBrain
-@export var care: Care
-@export var toys: ToyBox
-@export var feeding: FeedingPlace
 @export var shop: Shop
-@export var bond: Bond
-@export var rewards: Rewards
 @export var decorator: Decorator
 @export var music_db := -17.0
 
+var visited: PetHome
 var mode := Mode.ALL:
 	set(value):
 		mode = value
@@ -36,6 +31,8 @@ var _players: Array[AudioStreamPlayer] = []
 ## Toene, die sich nicht ueberschlagen sollen: Name -> frueheste naechste Zeit.
 var _quiet_until: Dictionary[String, float] = {}
 var _clock := 0.0
+## In diesem Zuhause dreht sich gerade ein Laufrad.
+var _wheel_home: PetHome
 
 
 func _ready() -> void:
@@ -58,31 +55,41 @@ func _add_music(player: AudioStreamPlayer, file: String) -> void:
 
 
 func _connect_all() -> void:
-	care.stroked.connect(_on_stroked)
-	care.sparkled.connect(func(kind: StringName, _at: Vector3, _count: int) -> void:
-		if kind != &"foam":
-			play("sparkle", 0.25))
-	care.poured.connect(func(what: StringName) -> void: play("pour_" + what))
-	toys.bounced.connect(func(strength: float) -> void: play("bounce", 0.06, linear_to_db(clampf(strength / 3.0, 0.08, 1.0))))
 	shop.bought.connect(func(_item: ItemData) -> void: play("buy"))
-	bond.level_up.connect(func(_level: int) -> void: play("level"))
-	rewards.earned.connect(func(_coins: int) -> void: play("coin", 0.4))
 	decorator.said.connect(func(_text: String) -> void: play("no"))
 	decorator.selected_changed.connect(func(piece: Furnishing.Placed) -> void:
 		if piece != null:
 			play("tap"))
-	decorator.furnishing.changed.connect(func() -> void:
-		if decorator.active:
-			play("place", 0.1))
-	brain.find(^"Beg").asking.connect(func(_need: StringName) -> void: play("voice_sad"))
-	pet.life.player.animation_started.connect(_on_animation)
-	(pet.life.get_node(^"Gesture") as AnimationPlayer).animation_started.connect(func(clip: StringName) -> void:
-		if clip == &"yawn":
-			play("voice_yawn"))
 	# Jeder Knopf klickt, auch die spaeter erzeugten
 	get_tree().node_added.connect(_watch_button)
 	for button in get_tree().root.find_children("*", "Button", true, false):
 		_watch_button(button)
+
+
+## Hoert einem Tier und allem um es herum zu.
+func listen_to(home: PetHome) -> void:
+	home.care.stroked.connect(_on_stroked.bind(home))
+	home.care.sparkled.connect(func(kind: StringName, _at: Vector3, _count: int) -> void:
+		if kind != &"foam":
+			play("sparkle", 0.25))
+	home.care.poured.connect(func(what: StringName) -> void: play("pour_" + what))
+	if home.toys != null:
+		home.toys.bounced.connect(func(strength: float) -> void: play("bounce", 0.06, linear_to_db(clampf(strength / 3.0, 0.08, 1.0)) + _distance_db(home)))
+	home.bond.level_up.connect(func(_level: int) -> void: play("level"))
+	home.rewards.earned.connect(func(_coins: int) -> void: play("coin", 0.4))
+	home.furnishing.changed.connect(func() -> void:
+		if decorator.active and decorator.furnishing == home.furnishing:
+			play("place", 0.1))
+	home.brain.find(^"Beg").asking.connect(func(_need: StringName) -> void: play(home.animal.voice + "_sad", 0.0, _distance_db(home)))
+	home.pet.life.player.animation_started.connect(_on_animation.bind(home))
+	(home.pet.life.get_node(^"Gesture") as AnimationPlayer).animation_started.connect(func(clip: StringName) -> void:
+		if clip == &"yawn":
+			play(home.animal.voice + "_yawn", 0.0, _distance_db(home)))
+
+
+## Wen man gerade nicht besucht, hoert man nur leise.
+func _distance_db(home: PetHome) -> float:
+	return 0.0 if home == visited or visited == null else -12.0
 
 
 func _watch_button(node: Node) -> void:
@@ -108,17 +115,22 @@ func play(sound: String, pause := 0.0, volume_db := 0.0) -> void:
 			return
 
 
-func _on_animation(clip: StringName) -> void:
+func _on_animation(clip: StringName, home: PetHome) -> void:
 	match clip:
 		&"eat_bite":
-			play("munch")
+			play("munch", 0.0, _distance_db(home))
 		&"drink_lap":
-			play("lap")
+			play("lap", 0.0, _distance_db(home))
+		&"wheel":
+			_wheel_home = home
+		&"sniff", &"gnaw", &"groom":
+			if home == visited:
+				play(String(clip))
 		&"joy", &"play":
-			play(HAPPY.pick_random(), 1.0)
+			play(home.animal.voice + HAPPY.pick_random(), 1.0, _distance_db(home))
 
 
-func _on_stroked(tool: ItemData) -> void:
+func _on_stroked(tool: ItemData, home: PetHome) -> void:
 	if tool == null:
 		play("pet", 0.35)
 	elif tool.is_consumable():
@@ -126,14 +138,19 @@ func _on_stroked(tool: ItemData) -> void:
 	else:
 		play("brush", 0.28)
 	if tool == null and randf() < 0.004:
-		play(HAPPY.pick_random(), 3.0)
+		play(home.animal.voice + HAPPY.pick_random(), 3.0)
 
 
 func _process(delta: float) -> void:
 	_clock += delta
-	var asleep := pet.life != null and pet.life.posture == &"sleep"
+	var asleep := visited != null and visited.pet.life != null and visited.pet.life.posture == &"sleep"
 	if asleep:
 		play("breath", 4.0)
+	if _wheel_home != null:
+		if _wheel_home.pet.life.player.current_animation == &"wheel":
+			play("wheel", 0.42, _distance_db(_wheel_home) * 1.5)
+		else:
+			_wheel_home = null
 	_drowsy = move_toward(_drowsy, 1.0 if asleep else 0.0, delta / FADE_SECONDS)
 	_mix_music()
 

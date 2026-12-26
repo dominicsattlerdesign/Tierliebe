@@ -25,8 +25,8 @@ func owns(id: StringName) -> bool:
 
 
 ## Alles, was man besitzt, nach Preis sortiert.
-func owned(category: ItemData.Category) -> Array[ItemData]:
-	return Catalog.in_category(category).filter(func(item: ItemData) -> bool: return owns(item.id))
+func owned(category: ItemData.Category, habitat: StringName = &"living_room") -> Array[ItemData]:
+	return Catalog.in_category(category, habitat).filter(func(item: ItemData) -> bool: return owns(item.id))
 
 
 func add(id: StringName, amount := 1) -> void:

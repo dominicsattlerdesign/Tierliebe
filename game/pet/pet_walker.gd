@@ -28,10 +28,14 @@ var may_run := true
 var pace := 1.0
 ## Hoehe des Bodens unter dem Tier, etwa im Koerbchen.
 var ground: Callable = func(_at: Vector3) -> float: return 0.0
+## Im Laufrad: Die Beine laufen, das Tier bleibt am Ort.
+var treadmill := false
 
 var _phase := Phase.IDLE
 var _path: PackedVector2Array = []
 var _goal := Vector2.ZERO
+## Schnurgerade zum Ziel, etwa durch einen Tunnel, statt um Hindernisse herum.
+var _straight := false
 var _facing := NAN
 var _exact := false
 var _hurry := false
@@ -51,9 +55,10 @@ func is_busy() -> bool:
 
 
 ## Geht zu einem Punkt. facing = Blickrichtung am Ziel (Winkel um Y) oder NAN; exact = genau dort stehen.
-func go(to: Vector2, facing := NAN, exact := false, hurry := false) -> void:
+func go(to: Vector2, facing := NAN, exact := false, hurry := false, straight := false) -> void:
 	if is_busy():
 		_finish(false)
+	_straight = straight
 	_goal = to
 	_facing = facing
 	_exact = exact
@@ -93,7 +98,7 @@ func _here() -> Vector2:
 
 func _start() -> void:
 	_fit = 1.0
-	_path = room.find_path(_here(), _goal)
+	_path = PackedVector2Array([_goal]) if _straight else room.find_path(_here(), _goal)
 	if _here().distance_to(_goal) < (0.12 if _exact else CLOSE_ENOUGH):
 		_begin_face()
 	elif not life.is_moving() and absf(_error(_path[0])) > TURN_IN_PLACE:
@@ -130,7 +135,7 @@ func _process(delta: float) -> void:
 		return
 	life.player.speed_scale = move_toward(life.player.speed_scale, pace, delta)
 	var speed := life.current_speed() * life.player.speed_scale
-	if speed > 0.0:
+	if speed > 0.0 and not treadmill:
 		var next := _here() + Vector2(body.basis.z.x, body.basis.z.z) * speed * _fit * delta
 		next = room.keep_inside(next)
 		body.position.x = next.x

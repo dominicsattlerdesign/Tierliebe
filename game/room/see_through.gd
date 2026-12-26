@@ -44,11 +44,12 @@ func _in_the_way(piece: Furnishing.Placed) -> bool:
 		return false
 	var to_piece := piece.node.global_transform.affine_inverse()
 	var eye := to_piece * rig.camera.global_position
+	var up := pet.global_basis.y
 	var center := pet.model.global_position
 	# Kopf, Rumpf und beide Seiten: Eine verdeckte Pfote allein zaehlt noch nicht
-	var side := rig.camera.global_basis.x * 0.25
+	var side := rig.camera.global_basis.x * 0.25 * up.length()
 	var hidden := 0
-	for point: Vector3 in [pet.head_position(), center + Vector3.UP * 0.35, center + Vector3.UP * 0.3 + side, center + Vector3.UP * 0.3 - side]:
+	for point: Vector3 in [pet.to_global(pet.head_position()), center + up * 0.35, center + up * 0.3 + side, center + up * 0.3 - side]:
 		hidden += int(piece.bounds.grow(-0.04).intersects_segment(eye, to_piece * point) != null)
 	return hidden >= 2
 

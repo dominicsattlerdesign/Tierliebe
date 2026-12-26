@@ -40,6 +40,10 @@
 [ext_resource type="Script" path="res://game/ui/hud.gd" id="38"]
 [ext_resource type="Script" path="res://game/room/room_sounds.gd" id="39"]
 [ext_resource type="Script" path="res://game/room/see_through.gd" id="40"]
+[ext_resource type="Script" path="res://game/pet/pet_home.gd" id="41"]
+[ext_resource type="Script" path="res://game/data/habitat_data.gd" id="42"]
+[ext_resource type="Resource" path="res://game/data/habitats/living_room.tres" id="43"]
+[ext_resource type="Resource" path="res://game/data/habitats/hamster_cage.tres" id="44"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.93, 0.9, 0.88, 1)
@@ -66,21 +70,16 @@ ssao_enabled = true
 ssao_radius = 0.35
 ssao_intensity = 1.4
 
-[node name="LivingRoom" type="Node3D" node_paths=PackedStringArray("state", "world", "pet", "brain", "shell", "furnishing", "feeding", "toys", "rig", "care", "effects", "hud", "sounds")]
+[node name="LivingRoom" type="Node3D" node_paths=PackedStringArray("state", "home", "shell", "rig", "hud", "sounds", "see_through")]
 script = ExtResource("1")
 state = NodePath("State")
-world = NodePath("World")
-pet = NodePath("Pet")
-brain = NodePath("Brain")
+home = NodePath("FoxHome")
 shell = NodePath("Shell")
-furnishing = NodePath("Furnishing")
-feeding = NodePath("FeedingPlace")
-toys = NodePath("ToyBox")
 rig = NodePath("CameraRig")
-care = NodePath("Care")
-effects = NodePath("Effects")
 sounds = NodePath("Sounds")
 hud = NodePath("Hud")
+see_through = NodePath("SeeThrough")
+habitats = Array[ExtResource("42")]([ExtResource("43"), ExtResource("44")])
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("env")
@@ -212,6 +211,21 @@ shop = NodePath("../State/Shop")
 [node name="Effects" type="Node3D" parent="."]
 script = ExtResource("34")
 
+[node name="FoxHome" type="Node3D" parent="." node_paths=PackedStringArray("needs", "bond", "rewards", "pet", "world", "brain", "furnishing", "feeding", "toys", "care", "effects")]
+script = ExtResource("41")
+animal = ExtResource("19")
+needs = NodePath("../State/Needs")
+bond = NodePath("../State/Bond")
+rewards = NodePath("../State/Rewards")
+pet = NodePath("../Pet")
+world = NodePath("../World")
+brain = NodePath("../Brain")
+furnishing = NodePath("../Furnishing")
+feeding = NodePath("../FeedingPlace")
+toys = NodePath("../ToyBox")
+care = NodePath("../Care")
+effects = NodePath("../Effects")
+
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("35")
 
@@ -234,16 +248,9 @@ care = NodePath("../Care")
 world = NodePath("../World")
 decorator = NodePath("../Decorator")
 
-[node name="Sounds" type="Node" parent="." node_paths=PackedStringArray("pet", "brain", "care", "toys", "feeding", "shop", "bond", "rewards", "decorator")]
+[node name="Sounds" type="Node" parent="." node_paths=PackedStringArray("shop", "decorator")]
 script = ExtResource("39")
-pet = NodePath("../Pet")
-brain = NodePath("../Brain")
-care = NodePath("../Care")
-toys = NodePath("../ToyBox")
-feeding = NodePath("../FeedingPlace")
 shop = NodePath("../State/Shop")
-bond = NodePath("../State/Bond")
-rewards = NodePath("../State/Rewards")
 decorator = NodePath("../Decorator")
 
 [node name="SeeThrough" type="Node" parent="." node_paths=PackedStringArray("furnishing", "pet", "rig", "decorator")]
@@ -253,12 +260,10 @@ pet = NodePath("../Pet")
 rig = NodePath("../CameraRig")
 decorator = NodePath("../Decorator")
 
-[node name="Hud" type="CanvasLayer" parent="." node_paths=PackedStringArray("state", "care", "hand", "decorator", "rig", "rewards", "sounds")]
+[node name="Hud" type="CanvasLayer" parent="." node_paths=PackedStringArray("state", "hand", "decorator", "rig", "sounds")]
 script = ExtResource("38")
 state = NodePath("../State")
-care = NodePath("../Care")
 hand = NodePath("../Hand")
 decorator = NodePath("../Decorator")
 rig = NodePath("../CameraRig")
-rewards = NodePath("../State/Rewards")
 sounds = NodePath("../Sounds")

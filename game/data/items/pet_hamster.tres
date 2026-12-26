@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PetItemData" format=3]
+
+[ext_resource type="Script" path="res://game/data/pet_item_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/pet_hamster.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"pet_hamster"
+title = "Hamster"
+description = "Klein, flauschig und abends besonders munter. Zieht mit Käfig und Ausstattung ein."
+category = 11
+price = 250
+icon = ExtResource("3")
+habitat = &"pets"
+animal_path = "res://game/data/animals/hamster.tres"

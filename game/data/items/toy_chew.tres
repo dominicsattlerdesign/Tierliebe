@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/toy_chew.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/hamster/toy_chew.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"toy_chew"
+title = "Knabberholz"
+description = "Zum Nagen, gut für die Zähne."
+category = 3
+price = 20
+icon = ExtResource("3")
+habitat = &"hamster_cage"
+model = ExtResource("2")
+effects = Dictionary[StringName, float]({&"joy": 10.0})
+footprint = Vector2(1.0, 0.5)
+role = &"toy"
+optional = true
+play_clip = &"gnaw"

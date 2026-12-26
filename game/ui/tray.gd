@@ -6,7 +6,9 @@ extends PanelContainer
 signal picked(item: ItemData)
 signal shop_wanted(category: ItemData.Category)
 
-var category := ItemData.Category.FOOD
+## Gezeigte Sorten; mehrere nur beim Einrichten.
+var categories: Array[ItemData.Category] = [ItemData.Category.FOOD]
+var habitat: StringName = &"living_room"
 var inventory: Inventory
 ## Fuer Moebel: wie viele noch im Lager sind.
 var amount_of: Callable = func(item: ItemData) -> int: return inventory.count(item.id)
@@ -21,8 +23,8 @@ func _init() -> void:
 	visible = false
 
 
-func open(new_category: ItemData.Category) -> void:
-	category = new_category
+func open(new_categories: Array[ItemData.Category]) -> void:
+	categories = new_categories
 	visible = true
 	refresh()
 
@@ -33,16 +35,17 @@ func refresh() -> void:
 	for child in _row.get_children():
 		_row.remove_child(child)
 		child.queue_free()
-	for item in inventory.owned(category):
-		var amount: int = amount_of.call(item)
-		if amount > 0:
-			_row.add_child(_tile(item, amount))
+	for category in categories:
+		for item in inventory.owned(category, habitat):
+			var amount: int = amount_of.call(item)
+			if amount > 0:
+				_row.add_child(_tile(item, amount))
 	var more := Button.new()
 	more.custom_minimum_size = Vector2(92, 104)
 	more.text = "Zum\nShop"
 	more.add_theme_font_size_override("font_size", 18)
 	UiLook.tint(more, UiLook.SAND)
-	more.pressed.connect(func() -> void: shop_wanted.emit(category))
+	more.pressed.connect(func() -> void: shop_wanted.emit(categories[0]))
 	_row.add_child(more)
 	reset_size()
 

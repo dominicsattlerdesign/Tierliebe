@@ -1,7 +1,10 @@
 class_name LivingRoom
 extends Node3D
-## Setzt das Wohnzimmer zusammen: verbindet Spielstand, Raum, Tier und Oberflaeche. Die Teile kennen einander nur
+## Setzt das Wohnzimmer zusammen: verbindet Spielstand, Raum, Tiere und Oberflaeche. Die Teile kennen einander nur
 ## ueber ihre Exporte; Spielregeln stehen hier keine.
+
+## Ein anderes Tier wird besucht.
+signal visited(home: PetHome)
 
 ## Einrichtung beim ersten Start: id, x, z, Drehung in Grad.
 const START_ROOM := [
@@ -11,40 +14,48 @@ const START_ROOM := [
 ]
 
 @export var state: GameState
-@export var world: PetWorld
-@export var pet: Pet
-@export var brain: PetBrain
+## Das Tier, das im Wohnzimmer selbst lebt.
+@export var home: PetHome
 @export var shell: RoomShell
-@export var furnishing: Furnishing
-@export var feeding: FeedingPlace
-@export var toys: ToyBox
 @export var rig: FollowCamera
-@export var care: Care
-@export var effects: RoomEffects
 @export var hud: Hud
 @export var sounds: RoomSounds
+@export var see_through: SeeThrough
+## Abteilungen im Shop.
+@export var habitats: Array[HabitatData] = []
+
+## Alle Tiere, die da sind; das erste wohnt im Wohnzimmer.
+var homes: Array[PetHome] = []
+var current: PetHome
+
+# Kurze Wege zu den Teilen des Wohnzimmers
+var world: PetWorld:
+	get: return home.world
+var pet: Pet:
+	get: return home.pet
+var brain: PetBrain:
+	get: return home.brain
+var furnishing: Furnishing:
+	get: return home.furnishing
+var feeding: FeedingPlace:
+	get: return home.feeding
+var toys: ToyBox:
+	get: return home.toys
+var care: Care:
+	get: return home.care
+
+@onready var _key_light: DirectionalLight3D = $Lights/KeyLight
 
 
 func _ready() -> void:
 	if OS.has_feature("mobile"):
 		_ease_for_phones()
-	var map := RoomMap.new(shell.size, pet.animal.walk_radius)
-	furnishing.room_size = shell.size
-	world.map = map
-	world.feeding = feeding
-	world.toys = toys
-	world.furnishing = furnishing
-	world.camera = rig.camera
-	toys.map = map
-	pet.walker.room = map
-	pet.walker.ground = world.ground_height
-	rig.target = pet.model
-	furnishing.changed.connect(_on_furniture_changed)
-	care.sparkled.connect(effects.sparkle)
-	brain.find(^"Beg").asking.connect(func(need: StringName) -> void:
-		hud.say("%s hat Hunger." % care.pet_name if need == &"hunger" else "%s hat Durst." % care.pet_name, 4.0))
-
+	home.size = shell.size
+	home.connect_parts(rig.camera)
+	state.homes.append(home)
 	state.parts.merge({"furniture": furnishing, "feeding": feeding, "toys": toys, "sounds": sounds})
+	state.shop.hindrance = _hindrance
+	hud.panel.habitats = habitats
 	state.load_game()
 	if furnishing.placed.is_empty():
 		for entry: Array in START_ROOM:
@@ -59,15 +70,137 @@ func _ready() -> void:
 			state.inventory.equip(surface)
 		shell.use(state.inventory.equipped(surface.slot) as SurfaceData)
 	state.inventory.equipped_changed.connect(func(_slot: StringName, item: ItemData) -> void: shell.use(item as SurfaceData))
-	furnishing.changed.connect(state.save_soon)
 	sounds.mode_changed.connect(state.save_soon.unbind(1))
 	feeding.rebuild()
 	pet.wear_collar(state.inventory.equipped(&"collar"))
-	pet.place(map.nearest_free(Vector2(0.2, 0.7)), deg_to_rad(20.0))
+	pet.place(home.map.nearest_free(Vector2(0.2, 0.7)), deg_to_rad(20.0))
+	hud.hand.enclosure_tapped.connect(func(piece: Furnishing.Placed) -> void:
+		for other in homes:
+			if other.animal.habitat.piece == piece.data.id:
+				visit(other))
+	hud.visit_wanted.connect(visit)
+	_move_in(home)
+	visit(home)
 	rig.snap()
-	hud.show_state()
-	brain.start()
+	for item in Catalog.in_category(ItemData.Category.PET, ItemPanel.PETS):
+		if not item.for_sale and not state.inventory.owns(item.id):
+			state.inventory.add(item.id)
+		if state.inventory.owns(item.id):
+			_unlock(item as PetItemData)
+	state.shop.bought.connect(_on_bought)
 	_greet()
+
+
+## Zeigt ein anderes Tier: Kamera, Hand, Einrichten, Toene und Oberflaeche wenden sich ihm zu.
+func visit(wanted: PetHome) -> void:
+	if wanted == current:
+		return
+	current = wanted
+	state.visited = current
+	sounds.visited = current
+	hud.use_home(current)
+	hud.hand.use_home(current)
+	hud.decorator.use_home(current)
+	see_through.pet = current.pet
+	if current.is_enclosure():
+		rig.enter(current)
+	else:
+		rig.target = current.pet.model
+		rig.leave()
+	_key_light.directional_shadow_max_distance = rig.view.shadow_distance
+	visited.emit(current)
+
+
+## Das Zuhause eines Tieres, null, wenn es noch nicht da ist.
+func home_of(animal: StringName) -> PetHome:
+	for other in homes:
+		if other.animal.id == animal:
+			return other
+	return null
+
+
+## Ab hier gehoert ein Tier dazu.
+func _move_in(new_home: PetHome) -> void:
+	homes.append(new_home)
+	hud.panel.furnishings[new_home.animal.habitat.id] = new_home.furnishing
+	new_home.furniture_changed.connect(state.save_soon)
+	new_home.bond.grew.connect(state.save_soon.unbind(1))
+	hud.add_home(new_home)
+	sounds.listen_to(new_home)
+	new_home.brain.start()
+
+
+## Baut das Gehege eines gekauften Tieres auf und holt seinen Spielstand.
+func _unlock(item: PetItemData) -> PetHome:
+	var animal := item.animal()
+	if home_of(animal.id) != null:
+		return home_of(animal.id)
+	var habitat := animal.habitat
+	_place_enclosure(habitat)
+	var enclosure: Enclosure = (load(habitat.scene_path) as PackedScene).instantiate()
+	enclosure.prepare(animal, state)
+	enclosure.stands_in = furnishing
+	add_child(enclosure)
+	enclosure.connect_parts(rig.camera)
+	if not state.adopt(enclosure):
+		for id in habitat.start_items:
+			if not state.inventory.owns(id):
+				state.inventory.add(id, habitat.start_items[id])
+		for id in habitat.start_equipped:
+			state.inventory.equip(Catalog.find(id))
+	if enclosure.furnishing.placed.is_empty():
+		enclosure.furnish()
+	for id in habitat.start_equipped:
+		enclosure.use_bedding(state.inventory.equipped(Catalog.find(id).slot) as BeddingData)
+	state.inventory.equipped_changed.connect(func(_slot: StringName, equipped: ItemData) -> void: enclosure.use_bedding(equipped as BeddingData))
+	enclosure.pet.place(enclosure.map.nearest_free(Vector2(0, 0.3)), 0.2)
+	_move_in(enclosure)
+	return enclosure
+
+
+## Stellt das Gehege ins Wohnzimmer, falls es dort noch nicht steht.
+func _place_enclosure(habitat: HabitatData) -> void:
+	if furnishing.find(habitat.piece) != null:
+		return
+	var piece: FurnitureData = Catalog.find(habitat.piece)
+	if not state.inventory.owns(piece.id):
+		state.inventory.add(piece.id)
+	var space := _space_for(habitat)
+	if space.is_empty():
+		# Nur bei einem beschaedigten Spielstand: lieber eng als gar nicht
+		space = [furnishing.clamp_to_room(piece, habitat.piece_near, 0.0), 0.0]
+	furnishing.place(piece, space[0], space[1], false)
+
+
+## Freier Platz fuers Gehege als [Ort, Drehung], sonst leer.
+func _space_for(habitat: HabitatData) -> Array:
+	var piece: FurnitureData = Catalog.find(habitat.piece)
+	for yaw: float in [0.0, PI / 2]:
+		var spot := furnishing.find_space(piece, habitat.piece_near, yaw)
+		if not is_nan(spot.x):
+			return [spot, yaw]
+	return []
+
+
+## Was einem Kauf im Weg steht, als Satz fuer das Kind.
+func _hindrance(item: ItemData) -> String:
+	if item is PetItemData:
+		var habitat: HabitatData = item.animal().habitat
+		if furnishing.find(habitat.piece) == null and _space_for(habitat).is_empty():
+			return "Im Zimmer ist kein Platz für den Käfig. Räum erst etwas weg."
+	elif not homes.any(func(other: PetHome) -> bool: return item.fits_habitat(other.animal.habitat.id)):
+		return "Dafür brauchst du erst das passende Tier aus dem Tier-Shop."
+	return ""
+
+
+func _on_bought(item: ItemData) -> void:
+	if item is PetItemData:
+		var new_home := _unlock(item)
+		visit(new_home)
+		new_home.pet.react(&"curious", 5.0)
+		new_home.effects.sparkle(&"heart", new_home.pet.head_position() + Vector3.UP * 0.3, 6)
+		hud.say("Das ist %s. Willkommen im neuen Zuhause!" % new_home.animal.nickname, 6.0)
+		state.save_now()
 
 
 ## Auf Handys: hoechstens 1080 Punkte auf der kurzen Seite rechnen und ein Licht weniger.
@@ -76,7 +209,7 @@ func _ease_for_phones() -> void:
 	var short := minf(get_window().size.x, get_window().size.y)
 	view.scaling_3d_scale = clampf(1080.0 / maxf(short, 1.0), 0.5, 1.0)
 	$Lights/FillLight.visible = false
-	($Lights/KeyLight as DirectionalLight3D).light_angular_distance = 0.0
+	_key_light.light_angular_distance = 0.0
 	($WorldEnvironment as WorldEnvironment).environment.ambient_light_energy *= 1.12
 	hud.show_frame_rate = true
 
@@ -88,17 +221,6 @@ func _greet() -> void:
 		care.call_to_player()
 		if state.absence > 3600.0:
 			hud.say("%s hat dich vermisst!" % care.pet_name, 5.0)
-
-
-func _on_furniture_changed() -> void:
-	world.map.set_obstacles(furnishing.obstacles())
-	var place := furnishing.find_role(&"feeding")
-	if place != null:
-		feeding.position = Vector3(place.spot.x, 0.0, place.spot.y)
-		feeding.rotation.y = place.yaw
-	# Ein laufender Weg koennte jetzt durch ein Moebel fuehren
-	if brain.current != null and pet.walker.is_busy():
-		brain.interrupt()
 
 
 func decorator() -> Decorator:

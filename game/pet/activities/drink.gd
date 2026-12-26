@@ -20,7 +20,7 @@ func can_be_interrupted() -> bool:
 func run() -> void:
 	if not world.feeding.has_water():
 		return
-	var place := world.feeding.water_spot(pet.animal.eat_reach)
+	var place := world.feeding.water_spot(pet.animal.drink_reach)
 	if not await walk_to(place.spot, place.yaw, true, needs.is_low(&"thirst")):
 		return
 	pet.life.drink(SIPS)

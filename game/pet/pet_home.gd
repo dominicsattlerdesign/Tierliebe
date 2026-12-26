@@ -1,0 +1,87 @@
+class_name PetHome
+extends Node3D
+## Ein Tier mit allem, was zu ihm gehoert: Beduerfnisse, Freundschaft, Verhalten, Einrichtung, Futterstelle, Pflege.
+## Kamera, Hand, Einrichten, Toene und Oberflaeche gibt es nur einmal; sie wenden sich dem Zuhause zu, das man
+## gerade besucht. Alle Orte gelten in den Koordinaten dieses Knotens, deshalb darf er verschoben und verkleinert sein.
+
+signal furniture_changed
+
+@export var animal: AnimalData
+@export var needs: PetNeeds
+@export var bond: Bond
+@export var rewards: Rewards
+@export var pet: Pet
+@export var world: PetWorld
+@export var brain: PetBrain
+@export var furnishing: Furnishing
+@export var feeding: FeedingPlace
+## Wurfspielzeug; im Gehege steht das Spielzeug fest und das hier bleibt leer.
+@export var toys: ToyBox
+@export var care: Care
+@export var effects: RoomEffects
+## Begehbare Flaeche (Breite, Tiefe).
+@export var size := Vector2(8.8, 7.0)
+
+var map: RoomMap
+
+
+## Vor dem Einhaengen in den Baum: Tierart, Inventar und Shop kommen von aussen.
+func prepare(new_animal: AnimalData, state: GameState) -> void:
+	animal = new_animal
+	pet.animal = animal
+	for part: Node in [pet, rewards, care, feeding]:
+		part.set(&"inventory", state.inventory)
+	care.shop = state.shop
+
+
+## Verbindet die Teile miteinander.
+func connect_parts(camera: Camera3D) -> void:
+	map = RoomMap.new(size, animal.walk_radius)
+	needs.absence_pace = animal.absence_pace
+	furnishing.room_size = size
+	world.map = map
+	world.home = self
+	world.feeding = feeding
+	world.toys = toys
+	world.furnishing = furnishing
+	world.camera = camera
+	if toys != null:
+		toys.map = map
+	pet.walker.room = map
+	pet.walker.ground = world.ground_height
+	furnishing.changed.connect(_on_furniture_changed)
+	care.sparkled.connect(effects.sparkle)
+
+
+func _on_furniture_changed() -> void:
+	map.set_obstacles(furnishing.obstacles(), furnishing.gates())
+	_arrange()
+	# Ein laufender Weg koennte jetzt durch ein Moebel fuehren
+	if brain.current != null and pet.walker.is_busy():
+		brain.interrupt()
+	furniture_changed.emit()
+
+
+## Der Futterplatz des Wohnzimmers ist ein Moebel, auf dem die Naepfe stehen.
+func _arrange() -> void:
+	var place := furnishing.find_role(&"feeding")
+	if place != null:
+		feeding.position = Vector3(place.spot.x, 0.0, place.spot.y)
+		feeding.rotation.y = place.yaw
+
+
+## Im Wohnzimmer zu Hause oder in einem eigenen Gehege?
+func is_enclosure() -> bool:
+	return animal.habitat.scene_path != ""
+
+
+func to_save() -> Dictionary:
+	return {"needs": needs.to_save(), "bond": bond.points, "furniture": furnishing.to_save(), "feeding": feeding.to_save()}
+
+
+func from_save(saved: Dictionary) -> void:
+	for part: Array in [["needs", needs], ["furniture", furnishing], ["feeding", feeding]]:
+		if saved.get(part[0]) is Dictionary:
+			part[1].from_save(saved[part[0]])
+	bond.points = maxf(float(saved.get("bond", 0.0)), 0.0)
+	feeding.rebuild()

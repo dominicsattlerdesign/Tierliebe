@@ -18,13 +18,16 @@ const METERS_PER_WASH := 2.5
 ## Schnelleres Wischen zaehlt nicht mehr (Meter je Sekunde).
 const FASTEST_STROKE := 2.2
 
-@export var pet_name := "Flocke"
 @export var pet: Pet
 @export var brain: PetBrain
 @export var world: PetWorld
 @export var needs: PetNeeds
 @export var inventory: Inventory
 @export var shop: Shop
+
+var pet_name: String:
+	get:
+		return pet.animal.nickname
 
 var _since_heart := 0.0
 var _wash_left := 0.0
@@ -69,9 +72,43 @@ func play_with(item: ItemData, from: Vector3, speed := Vector3.ZERO) -> void:
 
 
 func play_again() -> void:
-	if world.toys.has_toy():
+	if world.toys != null and world.toys.has_toy():
 		var toy := world.toys.spot()
 		play_with(world.toys.item, Vector3(toy.x, 0.3, toy.y), Vector3.UP)
+
+
+## Schickt es ins Laufrad.
+func run_wheel() -> void:
+	_send(^"RunWheel", &"wheel", "Stell erst ein Laufrad auf.")
+
+
+## Laesst es mit dem Spielzeug spielen, das im Gehege steht.
+func use_toys() -> void:
+	_send(^"UseToy", &"toy", "Stell erst ein Spielzeug auf.")
+
+
+func _send(activity: NodePath, role: StringName, missing: String) -> void:
+	if world.furnishing.find_role(role) == null:
+		said.emit(missing)
+	elif needs.is_low(&"energy"):
+		said.emit("%s ist zu müde dafür." % pet_name)
+	elif not brain.is_doing(activity):
+		brain.find(activity).ask()
+		brain.request(activity)
+
+
+## Frische Einstreu, derselben oder einer anderen Sorte.
+func change_bedding(item: BeddingData) -> void:
+	if inventory.is_equipped(item) and needs.value(&"cleanliness") > 92.0:
+		said.emit("Die Einstreu ist noch ganz frisch.")
+		return
+	inventory.equip(item)
+	poured.emit(&"bedding")
+	for need in item.effects:
+		needs.add(need, item.effects[need])
+	for i in 5:
+		sparkled.emit(&"star", Vector3(randf_range(-0.35, 0.35) * world.map.size.x, 0.3, randf_range(-0.35, 0.35) * world.map.size.y), 1)
+	said.emit("Alles frisch und kuschelig!")
 
 
 func send_to_bed() -> void:
@@ -154,10 +191,14 @@ func _use_portion(tool: ItemData, meters: float) -> bool:
 
 
 func _on_bought(item: ItemData) -> void:
-	# Neues Halsband und neuer Napf gleich benutzen, das will man sehen
-	if item.slot != &"":
+	if item.habitat != pet.animal.habitat.id:
+		return
+	# Neues Halsband, neuen Napf und neue Einstreu gleich benutzen, das will man sehen
+	if item.slot != &"" and not item is BeddingData:
 		inventory.equip(item)
-	if item.category == ItemData.Category.ACCESSORY:
+	if item is BeddingData:
+		change_bedding(item)
+	elif item.category == ItemData.Category.ACCESSORY:
 		for need in item.effects:
 			needs.add(need, item.effects[need])
 		pet.react(&"happy", 5.0)

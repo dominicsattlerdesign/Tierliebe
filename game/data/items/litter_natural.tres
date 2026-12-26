@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BeddingData" format=3]
+
+[ext_resource type="Script" path="res://game/data/bedding_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/litter_natural.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/hamster/litter_natural.glb" id="2"]
+[ext_resource type="PackedScene" path="res://game/models/hamster/bedding_natural.glb" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"litter_natural"
+title = "Naturstreu"
+description = "Hanf und Stroh wie auf dem Feld."
+category = 10
+price = 70
+icon = ExtResource("3")
+habitat = &"hamster_cage"
+model = ExtResource("2")
+floor_model = ExtResource("4")
+effects = Dictionary[StringName, float]({&"cleanliness": 55.0, &"joy": 4.0})
+slot = &"hamster_bedding"

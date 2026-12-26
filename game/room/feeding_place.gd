@@ -111,12 +111,13 @@ func drink_some(share: float) -> bool:
 	return true
 
 
+## In den Koordinaten des Zuhauses, wie alle Orte hier.
 func food_position() -> Vector3:
-	return _food_bowl.global_position
+	return transform * _food_bowl.position
 
 
 func water_position() -> Vector3:
-	return _water_bowl.global_position
+	return transform * _water_bowl.position
 
 
 ## Wo ein Tier zum Fressen steht: {spot, yaw}. reach = Abstand seiner Mitte zum Napf.
@@ -129,7 +130,7 @@ func water_spot(reach: float) -> Dictionary:
 
 
 func _spot(bowl: Vector3, reach: float) -> Dictionary:
-	var front := global_basis.z.normalized()
+	var front := basis.z.normalized()
 	return {"spot": Vector2(bowl.x + front.x * reach, bowl.z + front.z * reach), "yaw": atan2(-front.x, -front.z)}
 
 

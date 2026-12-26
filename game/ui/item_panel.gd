@@ -1,11 +1,14 @@
 class_name ItemPanel
 extends Control
-## Grosses Fenster fuer Shop und Inventar: Reiter je Kategorie, darunter Karten mit Bild, Text und Knopf.
+## Grosses Fenster fuer Shop und Inventar: oben die Abteilung (Wohnzimmer, Hamster, Tiere), dann Reiter je Kategorie,
+## darunter Karten mit Bild, Text und Knopf.
 
 signal closed
 signal said(text: String)
 ## Aus dem Inventar benutzen: Futter, Spielzeug, Pflege in die Hand oder Moebel aufstellen.
 signal use_wanted(item: ItemData)
+
+const PETS := &"pets"
 
 const NEED_ICONS: Dictionary[StringName, String] = {
 	&"hunger": "bowl_dry", &"thirst": "drop", &"energy": "moon", &"joy": "star", &"cleanliness": "brush", &"affection": "heart",
@@ -13,13 +16,18 @@ const NEED_ICONS: Dictionary[StringName, String] = {
 
 var inventory: Inventory
 var shop: Shop
-var furnishing: Furnishing
+## Lebensraum -> seine Einrichtung, fuer "Steht im Raum".
+var furnishings: Dictionary[StringName, Furnishing] = {}
+var habitats: Array[HabitatData] = []
 ## true = einkaufen, false = eigene Sachen ansehen.
 var selling := true
 
-var _category := ItemData.Category.FOOD
+var category := ItemData.Category.FOOD
+var habitat: StringName = &"living_room"
+
 var _title: Label
 var _coins: Label
+var _departments := HBoxContainer.new()
 var _tabs := HBoxContainer.new()
 var _grid := GridContainer.new()
 var _scroll := ScrollContainer.new()
@@ -51,8 +59,11 @@ func _ready() -> void:
 	head.add_theme_constant_override("separation", 14)
 	column.add_child(head)
 	_title = UiLook.label("", 36, UiLook.BROWN, true)
-	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_title)
+	_departments.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_departments.alignment = BoxContainer.ALIGNMENT_CENTER
+	_departments.add_theme_constant_override("separation", 10)
+	head.add_child(_departments)
 	head.add_child(UiLook.picture(UiLook.icon("coin"), 40))
 	_coins = UiLook.label("", 28, UiLook.BROWN, true)
 	head.add_child(_coins)
@@ -87,9 +98,10 @@ func _ready() -> void:
 	visible = false
 
 
-func open(sell: bool, category := _category) -> void:
+func open(sell: bool, new_category := category, new_habitat := habitat) -> void:
 	selling = sell
-	_category = category
+	category = new_category
+	habitat = new_habitat
 	visible = true
 	_scroll.scroll_vertical = 0
 	refresh()
@@ -105,23 +117,35 @@ func refresh() -> void:
 		return
 	_title.text = "Shop" if selling else "Meine Sachen"
 	_coins.text = str(inventory.coins)
-	for box: Node in [_tabs, _grid]:
+	for box: Node in [_departments, _tabs, _grid]:
 		for child in box.get_children():
 			box.remove_child(child)
 			child.queue_free()
-	for category: ItemData.Category in ItemData.CATEGORY_NAMES:
-		var tab := Button.new()
-		tab.text = ItemData.CATEGORY_NAMES[category]
-		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tab.custom_minimum_size.y = 52
-		var chosen := category == _category
-		UiLook.tint(tab, UiLook.TEAL if chosen else UiLook.SAND, Color.WHITE if chosen else UiLook.BROWN, 26, 8)
-		tab.pressed.connect(func() -> void: open(selling, category))
-		_tabs.add_child(tab)
-	for item in Catalog.in_category(_category):
+	var tabs: Array[ItemData.Category] = [ItemData.Category.PET]
+	for entry in habitats:
+		_add_tab(_departments, entry.title, entry.id == habitat, UiLook.CORAL, func() -> void: open(selling, entry.categories[0], entry.id))
+		if entry.id == habitat:
+			tabs = entry.categories
+	_add_tab(_departments, "Tier-Shop" if selling else "Tiere", habitat == PETS, UiLook.CORAL, func() -> void: open(selling, ItemData.Category.PET, PETS))
+	for tab in tabs:
+		_add_tab(_tabs, ItemData.CATEGORY_NAMES[tab], tab == category, UiLook.TEAL, func() -> void: open(selling, tab))
+	for item in Catalog.in_category(category, habitat):
 		if item.for_sale if selling else inventory.owns(item.id):
 			_grid.add_child(_card(item))
 	_empty.visible = _grid.get_child_count() == 0
+
+
+func _add_tab(to: HBoxContainer, text: String, chosen: bool, color: Color, pressed: Callable) -> void:
+	var tab := Button.new()
+	tab.text = text
+	tab.custom_minimum_size.y = 52
+	if to == _tabs:
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Acht Reiter muessen nebeneinander passen
+	tab.add_theme_font_size_override("font_size", 18)
+	UiLook.tint(tab, color if chosen else UiLook.SAND, Color.WHITE if chosen else UiLook.BROWN, 26, 8)
+	tab.pressed.connect(pressed)
+	to.add_child(tab)
 
 
 func _card(item: ItemData) -> Control:
@@ -194,10 +218,14 @@ func _buy(item: ItemData) -> void:
 	match shop.buy(item):
 		Shop.Result.OK:
 			said.emit("%s gehört jetzt dir!" % item.title)
+			if item is PetItemData:
+				close()
 			if item is SurfaceData:
 				_decorate(item)
 		Shop.Result.TOO_EXPENSIVE:
 			said.emit("Dafür fehlen noch %d Münzen." % (shop.price_of(item) - inventory.coins))
+		Shop.Result.NOT_NOW:
+			said.emit(shop.hindrance.call(item))
 
 
 ## Tapete und Boden gleich verwenden und den Blick aufs Zimmer freigeben.
@@ -208,21 +236,28 @@ func _decorate(item: ItemData) -> void:
 
 func _own_button(button: Button, item: ItemData) -> void:
 	UiLook.tint(button, UiLook.TEAL, Color.WHITE, 25, 8)
-	if inventory.is_equipped(item):
+	if item is PetItemData:
+		button.text = "Besuchen"
+		button.pressed.connect(func() -> void: use_wanted.emit(item))
+	elif inventory.is_equipped(item):
 		var collar := item.slot == &"collar"
-		button.text = "Ablegen" if collar else "Ist im Zimmer" if item is SurfaceData else "Steht im Raum"
+		button.text = "Ablegen" if collar else "Im Käfig" if item is BeddingData else "Ist im Zimmer" if item is SurfaceData else "Steht im Raum"
 		button.disabled = not collar
 		UiLook.tint(button, UiLook.CORAL, Color.WHITE, 25, 8)
 		button.pressed.connect(func() -> void: inventory.unequip(item.slot))
 	elif item is SurfaceData:
 		button.text = "Verwenden"
 		button.pressed.connect(_decorate.bind(item))
+	elif item is BeddingData:
+		button.text = "Benutzen"
+		button.pressed.connect(func() -> void: use_wanted.emit(item))
 	elif item.slot != &"":
 		button.text = "Anlegen" if item.slot == &"collar" else "Aufstellen"
 		button.pressed.connect(func() -> void: inventory.equip(item))
 	elif item is FurnitureData:
-		var left := inventory.count(item.id) - furnishing.count(item.id)
-		button.text = "Aufstellen" if left > 0 else "Steht im Raum"
+		var there := furnishings.get(item.habitat) as Furnishing
+		var left := inventory.count(item.id) - (there.count(item.id) if there != null else 0)
+		button.text = "Aufstellen" if left > 0 else "Steht im Raum" if item.category == ItemData.Category.FURNITURE else "Steht im Käfig"
 		button.disabled = left <= 0
 		button.pressed.connect(func() -> void: use_wanted.emit(item))
 	else:

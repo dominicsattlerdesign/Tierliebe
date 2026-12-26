@@ -8,6 +8,8 @@ signal loaded
 ## Nach einer Aenderung wird so schnell gespeichert, sonst in diesem Abstand (Sekunden).
 const SAVE_SOON := 1.5
 const SAVE_EVERY := 20.0
+## So schnell vergeht die Zeit fuer Tiere, bei denen man gerade nicht ist.
+const UNVISITED_PACE := 0.5
 
 @export var save_path := "user://spielstand.json"
 @export var start_coins := 120
@@ -22,11 +24,17 @@ const SAVE_EVERY := 20.0
 
 ## Weitere Teile des Spielstands: Name -> Objekt mit to_save() und from_save().
 var parts: Dictionary[String, Object] = {}
+## Alle PetHome. Die Teile des Fuchses stehen wie seit jeher oben im Spielstand, die der anderen unter "pets".
+var homes: Array[PetHome] = []
+## Welches Zuhause gerade zu sehen ist; nur dort vergeht die Zeit in vollem Tempo.
+var visited: PetHome
 var is_new_game := false
 ## Sekunden seit dem letzten Spielen.
 var absence := 0.0
 
 var _loaded := false
+## Gespeichertes weiterer Tiere: Tier-ID -> Teile. Bleibt auch fuer Tiere erhalten, die gerade nicht da sind.
+var _pets := {}
 var _save_in := SAVE_EVERY
 
 
@@ -53,12 +61,25 @@ func load_game() -> void:
 			var stored: Variant = saved.get(part)
 			if stored is Dictionary:
 				parts[part].from_save(stored)
+		if saved.get("pets") is Dictionary:
+			_pets = saved.pets
 		bond.points = maxf(float(saved.get("bond", 0.0)), 0.0)
 		# Eine verstellte Uhr darf nichts kaputt machen
 		absence = maxf(Time.get_unix_time_from_system() - float(saved.get("time", 0.0)), 0.0)
 		needs.pass_absence(absence)
 	_loaded = true
 	loaded.emit()
+
+
+## Nimmt ein weiteres Tier auf und stellt seinen gespeicherten Stand wieder her; false = es ist neu.
+func adopt(home: PetHome) -> bool:
+	homes.append(home)
+	var stored: Variant = _pets.get(String(home.animal.id))
+	if not stored is Dictionary:
+		return false
+	home.from_save(stored)
+	home.needs.pass_absence(absence)
+	return true
 
 
 func save_soon() -> void:
@@ -72,13 +93,18 @@ func save_now() -> bool:
 	var content := {"time": Time.get_unix_time_from_system(), "bond": bond.points}
 	for part in parts:
 		content[part] = parts[part].to_save()
+	for home in homes:
+		if home.needs != needs:
+			_pets[String(home.animal.id)] = home.to_save()
+	content["pets"] = _pets
 	return SaveFile.write(save_path, content)
 
 
 func _process(delta: float) -> void:
 	if not _loaded:
 		return
-	needs.pass_time(minf(delta, 1.0))
+	for home in homes:
+		home.needs.pass_time(minf(delta, 1.0) * (1.0 if home == visited else UNVISITED_PACE))
 	_save_in -= delta
 	if _save_in <= 0.0:
 		save_now()

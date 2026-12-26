@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/ham_bowl_ceramic.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/hamster/ham_bowl_ceramic.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"ham_bowl_ceramic"
+title = "Keramiknapf"
+description = "Klein, standfest und mit Herz."
+category = 0
+price = 25
+icon = ExtResource("3")
+habitat = &"hamster_cage"
+model = ExtResource("2")
+footprint = Vector2(0.66, 0.66)
+role = &"food_bowl"

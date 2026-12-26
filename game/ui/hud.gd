@@ -1,19 +1,29 @@
 class_name Hud
 extends CanvasLayer
 ## Die Oberflaeche ueber dem Raum: Beduerfnisse, Muenzen, Pflegeknoepfe, Shop, Inventar und Einrichten.
-## Entscheidet nichts selbst, sondern ruft Care, RoomHand und Decorator auf.
+## Entscheidet nichts selbst, sondern ruft Care, RoomHand und Decorator auf. Zeigt immer das Tier, das man besucht.
+
+## Ein anderes Tier wurde ausgesucht.
+signal visit_wanted(home: PetHome)
+
+## Pflegeknoepfe: Symbol und Aufschrift. Welche ein Tier hat, steht in AnimalData.interactions.
+const CARE_BUTTONS: Dictionary[StringName, Array] = {
+	&"feed": ["bowl_dry", "Füttern"], &"drink": ["drop", "Trinken"], &"pet": ["hand", "Streicheln"], &"brush": ["brush", "Pflegen"],
+	&"play": ["toy_ball", "Spielen"], &"toys": ["toy_busy", "Spielen"], &"wheel": ["wheel_wood", "Laufrad"],
+	&"bedding": ["litter_paper", "Einstreu"], &"sleep": ["moon", "Schlafen"],
+}
 
 @export var state: GameState
-@export var care: Care
 @export var hand: RoomHand
 @export var decorator: Decorator
 @export var rig: FollowCamera
-@export var rewards: Rewards
 @export var sounds: RoomSounds
 
 ## Kleine Bildrate unten links, nur zum Testen auf dem Handy.
 var show_frame_rate := false
 
+var home: PetHome
+var care: Care
 var tray := ItemTray.new()
 var panel := ItemPanel.new()
 
@@ -29,6 +39,9 @@ var _care_bar: HBoxContainer
 var _decor_bar: HBoxContainer
 var _side: VBoxContainer
 var _buttons: Dictionary[StringName, Button] = {}
+var _needs_row := HBoxContainer.new()
+var _pets_row := HBoxContainer.new()
+var _homes: Array[PetHome] = []
 
 
 func _ready() -> void:
@@ -49,19 +62,13 @@ func _ready() -> void:
 
 	panel.inventory = state.inventory
 	panel.shop = state.shop
-	panel.furnishing = decorator.furnishing
 	base.add_child(panel)
 	panel.said.connect(say)
 	panel.use_wanted.connect(_use_from_inventory)
 	panel.get_parent().move_child(_hint_box.get_parent(), -1)
 
-	state.needs.changed.connect(func(need: StringName, value: float) -> void: _badges[need].show_value(value))
 	state.inventory.coins_changed.connect(func(coins: int) -> void: _coins.text = str(coins))
 	state.inventory.changed.connect(tray.refresh)
-	state.bond.grew.connect(_show_bond.unbind(1))
-	state.bond.level_up.connect(func(level: int) -> void: say("Eure Freundschaft wächst: Herz-Stufe %d!" % level, 5.0))
-	rewards.earned.connect(func(_amount: int) -> void: UiLook.pop(_coins.get_parent().get_parent()))
-	care.said.connect(say)
 	decorator.said.connect(say)
 	decorator.selected_changed.connect(_show_selected)
 	hand.food_bowl_tapped.connect(func() -> void: _open_tray(&"feed"))
@@ -69,10 +76,79 @@ func _ready() -> void:
 	_build_frame_rate.call_deferred()
 
 
-## Nach dem Laden: Werte ohne Animation uebernehmen.
+## Ein Tier ist da: Hoert ihm zu und bietet es zum Wechseln an.
+func add_home(new_home: PetHome) -> void:
+	_homes.append(new_home)
+	new_home.needs.changed.connect(func(need: StringName, value: float) -> void:
+		if home == new_home:
+			_badges[need].show_value(value))
+	new_home.bond.grew.connect(func(_points: float) -> void:
+		if home == new_home:
+			_show_bond())
+	new_home.bond.level_up.connect(func(level: int) -> void: say("%s und du: Herz-Stufe %d!" % [new_home.animal.nickname, level], 5.0))
+	new_home.rewards.earned.connect(func(_amount: int) -> void: UiLook.pop(_coins.get_parent().get_parent()))
+	new_home.care.said.connect(say)
+	new_home.brain.find(^"Beg").asking.connect(func(need: StringName) -> void:
+		say("%s hat %s." % [new_home.animal.nickname, "Hunger" if need == &"hunger" else "Durst"], 4.0))
+	_show_pets()
+
+
+## Zeigt Werte und Knoepfe dieses Tieres.
+func use_home(new_home: PetHome) -> void:
+	_close_tray()
+	if decorator.active:
+		_toggle_decorating()
+	home = new_home
+	care = home.care
+	tray.habitat = home.animal.habitat.id
+	for child in _needs_row.get_children():
+		_needs_row.remove_child(child)
+		child.queue_free()
+	_badges.clear()
+	for need in home.needs.list:
+		_badges[need.id] = NeedBadge.new(need)
+		_needs_row.add_child(_badges[need.id])
+	for what in CARE_BUTTONS:
+		_buttons[what].visible = what in home.animal.interactions
+	for i in home.animal.interactions.size():
+		_care_bar.move_child(_buttons[home.animal.interactions[i]], i)
+	_care_bar.reset_size()
+	show_state()
+	_show_pets()
+
+
+## Knoepfe zum Wechseln, sobald es mehr als ein Tier gibt.
+func _show_pets() -> void:
+	for child in _pets_row.get_children():
+		_pets_row.remove_child(child)
+		child.queue_free()
+	if _homes.size() < 2:
+		return
+	for other in _homes:
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(76, 76)
+		button.icon = other.animal.portrait
+		button.expand_icon = true
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.tooltip_text = other.animal.nickname
+		UiLook.tint(button, UiLook.GOLD if other == home else UiLook.CREAM, UiLook.BROWN, 38, 7)
+		button.pressed.connect(func() -> void: visit_wanted.emit(other))
+		_pets_row.add_child(button)
+	if home != null and home.is_enclosure():
+		var back := Button.new()
+		back.text = "Zurück"
+		back.custom_minimum_size = Vector2(120, 60)
+		back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		back.add_theme_font_override("font", UiLook.bold())
+		UiLook.tint(back, UiLook.TEAL, Color.WHITE)
+		back.pressed.connect(func() -> void: visit_wanted.emit(_homes[0]))
+		_pets_row.add_child(back)
+
+
+## Werte ohne Animation uebernehmen.
 func show_state() -> void:
 	for need in _badges:
-		_badges[need].show_value(state.needs.value(need), true)
+		_badges[need].show_value(home.needs.value(need), true)
 		_badges[need].queue_redraw()
 	_coins.text = str(state.inventory.coins)
 	_show_bond()
@@ -116,13 +192,11 @@ func _corner(horizontal: int, vertical: int) -> VBoxContainer:
 
 func _build_needs() -> void:
 	var corner := _corner(Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_BEGIN)
-	var row := HBoxContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 2)
-	corner.add_child(row)
-	for need in state.needs.list:
-		_badges[need.id] = NeedBadge.new(need)
-		row.add_child(_badges[need.id])
+	for row: HBoxContainer in [_needs_row, _pets_row]:
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		corner.add_child(row)
+	_needs_row.add_theme_constant_override("separation", 2)
+	_pets_row.add_theme_constant_override("separation", 10)
 
 
 func _pill(icon: String, size: float) -> HBoxContainer:
@@ -203,16 +277,15 @@ func _build_bottom() -> void:
 	tray.picked.connect(_pick)
 	tray.shop_wanted.connect(func(category: ItemData.Category) -> void:
 		_close_tray()
-		panel.open(true, category))
+		panel.open(true, category, home.animal.habitat.id))
 	bottom.add_child(tray)
 	_care_bar = HBoxContainer.new()
 	_care_bar.add_theme_constant_override("separation", 10)
 	bottom.add_child(_care_bar)
-	for entry: Array in [[&"feed", "bowl_dry", "Füttern"], [&"drink", "drop", "Trinken"], [&"pet", "hand", "Streicheln"],
-			[&"brush", "brush", "Pflegen"], [&"play", "toy_ball", "Spielen"], [&"sleep", "moon", "Schlafen"]]:
-		var button := _round_button(entry[1], entry[2], 92)
-		button.pressed.connect(_care_pressed.bind(entry[0]))
-		_buttons[entry[0]] = button
+	for what in CARE_BUTTONS:
+		var button := _round_button(CARE_BUTTONS[what][0], CARE_BUTTONS[what][1], 92)
+		button.pressed.connect(_care_pressed.bind(what))
+		_buttons[what] = button
 		_care_bar.add_child(button)
 	_decor_bar = HBoxContainer.new()
 	_decor_bar.add_theme_constant_override("separation", 12)
@@ -257,7 +330,7 @@ func _build_frame_rate() -> void:
 
 func _care_pressed(what: StringName) -> void:
 	match what:
-		&"feed", &"brush", &"play":
+		&"feed", &"brush", &"play", &"bedding":
 			_open_tray(what)
 		&"drink":
 			_close_tray()
@@ -268,18 +341,24 @@ func _care_pressed(what: StringName) -> void:
 			say("Streichle %s mit dem Finger übers Fell." % care.pet_name)
 			if not care.brain.is_doing(^"Enjoy") and not care.is_asleep():
 				care.call_to_player()
+		&"wheel":
+			_close_tray()
+			care.run_wheel()
+		&"toys":
+			_close_tray()
+			care.use_toys()
 		&"sleep":
 			_close_tray()
 			care.send_to_bed()
 
 
 func _open_tray(what: StringName) -> void:
-	var category: ItemData.Category = {&"feed": ItemData.Category.FOOD, &"brush": ItemData.Category.CARE, &"play": ItemData.Category.TOY}[what]
-	var was_open := tray.visible and tray.category == category
+	var category: ItemData.Category = {&"feed": ItemData.Category.FOOD, &"brush": ItemData.Category.CARE, &"play": ItemData.Category.TOY, &"bedding": ItemData.Category.BEDDING}[what]
+	var was_open := tray.visible and tray.categories == [category]
 	_close_tray()
 	if not was_open:
 		tray.amount_of = func(item: ItemData) -> int: return state.inventory.count(item.id)
-		tray.open(category)
+		tray.open([category])
 
 
 func _close_tray() -> void:
@@ -289,8 +368,11 @@ func _close_tray() -> void:
 
 func _pick(item: ItemData) -> void:
 	if decorator.active:
-		decorator.bring(item as FurnitureData, Vector2(rig.position.x, rig.position.z))
+		decorator.bring(item as FurnitureData, Vector2.ZERO if home.is_enclosure() else Vector2(rig.position.x, rig.position.z))
 		tray.refresh.call_deferred()
+	elif item is BeddingData:
+		_close_tray()
+		care.change_bedding(item)
 	elif hand.tool == item:
 		hand.hold(null)
 	else:
@@ -314,12 +396,23 @@ func _open_panel(selling: bool) -> void:
 	_close_tray()
 	if decorator.active:
 		_toggle_decorating()
-	panel.open(selling)
+	panel.open(selling, home.animal.habitat.categories[0] if panel.habitat != home.animal.habitat.id else panel.category, home.animal.habitat.id)
 
 
 func _use_from_inventory(item: ItemData) -> void:
 	panel.close()
-	if item is FurnitureData:
+	if item is PetItemData:
+		for other in _homes:
+			if other.animal.id == item.animal().id:
+				visit_wanted.emit(other)
+		return
+	if not item.fits_habitat(home.animal.habitat.id):
+		for other in _homes:
+			if item.fits_habitat(other.animal.habitat.id):
+				visit_wanted.emit(other)
+	if item is BeddingData:
+		care.change_bedding(item)
+	elif item is FurnitureData:
 		if not decorator.active:
 			_toggle_decorating()
 		_pick(item)
@@ -336,9 +429,9 @@ func _toggle_decorating() -> void:
 	_show_selected(null)
 	if decorator.active:
 		tray.amount_of = decorator.in_storage
-		tray.open(ItemData.Category.FURNITURE)
-		rig.set_view(rig.start_yaw_deg, 48.0, 9.5)
-		say("Tippe ein Möbel an und zieh es an seinen Platz.")
+		tray.open(home.animal.habitat.placeable)
+		rig.show_decorating()
+		say("Tippe etwas an und zieh es an seinen Platz.")
 	else:
 		rig.reset_view()
 		state.save_soon()
@@ -355,5 +448,5 @@ func _show_selected(piece: Furnishing.Placed) -> void:
 
 
 func _show_bond() -> void:
-	_hearts.text = str(state.bond.level())
-	_bond_bar.value = state.bond.progress()
+	_hearts.text = str(home.bond.level())
+	_bond_bar.value = home.bond.progress()

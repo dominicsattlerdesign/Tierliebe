@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PetItemData" format=3]
+
+[ext_resource type="Script" path="res://game/data/pet_item_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/pet_arctic_fox.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"pet_arctic_fox"
+title = "Polarfuchs"
+description = "Flocke wohnt im Wohnzimmer und ist immer für dich da."
+category = 11
+price = 0
+icon = ExtResource("3")
+habitat = &"pets"
+for_sale = false
+animal_path = "res://game/data/animals/arctic_fox.tres"

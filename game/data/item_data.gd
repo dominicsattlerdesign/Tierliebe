@@ -2,12 +2,17 @@ class_name ItemData
 extends Resource
 ## Beschreibt einen Gegenstand. Neue Gegenstaende brauchen nur eine weitere .tres in game/data/items, keinen Code.
 
-enum Category { BOWL, FOOD, ACCESSORY, TOY, CARE, FURNITURE, SURFACE }
+## Neue nur hinten anfuegen: Die .tres speichern die Nummer.
+enum Category { BOWL, FOOD, ACCESSORY, TOY, CARE, FURNITURE, SURFACE, BED, WHEEL, TUNNEL, BEDDING, PET }
+
+## Passt in jeden Lebensraum.
+const ANYWHERE := &"any"
 
 const CATEGORY_NAMES: Dictionary[Category, String] = {
 	Category.BOWL: "Näpfe", Category.FOOD: "Futter", Category.ACCESSORY: "Accessoires",
 	Category.TOY: "Spielzeug", Category.CARE: "Pflege", Category.FURNITURE: "Möbel",
-	Category.SURFACE: "Wand & Boden",
+	Category.SURFACE: "Wand & Boden", Category.BED: "Schlafplätze", Category.WHEEL: "Laufräder",
+	Category.TUNNEL: "Tunnel", Category.BEDDING: "Einstreu", Category.PET: "Tiere",
 }
 
 ## Eindeutig und fuer immer gleich: So steht der Gegenstand im Spielstand.
@@ -15,6 +20,8 @@ const CATEGORY_NAMES: Dictionary[Category, String] = {
 @export var title := ""
 @export_multiline var description := ""
 @export var category := Category.FOOD
+## Lebensraum, fuer den es gedacht ist (HabitatData.id), oder ANYWHERE.
+@export var habitat: StringName = &"living_room"
 ## Preis in Spielmuenzen. Unverkaeufliches gehoert zur Ausstattung am Anfang.
 @export var price := 0
 @export var for_sale := true
@@ -36,3 +43,7 @@ const CATEGORY_NAMES: Dictionary[Category, String] = {
 
 func is_consumable() -> bool:
 	return portions > 0
+
+
+func fits_habitat(which: StringName) -> bool:
+	return habitat == which or habitat == ANYWHERE

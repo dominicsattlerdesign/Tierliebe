@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/data/item_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/ham_food_veg.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/hamster/ham_food_veg.glb" id="2"]
+[ext_resource type="PackedScene" path="res://game/models/hamster/ham_fill_veg.glb" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"ham_food_veg"
+title = "Gemüsekorb"
+description = "Karotte, Gurke und Brokkoli."
+category = 1
+price = 18
+icon = ExtResource("3")
+habitat = &"hamster_cage"
+model = ExtResource("2")
+fill_model = ExtResource("4")
+effects = Dictionary[StringName, float]({&"hunger": 38.0, &"thirst": 8.0})
+portions = 4
