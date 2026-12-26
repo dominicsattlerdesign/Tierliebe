@@ -7,7 +7,7 @@
 script = ExtResource("2")
 yaw_deg = 14.0
 pitch_deg = 24.0
-distance = 3.9
+distance = 3.3
 min_distance = 0.85
 max_distance = 5.0
 min_pitch_deg = 4.0
@@ -33,5 +33,5 @@ piece = &"hamster_cage"
 piece_near = Vector2(-1.0, 2.7)
 start_items = Dictionary[StringName, int]({&"brush": 1, &"ham_bottle": 1, &"ham_bowl_ceramic": 1, &"ham_food_mix": 5, &"house_wood": 1, &"litter_paper": 1, &"toy_chew": 1, &"tunnel_wood": 1, &"wheel_simple": 1})
 start_equipped = Array[StringName]([&"litter_paper"])
-start_layout = Array[Array]([["house_wood", -2.45, -1.35, 0.0], ["wheel_simple", 2.45, -1.65, 0.0], ["ham_bottle", 0.1, -2.05, 0.0], ["tunnel_wood", 1.35, 1.45, 0.0], ["ham_bowl_ceramic", -2.7, 1.5, 0.0], ["toy_chew", -0.75, 1.95, 0.0]])
+start_layout = Array[Array]([["house_wood", -2.45, -1.35, 0.0], ["wheel_simple", 2.45, -1.65, 0.0], ["ham_bottle", 0.1, -2.05, 0.0], ["tunnel_wood", 1.35, 1.45, 0.0], ["ham_bowl_ceramic", -2.7, 1.5, 0.0], ["toy_chew", -1.4, 1.95, 0.0]])
 view = SubResource("view")

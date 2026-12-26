@@ -6,6 +6,9 @@ const FADED := 0.16
 const SECONDS := 0.3
 
 @export var furnishing: Furnishing
+## Einrichtung des Geheges, das gerade besucht wird; sonst null.
+var cage: Furnishing
+
 @export var pet: Pet
 @export var rig: FollowCamera
 @export var decorator: Decorator
@@ -16,7 +19,10 @@ var _depth: StandardMaterial3D
 
 
 func _process(delta: float) -> void:
-	for piece in furnishing.placed:
+	var pieces := furnishing.placed.duplicate()
+	if cage != null:
+		pieces.append_array(cage.placed)
+	for piece: Furnishing.Placed in pieces:
 		var goal := FADED if _in_the_way(piece) else 1.0
 		if goal < 1.0 and not _fading.has(piece):
 			_fading[piece] = [1.0, _own_materials(piece)]
@@ -31,7 +37,9 @@ func _process(delta: float) -> void:
 		for material: StandardMaterial3D in _fading[piece][1]:
 			material.albedo_color.a = alpha
 	for piece: Furnishing.Placed in _fading.keys():
-		if not piece in furnishing.placed:
+		if not piece in pieces:
+			if is_instance_valid(piece.node):
+				_restore(piece)
 			_fading.erase(piece)
 
 
@@ -46,6 +54,10 @@ func _in_the_way(piece: Furnishing.Placed) -> bool:
 	var eye := to_piece * rig.camera.global_position
 	var up := pet.global_basis.y
 	var center := pet.model.global_position
+	if piece.data.entrance > 0.0 and piece.bounds.has_point(to_piece * (center + up * 0.4)):
+		# Im Laufrad und durch die Haustuer sieht man das Tier auch so
+		if piece.data.role == &"wheel" or eye.z > piece.bounds.end.z:
+			return false
 	# Kopf, Rumpf und beide Seiten: Eine verdeckte Pfote allein zaehlt noch nicht
 	var side := rig.camera.global_basis.x * 0.25 * up.length()
 	var hidden := 0

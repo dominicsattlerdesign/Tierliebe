@@ -102,12 +102,15 @@ func visit(wanted: PetHome) -> void:
 	hud.hand.use_home(current)
 	hud.decorator.use_home(current)
 	see_through.pet = current.pet
+	see_through.cage = current.furnishing if current.is_enclosure() else null
 	if current.is_enclosure():
 		rig.enter(current)
 	else:
 		rig.target = current.pet.model
 		rig.leave()
 	_key_light.directional_shadow_max_distance = rig.view.shadow_distance
+	if current.animal.nocturnal and not current.world.is_dusk_or_night():
+		hud.say("Tagsüber döst %s gern. Am Abend geht es richtig los!" % current.animal.nickname, 5.0)
 	visited.emit(current)
 
 

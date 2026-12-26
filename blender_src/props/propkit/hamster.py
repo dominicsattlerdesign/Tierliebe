@@ -19,7 +19,7 @@ def cage():
     """Glaskaefig mit Holzrahmen auf einem niedrigen Schraenkchen."""
     w, d, h = INSIDE
     wood, dark, light = mat("wood_body", WOOD), mat("wood_leg", DARK), mat("wood_light", LIGHT)
-    glass = mat("glass_pane", "DFF1F2", .10)
+    glass = mat("glass_pane", "DFF1F2", .045)
     p = [box((w + .16, d + .14, .34), wood, (0, 0, .25), .04), box((w + .22, d + .20, .05), light, (0, 0, .435), .022)]
     p += [tube([(sx * (w / 2 - .02), sy * (d / 2 - .04), .10), (sx * (w / 2 + .01), sy * (d / 2 - .01), .0)], [.045, .032], dark, k=2) for sx in (-1, 1) for sy in (-1, 1)]
     for s in (-1, 1):                                                   # zwei Schubladen

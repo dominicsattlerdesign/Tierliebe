@@ -112,12 +112,14 @@ func change_bedding(item: BeddingData) -> void:
 
 
 func send_to_bed() -> void:
-	if brain.is_doing(^"Sleep"):
+	var sleep := brain.find(^"Sleep")
+	# Steht es gerade erst auf, darf es sich gleich wieder hinlegen
+	if brain.current == sleep and not sleep.cancelled:
 		wake()
 	elif needs.value(&"energy") > 90.0:
 		said.emit("%s ist hellwach." % pet_name)
 	else:
-		brain.find(^"Sleep").ask()
+		sleep.ask()
 		brain.request(^"Sleep")
 
 

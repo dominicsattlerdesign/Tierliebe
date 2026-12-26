@@ -98,6 +98,20 @@ def effects():
     save("breath", mix(s, [(.1, noise(1.2, 250, 900) * np.sin(np.pi * t_(1.2) / 1.2) ** 2 * .7), (1.5, noise(1.5, 180, 650) * np.sin(np.pi * t_(1.5) / 1.5) ** 2)]), .10)
 
 
+def hamster():
+    # Hamster: sehr hohe, winzige Laute, Schnuppern, Nagen, Putzen, Laufrad und frische Einstreu
+    save("squeak_happy_1", mix(.34, [(0, gliss((2300, 3000, 2700), .07)), (.11, gliss((2600, 3400, 3000), .10))]), .13)
+    save("squeak_happy_2", gliss((2200, 3100, 3300, 2500), .17), .12)
+    save("squeak_happy_3", mix(.42, [(i * .09, gliss((2700, 3300, 2600), .06) * v) for i, v in enumerate((.7, 1, .9, .7))]), .12)
+    save("squeak_sad", gliss((2500, 2600, 2100, 1700), .42, .02), .10)
+    save("squeak_yawn", gliss((1300, 2000, 2100, 1500), .7, .10), .10)
+    save("sniff", mix(2.7, [(.35 + i / 6, noise(.07, 2200, 7000) * np.sin(np.pi * t_(.07) / .07) ** 1.5 * v) for i, v in enumerate(rng.uniform(.5, 1, 13))]), .10)
+    save("gnaw", mix(2.7, [(a + i / 8, noise(.05, 1200, 4200) * env(t_(.05), .002, .011) * v) for a, n in ((.45, 7), (1.62, 7)) for i, v in enumerate(rng.uniform(.5, 1, n))]), .20)
+    save("groom", mix(3.7, [(1.05 + i * .575, noise(.36, 1000, 4500) * np.sin(np.pi * t_(.36) / .36) ** 1.5) for i in range(4)]), .08)
+    save("wheel", mix(.42, [(i * .105, noise(.05, 500, 2200) * env(t_(.05), .003, .012) * v) for i, v in enumerate((1, .6, .85, .55))] + [(0, noise(.42, 180, 700) * .10)]), .13)
+    save("pour_bedding", mix(1.5, [(i * .22, noise(.42, 900, 5200) * np.sin(np.pi * t_(.42) / .42) ** 1.3 * v) for i, v in enumerate((.6, 1, .8, 1, .6))]), .17)
+
+
 def music_sleep():
     """Schlafmusik: ruhige Spieluhr mit weichem Teppich, 16 Takte, nahtlos wiederholbar."""
     beat = 60 / 76
@@ -203,3 +217,4 @@ os.makedirs(OUT, exist_ok=True)
 effects()
 music_sleep()
 music()
+hamster()  # zuletzt, damit der Zufall fuer Musik und Fuchs gleich bleibt
