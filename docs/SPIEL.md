@@ -85,4 +85,4 @@ und einen Eintrag in `GameState.parts`. Gekauftes wird sofort gespeichert; Gegen
 - Größeres oder zweites Zimmer
 - Töne und Musik sind rechnerisch erzeugt und nur gemessen, nicht nach Gehör abgestimmt
 - Beim Gehen durch enge Stellen kann der Schwanz Möbel berühren
-- Auf einem echten Handy noch nicht gemessen
+- Auf dem Handy läuft Prototyp 22 laut Test flüssig; genaue Bildraten sind nicht notiert
