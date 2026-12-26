@@ -1,6 +1,8 @@
 shader_type spatial;
 // Bodengrund: Steinchen oder Sand aus einer Kachel, darueber das tanzende Lichtnetz.
 uniform sampler2D stones : filter_linear_mipmap_anisotropic, repeat_enable;
+// Dieselbe Kachel ungefiltert: Welche Farbe ein Steinchen hat, darf sich am Rand nicht mischen
+uniform sampler2D picks : filter_nearest_mipmap, repeat_enable;
 uniform sampler2D caustics : filter_linear_mipmap, repeat_enable;
 uniform vec3 tone_a : source_color = vec3(1.0);
 uniform vec3 tone_b : source_color = vec3(1.0);
@@ -23,8 +25,9 @@ void vertex() {
 void fragment() {
 	vec2 uv = abs(up.y) > 0.5 ? at.xz : abs(up.x) > 0.5 ? at.zy : at.xy;
 	vec3 s = texture(stones, uv * 0.42).rgb;
+	s.r = texture(picks, uv * 0.42, -1.0).r;
 	vec3 stone = s.r < 0.25 ? tone_a : s.r < 0.5 ? tone_b : s.r < 0.75 ? tone_c : tone_d;
-	stone *= mix(0.6, 1.0, s.b) * mix(0.75, 1.05, s.g);
+	stone *= mix(0.42, 1.0, s.b) * mix(0.32, 1.12, s.g);
 	float grain = texture(stones, uv * 3.1).r;
 	float ripple = 0.5 + 0.5 * sin(at.z * 7.0 + sin(at.x * 1.7) * 1.6 + at.x * 0.6);
 	vec3 fine = mix(tone_a, tone_b, grain * 0.6) * mix(0.93, 1.03, ripple * step(0.5, abs(up.y)));

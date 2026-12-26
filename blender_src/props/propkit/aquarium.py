@@ -79,9 +79,9 @@ def _scaled(parts, k):
     return parts
 
 
-def _rock(size, material, loc, seed, rough=.10):
+def _rock(size, material, loc, seed, rough=.10, n=(20, 13)):
     """Rund geschliffener Stein."""
-    ob = ball((1, 1, 1), material, n=(20, 13))
+    ob = ball((1, 1, 1), material, n=n)
     rng = np.random.default_rng(seed)
     k, ph = rng.uniform(2, 5, (4, 3)) * rng.choice([-1, 1], (4, 3)), rng.uniform(0, 6.3, 4)
     for v in ob.data.vertices:
@@ -96,21 +96,43 @@ def deco_stones():
             _rock((.30, .28, .20), g[3], (.08, -.40, .07), 4), _rock((.48, .42, .34), g[1], (.05, .10, .60), 5)]
 
 
+def _cobble(size, out, loc, material, seed):
+    """Runder Pflasterstein, flach auf eine Flaeche mit der Normalen out gelegt."""
+    ob = _rock(size, material, (0, 0, 0), seed, .03, (14, 10))
+    ob.data.transform(Matrix.Translation(loc) @ Vector(out).to_track_quat("Z", "Y").to_matrix().to_4x4())
+    return ob
+
+
 def deco_cave():
-    """Steinhoehle: Kuppel aus Bruchstein mit grosser Oeffnung."""
-    dome, rim = _dome(1.05, .98, 1.42, .16, (.66, 1.12), mat("plain_wall", "9CA3A6"), .75, .05)
+    """Steinhoehle: rund gemauerte Kuppel aus weichen Pflastersteinen, um die Oeffnung ein Kranz aus dickeren."""
+    wide, deep, high = .98, .92, 1.36
+    dome, rim = _dome(wide, deep, high, .16, (.66, 1.12), mat("plain_wall", "7F878B"), .75, .05)
     p = [dome]
     rng = np.random.default_rng(4)
     tones = [mat("plain_a", STONE), mat("plain_b", STONE2), mat("plain_c", STONE3), mat("plain_e", "B7A793")]
-    for i, q in enumerate(rim[::2]):
-        p.append(_rock((.30, .27, .27), tones[i % 4], q + np.array([0, -.03, .02]), 20 + i))
-    for i in range(20):                                                                     # Bruchsteine auf der Kuppel
-        a, e = rng.uniform(.95, 2 * np.pi - .95), rng.uniform(.05, 1.25)
+    # Kranz: gleichmaessig am Rand der Oeffnung entlang, bis auf den Boden
+    rim = np.array(rim, float)
+    way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(rim, axis=0), axis=1))])
+    count = int(way[-1] / .235)
+    for i in range(count + 1):
+        q = np.array([np.interp(way[-1] * i / count, way, rim[:, k]) for k in range(3)])
+        p.append(_rock((.33, .36, .33), tones[(i * 3) % 4], q + np.array([0, .02, .02]), 20 + i, .03, (16, 11)))
+    # Reihen von unten nach oben, jede versetzt wie Mauerwerk
+    at = lambda a, e: np.array([wide * np.cos(e) ** .75 * np.sin(a), -deep * np.cos(e) ** .75 * np.cos(a), high * np.sin(e)])
+    for row, e in enumerate((.09, .31, .53, .76, 1.01, 1.28)):
         c = np.cos(e) ** .75
-        s = rng.uniform(.30, .50)
-        p.append(_rock((s, s, s * .75), tones[i % 4], (1.02 * c * np.sin(a), -.95 * c * np.cos(a), 1.38 * np.sin(e)), 40 + i))
+        n = max(int(2 * np.pi * c * .95 / .39), 5)
+        for i in range(n):
+            a = 2 * np.pi * (i + .5 * (row % 2)) / n + rng.uniform(-.04, .04)
+            q = at(a, e)
+            if q[1] < -.05 and abs(q[0]) < .80 and q[2] < 1.24 and min(np.linalg.norm(rim - q, axis=1)) < .20 or q[1] < 0 and abs(q[0]) < .64 and q[2] < 1.1:
+                continue
+            out = np.cross(at(a + .01, e) - at(a - .01, e), at(a, e + .01) - at(a, e - .01))
+            s = rng.uniform(.94, 1.10)
+            p.append(_cobble((.43 * s, .37 * s, .22), out / np.linalg.norm(out), q, tones[rng.integers(4)], 40 + row * 30 + i))
+    p.append(_cobble((.46, .44, .22), (0, 0, 1), (0, 0, high + .01), tones[1], 9))
     moss = mat("plush_moss", "8DB36A")
-    p += [_rock((.55, .42, .13), moss, (.25, .15, 1.49), 7), _rock((.36, .32, .11), moss, (-.62, -.12, 1.14), 8)]
+    p += [_cobble((.52, .42, .16), (.15, .1, 1), (.25, .15, 1.43), moss, 7), _cobble((.34, .30, .13), (-.6, 0, .8), (-.70, .02, 1.05), moss, 8)]
     return p
 
 
@@ -370,7 +392,7 @@ def glass_magnet():
 # --- Kies: Schale fuer Shop und Inventar; im Becken legt GravelBed Tausende Koerner aus "pebble" --------------------------
 
 def pebble():
-    ob = ball((1, .82, .60), mat("plain_stone", "FFFFFF"), n=(8, 6))
+    ob = ball((1, .82, .60), mat("plain_stone", "FFFFFF"), n=(10, 7))
     return [ob]
 
 

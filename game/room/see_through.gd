@@ -4,6 +4,11 @@ extends Node
 
 const FADED := 0.16
 const SECONDS := 0.3
+## Im Aquarium schwimmt der Fisch staendig hinter etwas vorbei: Deko wird dort nur halb durchscheinend, langsamer,
+## und bleibt es kurz, damit nichts auftaucht und verschwindet.
+const FADED_IN_WATER := 0.5
+const SECONDS_IN_WATER := 0.6
+const LINGER := 0.8
 
 @export var furnishing: Furnishing
 @export var pet: Pet
@@ -16,6 +21,10 @@ var enclosure: Enclosure
 ## Moebel -> [Deckkraft, eigene Materialien]. Nur, solange es nicht ganz deckend ist.
 var _fading: Dictionary[Furnishing.Placed, Array] = {}
 var _depth: StandardMaterial3D
+## Moebel -> so lange bleibt es noch blass (nur Aquarium).
+var _linger: Dictionary[Furnishing.Placed, float] = {}
+## Netz -> seine Dreiecke, um genau zu treffen statt nur den Quader.
+var _shapes: Dictionary[Mesh, TriangleMesh] = {}
 
 
 func _process(delta: float) -> void:
@@ -25,12 +34,16 @@ func _process(delta: float) -> void:
 		pieces.append_array(enclosure.posts)
 	for piece: Furnishing.Placed in pieces:
 		var blocks := _post_in_the_way(piece) if piece.data == null else _in_the_way(piece)
-		var goal := FADED if blocks else 1.0
+		var swims := pet.animal.swims and piece.data != null and piece.data.habitat == pet.animal.habitat.id
+		if swims:
+			_linger[piece] = LINGER if blocks else maxf(_linger.get(piece, 0.0) - delta, 0.0)
+			blocks = _linger[piece] > 0.0
+		var goal := (FADED_IN_WATER if swims else FADED) if blocks else 1.0
 		if goal < 1.0 and not _fading.has(piece):
 			_fading[piece] = [1.0, _own_materials(piece)]
 		if not _fading.has(piece):
 			continue
-		var alpha := move_toward(float(_fading[piece][0]), goal, delta / SECONDS)
+		var alpha := move_toward(float(_fading[piece][0]), goal, delta / (SECONDS_IN_WATER if swims else SECONDS))
 		_fading[piece][0] = alpha
 		if alpha >= 1.0:
 			_restore(piece)
@@ -43,6 +56,9 @@ func _process(delta: float) -> void:
 			if is_instance_valid(piece.node):
 				_restore(piece)
 			_fading.erase(piece)
+	for piece: Furnishing.Placed in _linger.keys():
+		if not piece in pieces:
+			_linger.erase(piece)
 
 
 func is_faded(piece: Furnishing.Placed) -> bool:
@@ -63,8 +79,22 @@ func _in_the_way(piece: Furnishing.Placed) -> bool:
 	# Eine verdeckte Pfote allein zaehlt noch nicht
 	var hidden := 0
 	for point in _body_points(0.25):
-		hidden += int(piece.bounds.grow(-0.04).intersects_segment(eye, to_piece * point) != null)
+		var hit := piece.bounds.grow(-0.04).intersects_segment(eye, to_piece * point) != null
+		if hit and pet.animal.swims and piece.data.habitat == pet.animal.habitat.id:
+			hit = _really_hit(piece, rig.camera.global_position, point)
+		hidden += int(hit)
 	return hidden >= 2
+
+
+## Trifft die Sicht wirklich Stein, oder geht sie durch den Torbogen oder ueber die Mauer hinweg?
+func _really_hit(piece: Furnishing.Placed, from: Vector3, to: Vector3) -> bool:
+	for mesh in PropLook.meshes(piece.node):
+		if not _shapes.has(mesh.mesh):
+			_shapes[mesh.mesh] = mesh.mesh.generate_triangle_mesh()
+		var inward := mesh.global_transform.affine_inverse()
+		if not _shapes[mesh.mesh].intersect_segment(inward * from, inward * to).is_empty():
+			return true
+	return false
 
 
 ## Ein schmaler Pfosten verdeckt nie viel auf einmal, stoert aber schon vor dem Gesicht. Ist er einmal blass, bleibt er

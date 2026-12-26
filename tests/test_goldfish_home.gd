@@ -27,6 +27,7 @@ func _initialize() -> void:
 		await _test_care()
 		await _test_feeding()
 		await _test_activities()
+		await _test_see_through()
 		await _test_swimming()
 		await _test_three_pets()
 		await _test_reload()
@@ -453,6 +454,36 @@ func _test_activities() -> void:
 	home.needs.set_value(&"energy", 90.0)
 	home.care.wake()
 	_check(await _until(15.0, func() -> bool: return not home.care.is_asleep()), "und wacht wieder auf")
+	await _close_room(room)
+
+
+## Verdeckt das Schloss den Fisch, bleibt es halb sichtbar; durch den Torbogen hindurch bleibt es ganz da.
+func _test_see_through() -> void:
+	print("Durchscheinende Deko")
+	var room := await _open_with_fish()
+	var home := room.home_of(FISH) as Aquarium
+	room.state.shop.buy(Catalog.find(&"tank_large"))
+	var data: FurnitureData = Catalog.find(&"deco_castle")
+	room.state.shop.buy(data)
+	home.furnishing.remove(home.furnishing.find(&"plant_small"))
+	var castle := home.furnishing.place(data, home.furnishing.find_space(data, Vector2(-1.3, 0.3)))
+	await _wait(3.0)
+	_calm(home)
+	home.pet.walker.stop()
+	home.pet.walker.process_mode = Node.PROCESS_MODE_DISABLED
+	room.rig.set_view(0.0, 3.0, 2.5)
+	var middle := Vector3(castle.spot.x, 0.0, castle.spot.y)
+	home.pet.model.position = middle + Vector3(-0.85, 0.9, -1.0)
+	await _wait(2.5)
+	_check(room.see_through.is_faded(castle) and absf(float(room.see_through._fading[castle][0]) - 0.5) < 0.01, "Fisch hinter dem Turm: das Schloss ist halb durchscheinend, nicht weg")
+	home.pet.model.position = middle + Vector3(-0.85, 0.9, 1.1)
+	await _wait(0.4)
+	_check(room.see_through.is_faded(castle), "  es bleibt noch kurz so und flackert nicht")
+	await _wait(2.5)
+	_check(not room.see_through.is_faded(castle), "Fisch davor: wieder ganz da")
+	home.pet.model.position = middle + Vector3(0.0, 3.0, -0.8)
+	await _wait(2.5)
+	_check(not room.see_through.is_faded(castle), "Fisch ueber der Mauer: bleibt ganz da")
 	await _close_room(room)
 
 

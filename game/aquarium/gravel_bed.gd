@@ -15,6 +15,7 @@ var _stone := StandardMaterial3D.new()
 func _init() -> void:
 	_look.shader = preload("res://game/aquarium/gravel.gdshader")
 	_look.set_shader_parameter(&"stones", preload("res://game/aquarium/gravel.png"))
+	_look.set_shader_parameter(&"picks", preload("res://game/aquarium/gravel.png"))
 	_look.set_shader_parameter(&"caustics", preload("res://game/aquarium/caustics.png"))
 	_stone.vertex_color_use_as_albedo = true
 	_stone.vertex_color_is_srgb = true

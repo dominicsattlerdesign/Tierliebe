@@ -16,4 +16,10 @@ Der Polarfuchs (`animals/arctic_fox`, `shared`, `blender_src/arctic_fox`) und da
 - Auf dem Handy mit drei Tieren noch nicht gemessen; das Wasser ist durchscheinend und kostet Zeichenzeit
 - Blubbern, Tropfen und Wischen sind errechnet und nicht nach Gehör abgestimmt
 
+**Feinschliff (Prototyp 26)**
+- Deko, die den Fisch verdeckt, wird nur noch halb durchscheinend, sanfter und ohne Flackern. Geprüft wird die echte Form: Durch den
+  Torbogen oder über der Mauer bleibt das Schloss ganz da
+- Steinhöhle rund gemauert aus weichen Pflastersteinen
+- Kies aus runden, übereinander liegenden Steinchen mit Licht und Schatten statt flachem Mosaik
+
 Modell neu bauen: `python blender_src/goldfish/build.py`, danach in Godot importieren. Texturen: `tools/make_water_textures.py`.
