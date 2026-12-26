@@ -89,6 +89,9 @@ laufenden Geste gibt der Aufruf `false` zurück.
 Einmalige Auftritte startet `IdleLife.act(&"joy")`: Der Fuchs geht dafür erst in den Stand und bleibt danach dort.
 Ebenso `stretch` und `play`. `act_after_sleep` ist der Auftritt, der nach dem Schlafen von selbst kommt, sobald der Fuchs steht.
 
+**Trinken:** `IdleLife.drink(3)` funktioniert genauso mit `drink_start`, `drink_lap` (vier Zungenschläge) und `drink_stop`;
+`sip_taken(left)` meldet jede Runde. Die Wasseroberfläche liegt am besten knapp über dem Boden direkt vor den Pfoten.
+
 **Fressen:** `IdleLife.eat(3)` spielt `eat_start`, dreimal `eat_bite` und `eat_stop`, danach schleckt sich der Fuchs das Maul.
 `bite_taken(left)` meldet jeden geschluckten Bissen, `stop_eating()` oder eine neue Haltung beendet das Fressen nach dem laufenden
 Bissen. Das Futter gehört auf den Boden, 46 cm vor den Ursprung des Fuchses und höchstens etwa 4 cm hoch; das Maul schnappt

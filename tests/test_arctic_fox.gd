@@ -179,11 +179,11 @@ func _test_postures() -> void:
 	var player := life.player
 	var skeleton: Skeleton3D = fox.get_node("Model/fox_rig/Skeleton3D")
 	var ear := {}
-	for clip: StringName in [&"ear_twitch_L", &"ear_twitch_R", &"blink", &"yawn", &"pant", &"chew", &"lick", &"eat_bite_mouth"]:
+	for clip: StringName in [&"ear_twitch_L", &"ear_twitch_R", &"blink", &"yawn", &"pant", &"chew", &"lick", &"eat_bite_mouth", &"drink_lap_mouth"]:
 		for track in player.get_animation(clip).get_track_count():
 			ear[player.get_animation(clip).track_get_path(track).get_concatenated_subnames()] = true
 	var clash := []
-	for clip: StringName in [&"sit", &"sleep", &"sit_down", &"stand_up", &"lie_down", &"wake_up", &"walk", &"walk_start", &"walk_stop", &"run", &"run_start", &"run_stop", &"turn_left_90", &"turn_right_90", &"joy", &"startle", &"stretch", &"play", &"eat_start", &"eat_bite", &"eat_stop"]:
+	for clip: StringName in [&"sit", &"sleep", &"sit_down", &"stand_up", &"lie_down", &"wake_up", &"walk", &"walk_start", &"walk_stop", &"run", &"run_start", &"run_stop", &"turn_left_90", &"turn_right_90", &"joy", &"startle", &"stretch", &"play", &"eat_start", &"eat_bite", &"eat_stop", &"drink_start", &"drink_lap", &"drink_stop"]:
 		for track in player.get_animation(clip).get_track_count():
 			var bone := player.get_animation(clip).track_get_path(track).get_concatenated_subnames()
 			var lids := clip in [&"sleep", &"lie_down", &"wake_up"] and bone.begins_with("eye")
@@ -443,6 +443,19 @@ func _test_moods() -> void:
 	life.go_to(&"sit")
 	await _until(func() -> bool: return life.posture == &"sit")
 	_check(left.size() == 2, "hoert auf Wunsch nach dem laufenden Bissen auf")
+	var sips: Array[int] = []
+	life.sip_taken.connect(func(n: int) -> void: sips.append(n))
+	lowest = INF
+	life._gesture_player.stop()
+	life.drink(2)
+	await _until(func() -> bool: return life.is_drinking())
+	while life.is_drinking():
+		await process_frame
+		lowest = minf(lowest, skeleton.get_bone_global_pose(snout).origin.y)
+	_check(sips == [1, 0] and left.size() == 2, "trinkt genau zwei Runden %s" % [sips])
+	_check(lowest > 0.03 and lowest < 0.16, "Schnauze beim Trinken ueber dem Wasser (%.3f m)" % lowest)
+	_check(life._gesture_player.current_animation == "lick", "schleckt sich auch nach dem Trinken das Maul")
+	await _until(func() -> bool: return life.player.current_animation == "idle")
 	life.go_to(&"stand")
 	await _until(func() -> bool: return life.player.current_animation == "idle")
 

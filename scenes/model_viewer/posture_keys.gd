@@ -1,6 +1,6 @@
 extends Node
 ## Nur fuer die Testszene: Tasten 1-4 wechseln die Haltung, 5-8 spielen Mundgesten,
-## 9 der Freudentanz, E fressen, X strecken, P spielen; F froehlich, G neugierig, T traurig,
+## 9 der Freudentanz, E fressen, V trinken, X strecken, P spielen; F froehlich, G neugierig, T traurig,
 ## M muede, H erschrocken, B beleidigt, N neutral;
 ## R rennen, A und D links und rechts umdrehen, S ganz umdrehen; W Wind;
 ## beim Laufen und Rennen A und D gedrueckt halten fuer eine Kurve;
@@ -66,6 +66,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		startle()
 	elif key.keycode == KEY_E:
 		life.eat()
+	elif key.keycode == KEY_V:
+		life.drink()
 	elif key.keycode == KEY_X:
 		life.act(&"stretch")
 	elif key.keycode == KEY_P:

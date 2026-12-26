@@ -21,6 +21,7 @@
 | 5 / 6 / 7 / 8 | Gähnen / Hecheln / Kauen / Schlecken |
 | 9 | Freudentanz |
 | E | Fressen (drei Bissen vom Boden) |
+| V | Trinken |
 | X / P | Strecken / Spielen |
 | F / G / T / N | Fröhlich / neugierig / traurig / neutral |
 | M / B / H | Müde / beleidigt / erschrecken |

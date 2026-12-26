@@ -444,6 +444,45 @@ def eat(rig, clip, t):
     return p
 
 
+DRINK_SECONDS = {"drink_start": 1.2, "drink_lap": 1.4, "drink_stop": 1.1}
+DRINK_LAPS, DRINK_FROM, DRINK_TO = 4, .06, 1.12                          # Zungenschlaege je drink_lap und ihr Zeitraum
+DRINK_BOW = np.array([13, 5, 6, 34, -19, .012])                         # Schnauze dicht ueber dem Wasser
+
+
+def lap(t):
+    """(Staerke, Phase im Bogenmass) des Zungenschlags in drink_lap; Koerper und Mund laufen im selben Takt."""
+    on = float(smoothstep(DRINK_FROM - .05, DRINK_FROM + .09, t) * smoothstep(DRINK_TO + .04, DRINK_TO - .10, t))
+    return on, 2 * np.pi * DRINK_LAPS * (t - DRINK_FROM) / (DRINK_TO - DRINK_FROM)
+
+
+def drink(rig, clip, t):
+    """Trinken vom Boden, aufgebaut wie eat(): hinunter, eine beliebig oft wiederholbare Runde Schlecken, wieder hoch."""
+    p = Pose(rig)
+    end = DRINK_SECONDS[clip]
+    low, on, w, gulp = 1., 0., 0., 0.
+    if clip == "drink_start":
+        low = _course(t, (0, 0), (end - .1, 1))
+    elif clip == "drink_stop":
+        low = _course(t, (0, 1), (.95, 0))
+    else:
+        on, w = lap(t)
+        gulp = _course(t, (1.06, 0), (1.22, 1), (1.39, 0))               # Kopf hebt sich kurz beim Schlucken
+    bow = low * DRINK_BOW
+    beat = 2 * (t - end if clip == "drink_start" else t) / DRINK_SECONDS["drink_lap"]
+    p.shift["hips"] = np.array([0, 0, -bow[5]])
+    p.turn("hips", x=bow[0])
+    p.turn("spine", x=bow[1])
+    p.turn("chest", x=bow[2] - .5 * gulp)
+    p.turn("neck", x=bow[3] - 2.5 * gulp + .8 * on * np.sin(w - .6))
+    p.turn("head", x=bow[4] - 2 * gulp - 1.3 * on * np.sin(w - .6))
+    for i in range(1, 7):
+        p.turn(f"tail_{i:02d}", x=-1.5 * low, z=low * (1.2 + .5 * i) * np.sin(2 * np.pi * beat / 2 - .45 * i))
+    for (kind, s), (ankle, _) in _stand(p).items():
+        p.leg(kind, s, ankle, 1 if kind == "hind" else -1)
+    _plant(p, float(1 - smoothstep(0, .05, low)))
+    return p
+
+
 def _heel(p, bone):
     m = p.rest[bone][:3, 3]
     return np.array([m[0], m[1] + .035, .005])

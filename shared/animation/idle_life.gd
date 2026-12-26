@@ -12,6 +12,8 @@ extends Node
 signal posture_reached(posture: StringName)
 ## Ein Bissen ist gekaut und geschluckt; left = wie viele noch folgen.
 signal bite_taken(left: int)
+## Eine Runde Schlecken beim Trinken ist geschluckt; left = wie viele noch folgen.
+signal sip_taken(left: int)
 
 ## AnimationPlayer aus dem GLB.
 @export var player: AnimationPlayer
@@ -52,7 +54,9 @@ signal bite_taken(left: int)
 ## Clips fuers Fressen: hinunter, ein Bissen (wird wiederholt), wieder hoch. Gibt es zu einem Auftritt eine
 ## Mundgeste mit der Endung "_mouth", laeuft sie von selbst mit.
 @export var eat_clips: Array[StringName] = [&"eat_start", &"eat_bite", &"eat_stop"]
-## Diese Geste folgt auf das Fressen; leer = keine.
+## Dasselbe fuers Trinken.
+@export var drink_clips: Array[StringName] = [&"drink_start", &"drink_lap", &"drink_stop"]
+## Diese Geste folgt auf das Fressen und Trinken; leer = keine.
 @export var gesture_after_eating: StringName = &"lick"
 ## Kuerzeste und laengste Pause in Sekunden.
 @export var blink_pause := Vector2(1.8, 5.5)
@@ -144,25 +148,40 @@ func act(animation: StringName) -> void:
 
 ## Frisst etwas vom Boden direkt vor den Pfoten: bueckt sich, nimmt so viele Bissen und richtet sich wieder auf.
 func eat(bites := 3) -> void:
-	if _acting or bites < 1:
+	_consume(eat_clips, bites)
+
+
+## Trinkt etwas vom Boden direkt vor den Pfoten; sips = Runden zu je vier Zungenschlaegen.
+func drink(sips := 3) -> void:
+	_consume(drink_clips, sips)
+
+
+## clips: hinunter, Wiederholung, wieder hoch.
+func _consume(clips: Array[StringName], times: int) -> void:
+	if _acting or times < 1:
 		return
-	act(eat_clips[0])
-	if _act == eat_clips[0] or current_act() == eat_clips[0]:
+	act(clips[0])
+	if _act == clips[0] or current_act() == clips[0]:
 		_act_queue.clear()
-		for i in bites:
-			_act_queue.append(eat_clips[1])
-		_act_queue.append(eat_clips[2])
+		for i in times:
+			_act_queue.append(clips[1])
+		_act_queue.append(clips[2])
 
 
-## Hoert nach dem laufenden Bissen auf zu fressen.
+## Hoert nach dem laufenden Bissen oder Schluck auf zu fressen oder zu trinken.
 func stop_eating() -> void:
-	if is_eating():
-		_act_queue = _act_queue.filter(func(clip: StringName) -> bool: return clip != eat_clips[1])
+	if is_eating() or is_drinking():
+		_act_queue = _act_queue.filter(func(clip: StringName) -> bool: return clip != eat_clips[1] and clip != drink_clips[1])
 
 
 ## Frisst gerade, vom Buecken bis zum Aufrichten.
 func is_eating() -> bool:
 	return current_act() in eat_clips
+
+
+## Trinkt gerade, vom Buecken bis zum Aufrichten.
+func is_drinking() -> bool:
+	return current_act() in drink_clips
 
 
 ## Dreht sich mit kleinen Schritten auf der Stelle um; positiv = nach links. Bei den Winkeln aus turn_angles
@@ -318,10 +337,12 @@ func _on_animation_finished(finished: StringName) -> void:
 	if active and _acting and not _act_queue.is_empty():
 		if finished == eat_clips[1]:
 			bite_taken.emit(_act_queue.count(eat_clips[1]))
+		elif finished == drink_clips[1]:
+			sip_taken.emit(_act_queue.count(drink_clips[1]))
 		_play_act(_act_queue.pop_front(), 0.0)
 	elif active and _acting:
 		_acting = false
-		if finished == eat_clips[2] and gesture_after_eating:
+		if finished in [eat_clips[2], drink_clips[2]] and gesture_after_eating:
 			gesture(gesture_after_eating)
 		_turn_to(1.0)
 		_turn = 0.0

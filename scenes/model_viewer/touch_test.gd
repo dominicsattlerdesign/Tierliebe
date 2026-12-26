@@ -38,6 +38,7 @@ var _seconds := 0.0
 	["Stehen", func() -> void: keys.held_steer = 0.0; life.go_to(&"stand")],
 	["Umdrehen", func() -> void: life.turn(180.0)],
 	["Fressen", func() -> void: life.eat()],
+	["Trinken", func() -> void: life.drink()],
 	["Freudentanz", func() -> void: moods.show_mood(&"happy", 6.0); life.act(&"joy")],
 	["Spielen", func() -> void: life.act(&"play")],
 	["Erschrecken", func() -> void: keys.startle()],

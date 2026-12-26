@@ -212,8 +212,7 @@ class _Layer extends SkeletonModifier3D:
 			shiver += weight * m.tremble
 			away += weight * m.look_away
 			bristle += weight * m.bristle
-		if total > 0.0:
-			_fit_lids(sk, lid)
+		_fit_lids(sk, lid)
 		for target in _shape_targets:
 			target[0].set_blend_shape_value(target[1], 0.0)
 		for target in _shape_targets:
