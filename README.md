@@ -18,6 +18,7 @@ Ein Baby-Polarfuchs lebt in deinem Wohnzimmer: füttern, tränken, streicheln, b
 | Neben dem Fuchs ziehen | Kamera drehen |
 | Mausrad / zwei Finger | Zoom |
 | Rechte Maustaste / zwei Finger schieben | Umsehen |
+| Noten-Knopf | Ton an / nur Töne / Ton aus |
 
 ## Testszene für den Fuchs
 

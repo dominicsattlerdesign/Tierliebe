@@ -334,6 +334,12 @@ def hand():
     return [pillow((.13, .05, .13), m, (0, 0, .07), e=(.6, .6)), tube([(-.045, 0, .04), (-.095, -.01, .08), (-.105, -.015, .115)], [.024, .022, .019], m)] + f + [lathe([(.052, -.03), (.056, -.02), (.054, .012), (.046, .016)], mat("fabric_cuff", TEAL), n=24, k=2, scale=(1, .6, 1)), cut(HEART * .055, .012, mat("ceramic_loveheart", "F0708A"), (.0, -.028, .07), bevel=.004)]
 
 
+def note():
+    m = mat("ceramic_note", TEAL)
+    return [ball((.09, .06, .07), m, (s, 0, z), (0, -20, 0)) for s, z in ((-.07, .035), (.075, .06))] + [tube([(-.032, 0, .04), (-.032, 0, .20)], .012, m, k=1), tube([(.113, 0, .065), (.113, 0, .23)], .012, m, k=1),
+            tube([(-.035, 0, .195), (.04, 0, .205), (.115, 0, .225)], .022, m)]
+
+
 ITEMS = [bowl_ceramic, bowl_wood, bowl_premium, bowl_gold, bowl_water, fountain, water_fill, water_stream, fill_dry, fill_wet, fill_fish, fill_biscuit, fill_premium,
          food_dry, food_wet, treat_fish, biscuits, treat_premium, collar_blue, collar_red, collar_bow, collar_tag, collar_gold, collar_gem,
-         toy_ball, toy_plush, toy_feather, toy_fish, brush, brush_premium, shampoo, foam, heart, star, drop, moon, coin, bag, chest, hand]
+         toy_ball, toy_plush, toy_feather, toy_fish, brush, brush_premium, shampoo, foam, heart, star, drop, moon, coin, bag, chest, hand, note]

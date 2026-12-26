@@ -22,6 +22,7 @@ const START_ROOM := [
 @export var care: Care
 @export var effects: RoomEffects
 @export var hud: Hud
+@export var sounds: RoomSounds
 
 
 func _ready() -> void:
@@ -43,7 +44,7 @@ func _ready() -> void:
 	brain.find(^"Beg").asking.connect(func(need: StringName) -> void:
 		hud.say("%s hat Hunger." % care.pet_name if need == &"hunger" else "%s hat Durst." % care.pet_name, 4.0))
 
-	state.parts.merge({"furniture": furnishing, "feeding": feeding, "toys": toys})
+	state.parts.merge({"furniture": furnishing, "feeding": feeding, "toys": toys, "sounds": sounds})
 	state.load_game()
 	if furnishing.placed.is_empty():
 		for entry: Array in START_ROOM:
@@ -52,6 +53,7 @@ func _ready() -> void:
 				state.inventory.add(data.id)
 			furnishing.place(data, Vector2(entry[1], entry[2]), deg_to_rad(entry[3]), false)
 	furnishing.changed.connect(state.save_soon)
+	sounds.mode_changed.connect(state.save_soon.unbind(1))
 	feeding.rebuild()
 	pet.wear_collar(state.inventory.equipped(&"collar"))
 	pet.place(map.nearest_free(Vector2(0.2, 0.7)), deg_to_rad(20.0))

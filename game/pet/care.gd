@@ -4,6 +4,10 @@ extends Node
 
 ## Kurzer Satz fuer das Kind.
 signal said(text: String)
+## Die Hand hat gerade ueber das Fell gestrichen.
+signal stroked(tool: ItemData)
+## food oder water kam in den Napf.
+signal poured(what: StringName)
 ## Etwas Schoenes ist passiert; kind = heart, star, foam.
 signal sparkled(kind: StringName, at: Vector3, count: int)
 
@@ -38,6 +42,7 @@ func feed(item: ItemData) -> bool:
 		said.emit("%s ist pappsatt." % pet_name)
 	elif inventory.take(item.id):
 		world.feeding.fill_food(item)
+		poured.emit(&"food")
 		sparkled.emit(&"star", world.feeding.food_position() + Vector3.UP * 0.2, 4)
 		brain.request(^"Eat")
 		return true
@@ -46,6 +51,7 @@ func feed(item: ItemData) -> bool:
 
 func give_water() -> void:
 	world.feeding.fill_water()
+	poured.emit(&"water")
 	sparkled.emit(&"star", world.feeding.water_position() + Vector3.UP * 0.2, 3)
 	if needs.value(&"thirst") > 92.0:
 		said.emit("%s hat gerade keinen Durst." % pet_name)
@@ -113,6 +119,7 @@ func stroke(tool: ItemData, meters: float, delta: float, hit: Dictionary) -> boo
 		return true
 	if tool != null and tool.is_consumable() and not _use_portion(tool, meters):
 		return false
+	stroked.emit(tool)
 	var asleep := is_asleep()
 	if not asleep:
 		brain.find(^"Enjoy").touched()

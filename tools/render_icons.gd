@@ -9,7 +9,7 @@ const COMBINED := {"bowl_dry": ["bowl_ceramic", "fill_dry"], "bowl_full": ["bowl
 const SKIP := ["water_fill", "water_stream", "foam", "window", "picture", "picture_heart", "fill_dry", "fill_wet", "fill_fish", "fill_biscuit", "fill_premium"]
 ## Blick von oben statt von schraeg vorn.
 const FROM_ABOVE := ["rug_round", "rug_long", "toy_feather", "food_mat"]
-const FRONTAL := ["heart", "star", "drop", "moon", "coin", "hand", "bag"]
+const FRONTAL := ["heart", "star", "drop", "moon", "coin", "hand", "bag", "note"]
 
 
 func _initialize() -> void:

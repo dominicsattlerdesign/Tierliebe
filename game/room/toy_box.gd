@@ -3,6 +3,7 @@ extends Node3D
 ## Das Spielzeug, das gerade im Raum liegt. Es faellt, rollt und laesst sich anstupsen.
 
 signal landed
+signal bounced(speed: float)
 
 const GRAVITY := 7.0
 const RADIUS := 0.115
@@ -70,6 +71,7 @@ func _process(delta: float) -> void:
 	if next.y <= _rest_height:
 		next.y = _rest_height
 		if _speed.y < -0.8:
+			bounced.emit(-_speed.y)
 			_speed.y *= -0.45 if item.rolls else -0.2
 		else:
 			_speed.y = 0.0

@@ -9,12 +9,14 @@ game/
   data/       Beschreibungen als .tres: items/, needs/, animals/ (Klassen: item_data, furniture_data, need_data, animal_data)
   pet/        Tier im Raum: pet (Hülle um die Tierszene), pet_walker (Wege), pet_brain (Entscheidung), care (Pflege)
     activities/  je Verhalten eine Datei: eat, drink, beg, sleep, play, visit_player, wander, rest, come, enjoy
-  room/       Wohnzimmer: living_room (verdrahtet alles), room_shell, room_map, furnishing, decorator, feeding_place, toy_box, hand, follow_camera
+  room/       Wohnzimmer: living_room (verdrahtet alles), room_shell, room_map, furnishing, decorator, feeding_place, toy_box, hand, follow_camera,
+              see_through (Möbel vor dem Tier werden durchscheinend), room_sounds (alle Töne)
   ui/         Oberfläche: hud, item_panel (Shop und Inventar), tray, need_badge, look (Farben und Formen)
   props/      prop_look: gemeinsame Materialien aller Dinge
-  models/, icons/, fonts/   erzeugte Modelle und Symbole, Schrift Fredoka (OFL)
+  models/, icons/, audio/, fonts/   erzeugte Modelle, Symbole und Töne, Schrift Fredoka (OFL)
 blender_src/props/   Quelle aller Möbel und Gegenstände
 tools/render_icons.gd   rendert die Symbole aus den 3D-Modellen
+tools/make_sounds.py   erzeugt alle Töne und die Musik (nur numpy)
 tests/test_game.gd   prüft die Spielregeln
 ```
 
@@ -64,6 +66,9 @@ Die `id` nie mehr ändern, sie steht in den Spielständen.
 Als Kind unter `Brain` in `living_room.tscn` hängen, fertig. Fehlende Animationen kommen als Clip ins Tier-GLB und werden mit
 `perform(&"clip")` gespielt.
 
+**Ton:** in `tools/make_sounds.py` ergänzen oder eine eigene WAV nach `game/audio/` legen, dann in `room_sounds.gd` mit einem
+Signal verbinden. Eine andere Musik ersetzt einfach `game/audio/music.wav`.
+
 **Tier:** eigene `AnimalData` in `game/data/animals/` mit Szene, Berührungszonen und Halsband-Sitz. Die Tierszene braucht
 `IdleLife` und `MoodLayer` wie der Fuchs.
 
@@ -72,8 +77,7 @@ und einen Eintrag in `GameState.parts`. Gekauftes wird sofort gespeichert; Gegen
 
 ## Noch offen
 
-- Töne und Musik
 - Größeres oder zweites Zimmer, Tapeten und Böden zum Wechseln
-- Möbel, die vor der Kamera stehen, werden nicht ausgeblendet (Wände schon)
+- Töne und Musik sind rechnerisch erzeugt und nur gemessen, nicht nach Gehör abgestimmt
 - Beim Gehen durch enge Stellen kann der Schwanz Möbel berühren
 - Auf einem echten Handy noch nicht gemessen

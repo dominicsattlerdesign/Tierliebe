@@ -9,6 +9,7 @@ extends CanvasLayer
 @export var decorator: Decorator
 @export var rig: FollowCamera
 @export var rewards: Rewards
+@export var sounds: RoomSounds
 
 ## Kleine Bildrate unten links, nur zum Testen auf dem Handy.
 var show_frame_rate := false
@@ -168,6 +169,15 @@ func _build_side() -> void:
 		button.size_flags_horizontal = Control.SIZE_SHRINK_END
 		button.pressed.connect(entry[2])
 		_side.add_child(button)
+	var sound := _round_button("note", "", 58)
+	sound.size_flags_horizontal = Control.SIZE_SHRINK_END
+	sound.pressed.connect(sounds.next_mode)
+	_side.add_child(sound)
+	var show_mode := func(mode: RoomSounds.Mode) -> void:
+		sound.text = ["Ton an", "Nur Töne", "Ton aus"][mode]
+		sound.add_theme_color_override("icon_normal_color", Color.WHITE if mode == RoomSounds.Mode.ALL else Color(1, 1, 1, 0.65) if mode == RoomSounds.Mode.NO_MUSIC else Color(0.6, 0.55, 0.5, 0.35))
+	sounds.mode_changed.connect(show_mode)
+	show_mode.call(sounds.mode)
 
 
 func _round_button(icon: String, text: String, size: float) -> Button:

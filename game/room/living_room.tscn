@@ -38,6 +38,8 @@
 [ext_resource type="Script" path="res://game/room/decorator.gd" id="36"]
 [ext_resource type="Script" path="res://game/room/hand.gd" id="37"]
 [ext_resource type="Script" path="res://game/ui/hud.gd" id="38"]
+[ext_resource type="Script" path="res://game/room/room_sounds.gd" id="39"]
+[ext_resource type="Script" path="res://game/room/see_through.gd" id="40"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.93, 0.9, 0.88, 1)
@@ -64,7 +66,7 @@ ssao_enabled = true
 ssao_radius = 0.35
 ssao_intensity = 1.4
 
-[node name="LivingRoom" type="Node3D" node_paths=PackedStringArray("state", "world", "pet", "brain", "shell", "furnishing", "feeding", "toys", "rig", "care", "effects", "hud")]
+[node name="LivingRoom" type="Node3D" node_paths=PackedStringArray("state", "world", "pet", "brain", "shell", "furnishing", "feeding", "toys", "rig", "care", "effects", "hud", "sounds")]
 script = ExtResource("1")
 state = NodePath("State")
 world = NodePath("World")
@@ -77,6 +79,7 @@ toys = NodePath("ToyBox")
 rig = NodePath("CameraRig")
 care = NodePath("Care")
 effects = NodePath("Effects")
+sounds = NodePath("Sounds")
 hud = NodePath("Hud")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
@@ -231,7 +234,26 @@ care = NodePath("../Care")
 world = NodePath("../World")
 decorator = NodePath("../Decorator")
 
-[node name="Hud" type="CanvasLayer" parent="." node_paths=PackedStringArray("state", "care", "hand", "decorator", "rig", "rewards")]
+[node name="Sounds" type="Node" parent="." node_paths=PackedStringArray("pet", "brain", "care", "toys", "feeding", "shop", "bond", "rewards", "decorator")]
+script = ExtResource("39")
+pet = NodePath("../Pet")
+brain = NodePath("../Brain")
+care = NodePath("../Care")
+toys = NodePath("../ToyBox")
+feeding = NodePath("../FeedingPlace")
+shop = NodePath("../State/Shop")
+bond = NodePath("../State/Bond")
+rewards = NodePath("../State/Rewards")
+decorator = NodePath("../Decorator")
+
+[node name="SeeThrough" type="Node" parent="." node_paths=PackedStringArray("furnishing", "pet", "rig", "decorator")]
+script = ExtResource("40")
+furnishing = NodePath("../Furnishing")
+pet = NodePath("../Pet")
+rig = NodePath("../CameraRig")
+decorator = NodePath("../Decorator")
+
+[node name="Hud" type="CanvasLayer" parent="." node_paths=PackedStringArray("state", "care", "hand", "decorator", "rig", "rewards", "sounds")]
 script = ExtResource("38")
 state = NodePath("../State")
 care = NodePath("../Care")
@@ -239,3 +261,4 @@ hand = NodePath("../Hand")
 decorator = NodePath("../Decorator")
 rig = NodePath("../CameraRig")
 rewards = NodePath("../State/Rewards")
+sounds = NodePath("../Sounds")

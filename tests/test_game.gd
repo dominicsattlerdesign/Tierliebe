@@ -398,6 +398,22 @@ func _test_low_needs() -> void:
 	_check(fur.comb_strength < 0.2, "ungepflegt: Fell zerzaust")
 	needs.set_value(&"cleanliness", 100.0)
 	_check(is_equal_approx(fur.comb_strength, 0.9), "gepflegt: Fell glatt wie im Original")
+	# Durchscheinende Moebel: Sessel zwischen Kamera und Tier
+	room.brain.interrupt()
+	room.brain.process_mode = Node.PROCESS_MODE_DISABLED
+	var chair := room.furnishing.placed.filter(func(piece: Furnishing.Placed) -> bool: return piece.data.id == &"armchair")[0] as Furnishing.Placed
+	var see: SeeThrough = room.get_node("SeeThrough")
+	room.pet.place(chair.spot + Vector2(-1.4, 0), 0.0)
+	room.rig.set_view(90, 8, 5)
+	room.rig.snap()
+	_check(await _until(2, func() -> bool: return see.is_faded(chair)), "Sessel vor dem Tier wird durchscheinend")
+	room.rig.set_view(-90, 20, 5)
+	room.rig.snap()
+	_check(await _until(2, func() -> bool: return not see.is_faded(chair)) and PropLook.meshes(chair.node)[0].get_surface_override_material(0) == PropLook.material(PropLook.meshes(chair.node)[0].mesh.surface_get_material(0).resource_name), "und danach wieder wie vorher")
+	room.brain.process_mode = Node.PROCESS_MODE_INHERIT
+	room.sounds.next_mode()
+	room.sounds.next_mode()
+	_check(room.sounds.mode == RoomSounds.Mode.SILENT and room.sounds.to_save().mode == 2, "Ton laesst sich ausschalten")
 	# Lange sich selbst ueberlassen: Nichts darf haengenbleiben oder entgleisen
 	var doings := {}
 	room.brain.activity_changed.connect(func(activity: PetActivity) -> void: doings[activity.name] = true)
