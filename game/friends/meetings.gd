@@ -50,6 +50,11 @@ func add_home(home: PetHome) -> void:
 	meet.home = home
 	meet.gaze = gaze
 	home.brain.add_activity(meet)
+	var watching := home.brain.get_node_or_null(^"WatchNeighbour")
+	if watching != null:
+		watching.home = home
+		watching.gaze = gaze
+		watching.homes = homes
 
 
 func home_of(pet: StringName) -> PetHome:
@@ -180,6 +185,9 @@ func heard(from: PetHome, sound: String) -> void:
 		var mimic := home.brain.get_node_or_null(^"Mimic")
 		if mimic != null:
 			mimic.hear(sound, randf() < 0.35)
+		var watching := home.brain.get_node_or_null(^"WatchNeighbour")
+		if watching != null:
+			watching.hear(from)
 		var pair := relationships.between(home.id, from.id)
 		if pair == null or home.brain.is_doing(^"Meet") or _clock < _listened.get(home, 0.0):
 			continue

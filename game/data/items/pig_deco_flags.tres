@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/pig_deco_flags.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/guinea/pig_deco_flags.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"pig_deco_flags"
+title = "Wimpelkette"
+description = "Macht das Gehege festlich."
+category = 12
+price = 90
+icon = ExtResource("3")
+habitat = &"guinea_pen"
+model = ExtResource("2")
+effects = Dictionary[StringName, float]({&"joy": 3.0})
+footprint = Vector2(2.65, 0.36)

@@ -162,11 +162,28 @@ func _test_new_game() -> void:
 	room.rig.snap()
 	for i in 40:
 		await process_frame
+	var tags := room.hud.tags
+	_check(room.homes.all(func(other: PetHome) -> bool: return not tags.tag_of(other).visible), "von allein erscheint kein Schild")
 	for other in room.homes:
-		var tag := room.hud.tags.tag_of(other)
 		var head := room.rig.camera.unproject_position(other.pet.to_global(other.pet.head_position()))
-		if root.get_visible_rect().has_point(head):
-			_check(tag.visible and (tag.get_child(0) as Label).text == other.pet_name and tag.get_global_rect().end.y < head.y and tag.get_global_rect().get_center().distance_to(head) < 190.0, "das Schild %s schwebt ueber dem Kopf (%s, Kopf %s)" % [other.pet_name, tag.get_global_rect(), head])
+		if not root.get_visible_rect().has_point(head):
+			continue
+		tags._tap(head)
+		for i in 10:
+			await process_frame
+		var tag := tags.tag_of(other)
+		_check(tag.visible and (tag.get_child(0) as Label).text == other.pet_name, "antippen zeigt %s" % other.pet_name)
+		_check(tag.get_global_rect().get_center().distance_to(room.rig.camera.unproject_position(other.pet.to_global(other.pet.head_position()))) < 190.0, "  ueber dem Kopf")
+		_check(room.homes.all(func(one: PetHome) -> bool: return one == other or tags.tag_of(one).modulate.a < 0.5), "  und nur dieses")
+	for i in 120:
+		await process_frame
+	_check(room.homes.all(func(other: PetHome) -> bool: return not tags.tag_of(other).visible), "nach ein paar Sekunden ist es wieder weg")
+	var mouse := InputEventMouseMotion.new()
+	for i in 12:
+		mouse.position = room.rig.camera.unproject_position(room.home.pet.to_global(room.home.pet.head_position()))
+		tags._unhandled_input(mouse)
+		await process_frame
+	_check(tags.tag_of(room.home).visible, "die Maus darauf zeigt es auch")
 	room.decorator().active = true
 	for i in 20:
 		await process_frame
@@ -226,8 +243,11 @@ func _test_big_room() -> void:
 	var seen := 0
 	var places: Array = room.furnishing.placed.filter(func(piece: Furnishing.Placed) -> bool: return piece.data.role in [&"cage", &"tank", &"aviary", &"bed", &"feeding"] or piece.data.id == &"sofa")
 	for piece: Furnishing.Placed in places:
-		seen += int(root.get_visible_rect().has_point(rig.camera.unproject_position(piece.node.global_position)))
-	_check(places.size() == 6 and seen == 6, "ganz herausgezoomt sind alle Bereiche zugleich zu sehen (%d von 6)" % seen)
+		var visible := root.get_visible_rect().has_point(rig.camera.unproject_position(piece.node.global_position))
+		seen += int(visible)
+		if not visible:
+			print("    nicht im Bild: %s %s %s" % [piece.data.id, piece.spot, rig.camera.unproject_position(piece.node.global_position)])
+	_check(places.size() == 7 and seen == 7, "ganz herausgezoomt sind alle Bereiche zugleich zu sehen (%d von 7)" % seen)
 	for i in 400:
 		rig.pan(Vector2(60, -60))
 	_check(absf(rig._focus.x) <= room.shell.size.x / 2.0 and absf(rig._focus.z) <= room.shell.size.y / 2.0, "umsehen endet im Zimmer")

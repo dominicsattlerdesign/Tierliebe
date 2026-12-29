@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BeddingData" format=3]
+
+[ext_resource type="Script" path="res://game/data/bedding_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/pig_litter_fleece.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/guinea/pig_litter_fleece.glb" id="2"]
+[ext_resource type="PackedScene" path="res://game/models/guinea/pig_bedding_fleece.glb" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"pig_litter_fleece"
+title = "Fleecedecke"
+description = "Weich unter den Pfoten, mit Herzen."
+category = 10
+price = 90
+icon = ExtResource("3")
+habitat = &"guinea_pen"
+model = ExtResource("2")
+floor_model = ExtResource("4")
+effects = Dictionary[StringName, float]({&"cleanliness": 60.0, &"joy": 4.0})
+slot = &"guinea_bedding"

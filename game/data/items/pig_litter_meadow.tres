@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BeddingData" format=3]
+
+[ext_resource type="Script" path="res://game/data/bedding_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/pig_litter_meadow.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/guinea/pig_litter_meadow.glb" id="2"]
+[ext_resource type="PackedScene" path="res://game/models/guinea/pig_bedding_meadow.glb" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"pig_litter_meadow"
+title = "Wiesenheu"
+description = "Duftendes Heu mit Blüten."
+category = 10
+price = 170
+icon = ExtResource("3")
+habitat = &"guinea_pen"
+model = ExtResource("2")
+floor_model = ExtResource("4")
+effects = Dictionary[StringName, float]({&"cleanliness": 75.0, &"joy": 8.0})
+slot = &"guinea_bedding"

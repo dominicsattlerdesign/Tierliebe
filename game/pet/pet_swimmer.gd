@@ -277,6 +277,10 @@ func _stay_in_water(delta: float) -> void:
 	body.position.z = inside.z
 	body.position.y = inside.y
 	if life.current_act() == &"joy":
-		# Der Salto braucht Platz nach oben und unten
+		# Der Salto braucht Platz nach allen Seiten: rechtzeitig abruecken, statt an der Scheibe zurueckzuspringen
 		var tall := -box.position.z + 0.2
+		var room_x := maxf(half.x - tall, 0.0)
+		var room_z := maxf(half.y - tall, 0.0)
+		body.position.x = move_toward(body.position.x, clampf(body.position.x, -room_x, room_x), delta * 1.6)
+		body.position.z = move_toward(body.position.z, clampf(body.position.z, -room_z, room_z), delta * 1.6)
 		body.position.y = move_toward(body.position.y, clampf(body.position.y, minf(tall, water.depth / 2.0), maxf(water.depth - tall, water.depth / 2.0)), delta * 1.6)

@@ -1,8 +1,8 @@
 # Tierliebe – 3D-Haustier-Simulator
 
 Ein Baby-Polarfuchs lebt in deinem Wohnzimmer: füttern, tränken, streicheln, bürsten, spielen, schlafen legen, einkaufen und einrichten.
-Im Tier-Shop gibt es dazu einen Hamster mit Käfig, einen Goldfisch mit Aquarium,
-fünf weitere Fischarten und einen Papagei mit Voliere.
+Im Tier-Shop gibt es dazu einen Hamster mit Käfig, ein Langhaar-Meerschweinchen mit
+Gehege, einen Goldfisch mit Aquarium, fünf weitere Fischarten und einen Papagei mit Voliere.
 Der Papagei darf frei durchs Zimmer fliegen. Die Tiere begegnen sich von selbst und schließen Freundschaft.
 
 ![Wohnzimmer](docs/bilder/wohnzimmer.png)
@@ -79,11 +79,13 @@ godot --headless --fixed-fps 30 --path . --script res://tests/test_game.gd
 
 ```bash
 godot --headless --fixed-fps 30 --path . --script res://tests/test_hamster_home.gd
+godot --headless --fixed-fps 30 --path . --script res://tests/test_guinea_home.gd
 godot --headless --fixed-fps 30 --path . --script res://tests/test_goldfish_home.gd
 ```
 
 ```bash
 godot --headless --path . --script res://tests/test_hamster.gd
+godot --headless --path . --script res://tests/test_guinea_pig.gd
 godot --headless --fixed-fps 30 --path . --script res://tests/test_goldfish.gd
 ```
 

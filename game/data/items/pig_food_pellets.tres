@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/data/item_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/pig_food_pellets.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/guinea/pig_food_pellets.glb" id="2"]
+[ext_resource type="PackedScene" path="res://game/models/guinea/pig_fill_pellets.glb" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"pig_food_pellets"
+title = "Kräuterpellets"
+description = "Knackig, mit Wiesenkräutern."
+category = 1
+price = 12
+icon = ExtResource("3")
+habitat = &"guinea_pen"
+model = ExtResource("2")
+fill_model = ExtResource("4")
+effects = Dictionary[StringName, float]({&"hunger": 35.0})
+portions = 5

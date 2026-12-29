@@ -87,6 +87,11 @@ func use_toys() -> void:
 	_send(^"UseToy", &"toy", "Stell erst ein Spielzeug auf.")
 
 
+## Laesst es am Heu zupfen.
+func offer_hay() -> void:
+	_send(^"NibbleHay", &"hay", "Stell erst eine Heuraufe auf.")
+
+
 ## Setzt es auf die Schaukel.
 func ride_swing() -> void:
 	_send(^"RideSwing", &"swing", "Häng erst eine Schaukel auf.")

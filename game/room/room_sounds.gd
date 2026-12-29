@@ -13,7 +13,7 @@ const FOLDER := "res://game/audio/%s.wav"
 ## Stimmen: <voice des Tiers>_happy_1 bis 3, _sad und _yawn.
 const HAPPY := ["_happy_1", "_happy_2", "_happy_3"]
 ## Spielzeug, das klingt.
-const TOYS: Dictionary[StringName, String] = {&"toy_bell": "jingle", &"toy_hanging": "rattle", &"toy_nibble": "gnaw"}
+const TOYS: Dictionary[StringName, String] = {&"toy_bell": "jingle", &"toy_hanging": "rattle", &"toy_nibble": "gnaw", &"pig_toy_ball": "jingle"}
 const VOICES := 8
 const FADE_SECONDS := 3.0
 
@@ -168,6 +168,10 @@ func _on_animation(clip: StringName, home: PetHome) -> void:
 		&"sniff", &"gnaw", &"groom":
 			if home == visited:
 				play(String(clip))
+		&"browse":
+			play("hay", 0.0, _distance_db(home))
+		&"wheek":
+			_say(home, "_call")
 		&"take_off", &"flap":
 			play("flutter", 0.0, _distance_db(home))
 		&"chirp":

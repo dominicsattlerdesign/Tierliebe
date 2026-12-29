@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/pig_tunnel_plush.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/guinea/pig_tunnel_plush.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"pig_tunnel_plush"
+title = "Kuscheltunnel"
+description = "Weich gefüttert, mit Herzen."
+category = 9
+price = 55
+icon = ExtResource("3")
+habitat = &"guinea_pen"
+model = ExtResource("2")
+effects = Dictionary[StringName, float]({&"joy": 6.0})
+footprint = Vector2(2.35, 1.65)
+role = &"tunnel"
+optional = true
+passage = 1.85

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/pig_toy_carrot.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/guinea/pig_toy_carrot.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"pig_toy_carrot"
+title = "Knabbermöhre"
+description = "Aus Holz, gut für die Zähne."
+category = 3
+price = 40
+icon = ExtResource("3")
+habitat = &"guinea_pen"
+model = ExtResource("2")
+effects = Dictionary[StringName, float]({&"joy": 12.0})
+footprint = Vector2(1.2, 0.45)
+role = &"toy"
+optional = true
+play_clip = &"gnaw"

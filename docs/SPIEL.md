@@ -17,7 +17,7 @@ game/
   room/       Wohnzimmer: living_room (verdrahtet alles), room_shell, room_map, furnishing, decorator, feeding_place, toy_box, hand, follow_camera,
               room_shell baut den Raum, surface_maker Tapeten und Böden,
               see_through (Möbel vor dem Tier werden durchscheinend), room_sounds (alle Töne)
-              enclosure (Gehege als Möbel im Zimmer), hamster_cage.tscn, cage_feeding (Napf und Trinkflasche als Möbel)
+              enclosure (Gehege als Möbel im Zimmer), hamster_cage.tscn, guinea_pen.tscn, cage_feeding (Napf und Tränke als Möbel)
   ui/         Oberfläche: hud, item_panel (Shop und Inventar), tray, need_badge, friends_panel, name_dialog, name_tags, look (Farben und Formen)
   props/      prop_look: gemeinsame Materialien aller Dinge
   models/, icons/, audio/, fonts/   erzeugte Modelle, Symbole und Töne, Schrift Fredoka (OFL)
@@ -25,6 +25,7 @@ blender_src/props/   Quelle aller Möbel und Gegenstände
 tools/render_icons.gd   rendert die Symbole aus den 3D-Modellen
 tools/make_sounds.py   erzeugt alle Töne und die Musik (nur numpy)
 tests/test_game.gd   prüft die Spielregeln, tests/test_hamster_home.gd alles rund um den Hamster,
+                     tests/test_guinea_home.gd alles rund um das Meerschweinchen,
                      tests/test_goldfish_home.gd alles rund um den Goldfisch, tests/test_parrot_home.gd um den Papagei,
                      tests/test_friends.gd die Freundschaften der Tiere, tests/test_names_room.gd Namen, Zimmergröße und Umzug,
                      tests/test_free_flight.gd den Freiflug (Teile 1 bis 4 auch gleichzeitig),
@@ -77,6 +78,11 @@ links oder „Besuchen“ führt hin, „Zurück“ zur vorherigen Ansicht. Von 
 er öfter, kommt aber, wenn man ihn ruft. Ruhe schadet ihm nie: Im Schlaf und solange das Spiel zu ist, sinkt kein Wert.
 Wen man gerade nicht besucht, dessen Werte sinken halb so schnell.
 
+**Meerschweinchen:** gibt es im Tier-Shop für 350 Münzen, zusammen mit dem Gehege. „Heu“ schickt es an die Raufe (`NibbleHay`):
+Das stillt nur den kleinen Hunger, satt wird es am Napf. Wohnt nebenan ein Hamster, läuft es an die Seite zu ihm, reckt sich und
+schaut ihm zu (`WatchNeighbour`); Töne des Hamsters machen es neugierig, ein schlafender Hamster hat seine Ruhe. Beide bleiben
+immer in ihren eigenen Gehegen, ihre Sachen passen nicht ins jeweils andere.
+
 ## Bedürfnisse
 
 Alle Werte laufen von 0 bis 100, und **100 ist immer gut** (satt, wach, sauber). Der volle Ring heißt also: alles bestens.
@@ -125,6 +131,7 @@ Fisch schwimmen darf; `floats` = liegt auf dem Wasser; Rolle `hide` = Höhle, `a
 
 **Ding für den Käfig** ebenso, mit `habitat = &"hamster_cage"`; Modelle in `propkit/hamster.py`, gebaut in Hamster-Metern.
 `entrance` ist der Abstand der Tür von der Mitte (Häuser, Räder), `passage` der Abstand der Tunnelöffnungen, `play_clip` die Animation am Spielzeug.
+Fürs Meerschweinchen: `habitat = &"guinea_pen"`, Modelle in `propkit/guinea.py`, `role = &"hay"` für Raufen.
 
 **Ding für die Voliere** ebenso, mit `habitat = &"aviary"`; Modelle in `propkit/aviary.py`, gebaut in Papageien-Metern. `perches` sind
 Sitzplätze, `hangs` und `hooks` hängen es an die Decke.

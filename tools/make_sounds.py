@@ -112,6 +112,21 @@ def hamster():
     save("pour_bedding", mix(1.5, [(i * .22, noise(.42, 900, 5200) * np.sin(np.pi * t_(.42) / .42) ** 1.3 * v) for i, v in enumerate((.6, 1, .8, 1, .6))]), .17)
 
 
+def guinea_pig():
+    # Meerschweinchen: langes, ansteigendes Quieken nach Futter, zufriedenes Gluckern, leises Heurascheln
+    def wheek(f, s, v=1.):
+        return gliss((f, f * 1.25, f * 1.9, f * 2.05), s, .03) * v
+    def chutt(f, v=1.):
+        return gliss((f, f * 1.18, f * .92), .075) * v
+    save("wheek_happy_1", mix(.75, [(i * .105, chutt(520 + 40 * (i % 3), v)) for i, v in enumerate((.7, 1, .9, 1, .8, .6))]), .17)
+    save("wheek_happy_2", mix(.62, [(0, wheek(900, .22)), (.27, wheek(980, .27, .9))]), .13)
+    save("wheek_happy_3", mix(.70, [(0, chutt(560)), (.10, chutt(620)), (.20, chutt(600)), (.33, wheek(950, .30))]), .14)
+    save("wheek_sad", mix(1.35, [(0, wheek(820, .55)), (.68, wheek(860, .60))]), .14)
+    save("wheek_yawn", gliss((620, 900, 940, 560), .75, .10), .10)
+    save("wheek_call", mix(1.55, [(.18, wheek(900, .48)), (.90, wheek(940, .55))]), .15)
+    save("hay", mix(2.8, [(.30 + i * .16, noise(.17, 1800, 8000) * np.sin(np.pi * t_(.17) / .17) ** 1.4 * v) for i, v in enumerate((.5, .9, 1, .6))] + [(1.1 + i / 5, noise(.06, 900, 3600) * env(t_(.06), .003, .014) * v) for i, v in enumerate(rng.uniform(.5, 1, 8))]), .13)
+
+
 def goldfish():
     # Goldfisch: blubbernde, runde Laute; dazu Blasen, Tropfen und das Wischen auf der Scheibe
     def blub(f0, f1, s, v=1.):
@@ -269,3 +284,4 @@ music()
 hamster()  # zuletzt, damit der Zufall fuer Musik und Fuchs gleich bleibt
 goldfish()
 parrot()
+guinea_pig()

@@ -9,7 +9,7 @@ signal visit_wanted(home: PetHome)
 ## Pflegeknoepfe: Symbol und Aufschrift. Welche ein Tier hat, steht in AnimalData.interactions.
 const CARE_BUTTONS: Dictionary[StringName, Array] = {
 	&"feed": ["bowl_dry", "Füttern"], &"drink": ["drop", "Trinken"], &"pet": ["hand", "Streicheln"], &"brush": ["brush", "Pflegen"],
-	&"play": ["toy_ball", "Spielen"], &"toys": ["toy_busy", "Spielen"], &"wheel": ["wheel_wood", "Laufrad"],
+	&"play": ["toy_ball", "Spielen"], &"toys": ["toy_busy", "Spielen"], &"wheel": ["wheel_wood", "Laufrad"], &"hay": ["pig_hay_rack", "Heu"],
 	&"swing": ["swing_bird", "Schaukeln"], &"talk": ["note", "Plappern"], &"fly": ["free_flight", "Freiflug"],
 	&"bedding": ["litter_paper", "Einstreu"], &"watch": ["pet_goldfish", "Zuschauen"], &"clean": ["sponge", "Putzen"],
 	&"water": ["drop", "Wasser"], &"gravel": ["gravel_color", "Boden"], &"light": ["light_color", "Licht"], &"sleep": ["moon", "Schlafen"],
@@ -161,7 +161,6 @@ func use_home(new_home: PetHome) -> void:
 	if decorator.active:
 		_toggle_decorating()
 	home = new_home
-	tags.visited = home
 	care = home.care
 	tray.habitat = home.animal.habitat.id
 	for child in _needs_row.get_children():
@@ -461,6 +460,9 @@ func _care_pressed(what: StringName) -> void:
 		&"wheel":
 			_close_tray()
 			care.run_wheel()
+		&"hay":
+			_close_tray()
+			care.offer_hay()
 		&"toys":
 			_close_tray()
 			care.use_toys()

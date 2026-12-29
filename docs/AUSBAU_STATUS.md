@@ -5,7 +5,7 @@
 | 1 | Größeres Zimmer, Namen für alle Tiere, Umzug alter Spielstände | fertig (Prototyp 28) |
 | 2 | Papagei: Freiflug, Landeplätze, Sitz- und Kletterdinge | fertig (Prototyp 29) |
 | 3 | Aquarium: fünf neue Fischarten, Haltungsregeln | fertig (Prototyp 30) |
-| 4 | Langhaar-Meerschweinchen mit eigenem Gehege | offen |
+| 4 | Langhaar-Meerschweinchen mit eigenem Gehege, Namen nur beim Antippen | fertig (Prototyp 31) |
 | 5 | Katze mit eigenem Bereich | offen |
 
 ## Phase 1
@@ -64,6 +64,27 @@ Geprüft mit `tests/test_free_flight.gd` und allen früheren Prüfungen. Ein neu
 
 Geprüft mit `tests/test_tank_mates.gd`, `tests/test_use_side.gd` und allen früheren Prüfungen. Nicht gemessen: wie flüssig ein volles
 Becken auf dem Handy läuft.
+
+## Phase 4
+
+![Gehege](bilder/meerschweinchen_gehege.png)
+
+![Neugierig auf den Hamster](bilder/meerschweinchen_neugier.png)
+
+- **Modell:** dreifarbig, 291 lange Haarsträhnen als eigene Flächen über kurzem Unterfell; am längsten an Seiten und Hinterteil.
+  52 Knochen, 58 Animationen, neu dabei: Hochrecken, Quieken, Heu zupfen, Freudensprünge. Quelle: `blender_src/guinea_pig/`
+- **Gehege:** gut zweieinhalb mal anderthalb Meter, oben offen, mit Häuschen, Heuraufe, Tunnel, Näpfen, Spielzeug und Einstreu
+- **Shop:** 350 Münzen; 23 Artikel nur für sein Gehege (12 bis 320 Münzen)
+- **Pflege:** Füttern, Trinken, Streicheln, Bürsten, Heu, Spielen, Einstreu, Schlafen; sechs Bedürfnisse wie bei den anderen
+- **Hamster:** zuschauen, auf Töne reagieren, an die Seite zu ihm laufen; getrennte Gehege, kein gemeinsamer Einzug
+- **Freundschaft:** eigene Begegnungen mit Hamster, Fuchs, Papagei und Aquarium
+- **Namen:** erscheinen nur noch beim Darüberfahren oder Antippen
+- **Nebenbei behoben:** Steht ein Napf eng, sucht sich das Tier keinen Platz mehr außerhalb des Geheges (`cage_feeding.gd`)
+- **Goldfisch:** rückt bei der Freudenrolle rechtzeitig von der Scheibe ab, statt zurückzuspringen (`pet_swimmer.gd`)
+- **Kamera:** lässt sich im Zimmer etwas weiter herauszoomen, damit alle Bereiche ins Bild passen
+
+Geprüft mit `tests/test_guinea_pig.gd`, `tests/test_guinea_home.gd` und allen früheren Prüfungen. Nicht gemessen: Bilder pro
+Sekunde auf dem Handy.
 
 ## Architektur in Kürze
 

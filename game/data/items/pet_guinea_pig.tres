@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PetItemData" format=3]
+
+[ext_resource type="Script" path="res://game/data/pet_item_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/pet_guinea_pig.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"pet_guinea_pig"
+title = "Meerschweinchen"
+description = "Langes, seidiges Fell und viel zu erzählen. Zieht mit eigenem Gehege und Ausstattung ein."
+category = 11
+price = 350
+icon = ExtResource("3")
+habitat = &"pets"
+animal_path = "res://game/data/animals/guinea_pig.tres"

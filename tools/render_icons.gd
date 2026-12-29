@@ -6,13 +6,13 @@ const SIZE := 192
 const OUT := "res://game/icons"
 ## Aus mehreren Modellen zusammengesetzt.
 const COMBINED := {"bowl_dry": ["bowl_ceramic", "fill_dry"], "bowl_full": ["bowl_water", "water_fill"]}
-const SKIP := ["water_fill", "water_stream", "foam", "window", "picture", "picture_heart", "fill_dry", "fill_wet", "fill_fish", "fill_biscuit", "fill_premium", "cage"]
+const SKIP := ["water_fill", "water_stream", "foam", "window", "picture", "picture_heart", "fill_dry", "fill_wet", "fill_fish", "fill_biscuit", "fill_premium", "cage", "pen"]
 ## Blick von oben statt von schraeg vorn.
 const FROM_ABOVE := ["rug_round", "rug_long", "toy_feather", "food_mat"]
 ## Portraets der Tiere.
 const PETS := {"pet_arctic_fox": "res://animals/arctic_fox/arctic_fox.tscn", "pet_hamster": "res://animals/hamster/hamster.tscn", "pet_goldfish": "res://animals/goldfish/goldfish.tscn", "pet_parrot": "res://animals/parrot/parrot.tscn",
 		"pet_guppy": "res://animals/guppy/guppy.tscn", "pet_betta": "res://animals/betta/betta.tscn", "pet_neon": "res://animals/neon/neon.tscn", "pet_platy": "res://animals/platy/platy.tscn",
-		"pet_cory": "res://animals/cory/cory.tscn"}
+		"pet_cory": "res://animals/cory/cory.tscn", "pet_guinea_pig": "res://animals/guinea_pig/guinea_pig.tscn"}
 const FRONTAL := ["heart", "friends", "star", "drop", "moon", "coin", "hand", "bag", "note", "free_flight"]
 
 
@@ -43,7 +43,7 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(OUT)
 
 	var models: Dictionary[String, Array] = {}
-	for folder: String in ["items", "furniture", "hamster", "aquarium", "aviary"]:
+	for folder: String in ["items", "furniture", "hamster", "guinea", "aquarium", "aviary"]:
 		for file in ResourceLoader.list_directory("res://game/models/" + folder):
 			if file.ends_with(".glb") and not file.get_basename() in SKIP and not _is_part(file):
 				models[file.get_basename()] = ["%s/%s" % [folder, file]]
@@ -53,6 +53,7 @@ func _initialize() -> void:
 		if (file.begins_with("wall_") or file.begins_with("floor_")) and not models.has(file.get_basename()):
 			models[file.get_basename()] = []
 	models["hamster_cage"] = ["furniture/cage.glb"]
+	models["guinea_pen"] = ["furniture/pen.glb"]
 	for wheel: String in ["wheel_simple", "wheel_wood", "wheel_premium"]:
 		models[wheel] = []
 	for pet: String in PETS:
@@ -113,7 +114,7 @@ func _initialize() -> void:
 
 ## Fuellungen, Einstreuflaechen und Raeder allein brauchen kein Bild.
 func _is_part(file: String) -> bool:
-	return file.begins_with("bit_") or file == "pebble.glb" or file.begins_with("ham_fill") or file.begins_with("bedding_") or file.ends_with("_rotor.glb") or file.begins_with("ham_bottle_water") or file.begins_with("bird_fill") or file == "bird_water.glb"
+	return file.begins_with("bit_") or file == "pebble.glb" or file.begins_with("ham_fill") or file.begins_with("bedding_") or file.ends_with("_rotor.glb") or file.begins_with("ham_bottle_water") or file.begins_with("bird_fill") or file == "bird_water.glb" or file.begins_with("pig_fill") or file.begins_with("pig_bedding") or file == "pig_water.glb"
 
 
 ## Kopf und Schultern des Tiers von schraeg vorn.

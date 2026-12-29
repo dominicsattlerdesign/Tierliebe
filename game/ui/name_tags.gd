@@ -1,20 +1,22 @@
 class_name NameTags
 extends Control
-## Kleine Schilder mit den Namen der Tiere, die ueber ihren Koepfen mitschweben.
+## Kleine Schilder mit den Namen der Tiere. Sie erscheinen nur ueber dem Tier, auf das die Maus zeigt, und fuer ein paar
+## Sekunden, wenn man eins antippt.
 
-const FADE := 5.0
-## Muesste ein Schild im Gedraenge hoeher als so viele Schilder hinauf, bleibt es kurz weg.
-const MAX_LIFT := 2.2
+const FADE := 6.0
+## So lange bleibt ein Schild nach dem Antippen (Sekunden).
+const STAYS := 3.0
+## So nah am Tier (Bildpunkte) zaehlt auch ein ungenauer Finger, etwa bei kleinen Fischen.
+const NEAR := 46.0
 
 ## Gerade nicht zeigen, etwa beim Einrichten.
 var is_quiet: Callable = func() -> bool: return false
 
-## Welches Tier man gerade besucht. Mitbewohner im Aquarium tragen ihr Schild nur, wenn man bei ihnen ist.
-var visited: PetHome
-
 var _tags: Dictionary[PetHome, PanelContainer] = {}
-## So weit ist ein Schild gerade nach oben gerueckt, um kein anderes zu verdecken (Bildpunkte).
-var _lifts: Dictionary[PetHome, float] = {}
+## Wo die Maus steht; INF, solange es keine gibt (Handy).
+var _mouse := Vector2.INF
+var _tapped: PetHome
+var _tapped_for := 0.0
 
 
 func _ready() -> void:
@@ -30,6 +32,7 @@ func add_home(home: PetHome) -> void:
 	tag.add_theme_stylebox_override("panel", look)
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tag.modulate.a = 0.0
+	tag.visible = false
 	tag.add_child(UiLook.label(home.pet_name, 20, UiLook.BROWN, true))
 	add_child(tag)
 	_tags[home] = tag
@@ -46,45 +49,64 @@ func tag_of(home: PetHome) -> Control:
 	return _tags.get(home)
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and event.pressed:
+		_mouse = Vector2.INF
+		_tap(event.position)
+	elif event is InputEventMouse and event.device != InputEvent.DEVICE_ID_EMULATION:
+		_mouse = event.position
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			_tap(event.position)
+
+
+func _tap(at: Vector2) -> void:
+	_tapped = pet_at(at)
+	_tapped_for = STAYS
+
+
+## Das Tier an dieser Stelle im Bild: das vorderste getroffene, sonst das naechste gleich daneben.
+func pet_at(at: Vector2) -> PetHome:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return null
+	var eye := camera.project_ray_origin(at)
+	var way := camera.project_ray_normal(at)
+	var best: PetHome = null
+	var nearest := INF
+	var beside: PetHome = null
+	var gap := NEAR
+	for home in _tags:
+		var to_home := home.global_transform.affine_inverse()
+		var hit := home.pet.touch(to_home * eye, (to_home.basis * way).normalized())
+		if not hit.is_empty():
+			var distance := eye.distance_to(home.to_global(hit.position))
+			if distance < nearest:
+				nearest = distance
+				best = home
+			continue
+		var head := home.to_global(home.pet.head_position())
+		if not camera.is_position_behind(head) and camera.unproject_position(head).distance_to(at) < gap:
+			gap = camera.unproject_position(head).distance_to(at)
+			beside = home
+	return best if best != null else beside
+
+
 func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return
+	_tapped_for -= delta
 	var quiet: bool = is_quiet.call()
-	var taken: Array[Rect2] = []
-	var order := _tags.keys()
-	if _tags.has(visited):
-		# Wen man besucht, dessen Schild bleibt immer an seinem Platz
-		order.erase(visited)
-		order.push_front(visited)
-	for home: PetHome in order:
+	var on_button := get_viewport().gui_get_hovered_control() != null
+	var pointed := pet_at(_mouse) if _mouse != Vector2.INF and not on_button and not quiet else null
+	for home in _tags:
 		var tag := _tags[home]
 		var above := _above(home)
-		var crowd := home.host() != home and (visited == null or visited.host() != home.host())
-		var shown := not quiet and not crowd and not camera.is_position_behind(above)
-		if shown:
-			var place := Rect2(camera.unproject_position(above) - Vector2(tag.size.x / 2.0, tag.size.y + 6.0), tag.size)
-			var lift := _lift(place, taken)
-			var crowded := lift > tag.size.y * MAX_LIFT
-			if not crowded:
-				_lifts[home] = lerpf(_lifts.get(home, 0.0), lift, 1.0 - exp(-8.0 * delta))
-			tag.position = (place.position - Vector2(0, _lifts[home])).round()
-			shown = not crowded and get_rect().grow(30.0).intersects(Rect2(tag.position, tag.size))
+		var shown := not quiet and (home == pointed or home == _tapped and _tapped_for > 0.0) and not camera.is_position_behind(above)
 		tag.modulate.a = move_toward(tag.modulate.a, 1.0 if shown else 0.0, delta * FADE)
 		tag.visible = tag.modulate.a > 0.0
-
-
-## Wie weit ein Schild hinaufruecken muss, damit es keins der schon verteilten verdeckt.
-func _lift(place: Rect2, taken: Array[Rect2]) -> float:
-	var free := place
-	for i in taken.size():
-		for other in taken:
-			if free.intersects(other):
-				free.position.y = other.position.y - free.size.y - 2.0
-	var lift := place.position.y - free.position.y
-	if lift <= place.size.y * MAX_LIFT:
-		taken.append(free)
-	return lift
+		if tag.visible:
+			tag.position = (camera.unproject_position(above) - Vector2(tag.size.x / 2.0, tag.size.y + 6.0)).round()
 
 
 ## Ein Punkt knapp ueber dem Tier, in der Welt.

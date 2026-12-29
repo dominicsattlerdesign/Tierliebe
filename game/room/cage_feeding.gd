@@ -84,10 +84,17 @@ func _round_about(piece: Furnishing.Placed, reach: float) -> Dictionary:
 	if piece == null:
 		return {"spot": Vector2.ZERO, "yaw": 0.0}
 	var best := Vector2(0, -1)
-	for turn: float in [0.0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, PI]:
-		var way := Vector2(0, -1).rotated(turn)
-		if map.is_free(piece.spot + way * (reach + 0.35)):
-			best = way
+	# Erst mit etwas Luft; steht es eng, dann wenigstens innerhalb der Waende
+	for room: float in [0.35, 0.5, 0.0]:
+		var found := false
+		for turn: float in [0.0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, PI]:
+			var way := Vector2(0, -1).rotated(turn)
+			var at := piece.spot + way * (reach + room)
+			if map.is_free(at) if room > 0.0 else map.keep_inside(at).is_equal_approx(at):
+				best = way
+				found = true
+				break
+		if found:
 			break
 	return {"spot": piece.spot + best * reach, "yaw": atan2(-best.x, -best.y)}
 

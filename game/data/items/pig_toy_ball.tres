@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/pig_toy_ball.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/guinea/pig_toy_ball.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"pig_toy_ball"
+title = "Weidenball"
+description = "Klingelt, wenn man ihn anstupst."
+category = 3
+price = 25
+icon = ExtResource("3")
+habitat = &"guinea_pen"
+model = ExtResource("2")
+effects = Dictionary[StringName, float]({&"joy": 10.0})
+footprint = Vector2(0.75, 0.75)
+role = &"toy"
+optional = true
+play_clip = &"play"

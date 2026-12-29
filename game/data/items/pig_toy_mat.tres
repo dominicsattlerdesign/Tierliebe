@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/pig_toy_mat.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/guinea/pig_toy_mat.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"pig_toy_mat"
+title = "Schnüffelwiese"
+description = "Zwischen den Stoffhalmen stecken Leckerchen."
+category = 3
+price = 110
+icon = ExtResource("3")
+habitat = &"guinea_pen"
+model = ExtResource("2")
+effects = Dictionary[StringName, float]({&"joy": 15.0, &"hunger": 5.0})
+footprint = Vector2(1.35, 1.0)
+role = &"toy"
+optional = true
+play_clip = &"sniff"

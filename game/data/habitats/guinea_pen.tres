@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="HabitatData" format=3]
+
+[ext_resource type="Script" path="res://game/data/habitat_data.gd" id="1"]
+[ext_resource type="Script" path="res://game/data/camera_view.gd" id="2"]
+
+[sub_resource type="Resource" id="view"]
+script = ExtResource("2")
+yaw_deg = 14.0
+pitch_deg = 24.0
+distance = 3.7
+min_distance = 0.85
+max_distance = 6.0
+min_pitch_deg = 4.0
+max_pitch_deg = 80.0
+look_height = 0.22
+pan_limit = Vector2(1.1, 0.6)
+follow_between = Vector2(1.5, 3.7)
+far_share = 0.0
+close_distance = 1.75
+close_pitch_deg = 17.0
+decorate_distance = 5.1
+decorate_pitch_deg = 52.0
+shadow_distance = 7.0
+
+[resource]
+script = ExtResource("1")
+id = &"guinea_pen"
+title = "Meerschweinchen"
+categories = Array[int]([7, 9, 0, 3, 12, 10, 1, 4])
+placeable = Array[int]([7, 9, 0, 3, 12])
+scene_path = "res://game/room/guinea_pen.tscn"
+piece = &"guinea_pen"
+piece_near = Vector2(-6.6, 3.95)
+piece_turn = 90.0
+start_items = Dictionary[StringName, int]({&"brush": 1, &"pig_bowl_ceramic": 1, &"pig_bowl_water": 1, &"pig_food_pellets": 5, &"pig_hay_rack": 1, &"pig_house_wood": 1, &"pig_litter_flakes": 1, &"pig_toy_ball": 1, &"pig_tunnel_plush": 1, &"pig_deco_grass": 1})
+start_equipped = Array[StringName]([&"pig_litter_flakes"])
+start_layout = Array[Array]([["pig_house_wood", -2.95, -1.25, 0.0], ["pig_hay_rack", -0.75, -1.45, 35.0], ["pig_bowl_water", 1.35, -1.75, 0.0], ["pig_deco_grass", 3.5, -1.7, 0.0], ["pig_tunnel_plush", 1.25, 1.35, 0.0], ["pig_bowl_ceramic", -3.4, 1.65, 0.0], ["pig_toy_ball", -1.6, 1.75, 0.0]])
+view = SubResource("view")
+words = Dictionary[StringName, String]({&"in_use": "Im Gehege", &"standing": "Steht im Gehege", &"no_space": "Im Zimmer ist kein Platz für das Gehege. Räum erst etwas weg."})

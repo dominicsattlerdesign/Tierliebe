@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/pig_house_castle.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/guinea/pig_house_castle.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"pig_house_castle"
+title = "Schlösschen"
+description = "Zwei Türme und ein großes Tor."
+category = 7
+price = 320
+icon = ExtResource("3")
+habitat = &"guinea_pen"
+model = ExtResource("2")
+footprint = Vector2(2.4, 1.85)
+role = &"bed"
+optional = true
+entrance = 1.7
+surface_height = 0.03
