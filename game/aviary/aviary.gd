@@ -15,6 +15,7 @@ var flyer: PetFlyer:
 
 func connect_parts(camera: Camera3D) -> void:
 	super(camera)
+	flyer.seats = seats
 	var grip := PerchGrip.new()
 	grip.name = "PerchGrip"
 	grip.flyer = flyer

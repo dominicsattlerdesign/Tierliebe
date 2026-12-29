@@ -15,15 +15,31 @@ const INTERRUPT_LEAD := 0.35
 var current: PetActivity
 
 var _requested: PetActivity
+var _asked_for := false
 var _check_in := 1.0
 
 
 func _ready() -> void:
 	for activity: PetActivity in get_children():
-		activity.brain = self
-		activity.pet = pet
-		activity.world = world
-		activity.needs = needs
+		_equip(activity)
+
+
+func _equip(activity: PetActivity) -> void:
+	activity.brain = self
+	activity.pet = pet
+	activity.world = world
+	activity.needs = needs
+
+
+## Gibt dem Tier ein weiteres Verhalten mit.
+func add_activity(activity: PetActivity) -> void:
+	add_child(activity)
+	_equip(activity)
+
+
+## Tut es gerade oder gleich etwas, worum es gebeten wurde?
+func is_on_request() -> bool:
+	return _requested != null or _asked_for
 
 
 func start() -> void:
@@ -38,6 +54,8 @@ func find(activity: NodePath) -> PetActivity:
 func request(activity: NodePath) -> void:
 	var wanted := find(activity)
 	if wanted == current and not current.cancelled:
+		# Tut es schon; ab jetzt gilt es als Wunsch des Kindes
+		_asked_for = true
 		return
 	_requested = wanted
 	interrupt()
@@ -68,6 +86,7 @@ func _process(delta: float) -> void:
 func _think() -> void:
 	while true:
 		current = _requested if _requested != null else _best()
+		_asked_for = _requested != null
 		_requested = null
 		current.cancelled = false
 		activity_changed.emit(current)

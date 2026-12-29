@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MeetingData" format=3]
+
+[ext_resource type="Script" path="res://game/data/meeting_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fox_parrot_watch"
+animal_a = &"arctic_fox"
+animal_b = &"parrot"
+from_value = 0.0
+to_value = 100.0
+weight = 1.0
+gain = 3.0
+steps_a = Array[String](["go", "look", "meet", "sit", "mood:warm", "wait:7", "clip:joy"])
+steps_b = Array[String](["go", "look", "meet", "clip:watch", "mood:warm", "clip:chirp", "wait:1", "clip:flap"])
+tells = "%a beobachtet %b, und %b zwitschert ein Lied."

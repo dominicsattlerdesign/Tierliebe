@@ -1,0 +1,189 @@
+class_name Meetings
+extends Node
+## Bringt die Tiere von Zeit zu Zeit zusammen und fuehrt Buch darueber. Kennt keine Tierarten: Was zwei Tiere
+## miteinander tun, steht in MeetingData; ein neues Tier braucht hier nichts.
+
+signal began(meeting: Meeting)
+signal finished(meeting: Meeting, good: bool)
+
+## Pause zwischen zwei Begegnungen (Sekunden), damit sie etwas Besonderes bleiben.
+@export var pause := Vector2(45.0, 100.0)
+@export var first_after := 25.0
+## So oft hoechstens reagiert ein Tier auf Geraeusche der anderen.
+@export var listen_pause := 14.0
+
+## Laenger dauert keine Begegnung.
+const LONGEST := 75.0
+const FIRST_TIME := 2.0
+const JOY := 3.0
+## Kurz hintereinander bringt eine Begegnung weniger.
+const FRESH_AFTER := 90.0
+
+var relationships := Relationships.new()
+var homes: Array[PetHome] = []
+var current: Meeting
+## Gerade lieber nicht, etwa beim Einrichten.
+var is_quiet: Callable = func() -> bool: return false
+
+var _next_in := 25.0
+var _last: Relationships.Pair
+var _gazes: Dictionary[PetHome, GazeLayer] = {}
+var _listened: Dictionary[PetHome, float] = {}
+var _clock := 0.0
+
+
+func _ready() -> void:
+	_next_in = first_after
+
+
+## Ein Tier zieht ein; ab jetzt kann es allen anderen begegnen.
+func add_home(home: PetHome) -> void:
+	homes.append(home)
+	relationships.join(home.animal.id)
+	var gaze := GazeLayer.new()
+	gaze.name = "GazeLayer"
+	gaze.pet = home.pet
+	home.pet.skeleton.add_child.call_deferred(gaze)
+	_gazes[home] = gaze
+	var meet := Meet.new()
+	meet.name = "Meet"
+	meet.home = home
+	meet.gaze = gaze
+	home.brain.add_activity(meet)
+
+
+func home_of(animal: StringName) -> PetHome:
+	for home in homes:
+		if home.animal.id == animal:
+			return home
+	return null
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+	if current != null:
+		current.seconds += delta
+		var together := current.seconds < 2.0 or current.a.brain.is_doing(^"Meet") or current.b.brain.is_doing(^"Meet")
+		if not together or current.seconds > LONGEST:
+			current.break_off()
+		return
+	_next_in -= delta
+	if _next_in <= 0.0:
+		var pair := _pick()
+		_next_in = 6.0
+		if pair != null and not is_quiet.call():
+			_begin(pair)
+
+
+## Hat das Tier gerade Zeit fuer andere?
+func is_free(home: PetHome) -> bool:
+	var doing := home.brain.current
+	return doing != null and not home.brain.is_on_request() and doing.can_be_interrupted() and doing.wish() < 0.3 and not home.needs.is_low(&"energy") \
+			and home.pet.life.posture != &"sleep" and home.pet.life.heading_for() != &"sleep"
+
+
+func _pick() -> Relationships.Pair:
+	var fitting: Array[Relationships.Pair] = []
+	var weights: PackedFloat32Array = []
+	for pair in relationships.pairs():
+		if is_free(home_of(pair.a)) and is_free(home_of(pair.b)):
+			fitting.append(pair)
+			# Wer sich mag, sucht sich oefter; reihum kommen trotzdem alle dran
+			weights.append((1.0 + pair.value / 60.0) * (0.25 if pair == _last else 1.0))
+	return null if fitting.is_empty() else fitting[_draw(weights)]
+
+
+## Vom Kind gewuenscht. Leer = es geht los, sonst der Grund, warum gerade nicht.
+func bring_together(a: StringName, b: StringName) -> String:
+	for home: PetHome in [home_of(a), home_of(b)]:
+		if home.pet.life.posture == &"sleep" or home.pet.life.heading_for() == &"sleep" or home.needs.is_low(&"energy"):
+			return "%s ist müde. Lass uns später Freunde besuchen." % home.animal.nickname
+		if home.brain.current != null and home.brain.current.wish() > 0.7:
+			return "%s hat gerade etwas Wichtiges zu tun." % home.animal.nickname
+	if current != null:
+		current.break_off()
+	_begin(relationships.between(a, b), true)
+	return ""
+
+
+func _begin(pair: Relationships.Pair, wished := false) -> void:
+	var data := _choose(pair)
+	if data == null:
+		return
+	var meeting := Meeting.new()
+	meeting.data = data
+	meeting.wished = wished
+	meeting.value = pair.value
+	var first := home_of(pair.a)
+	var second := home_of(pair.b)
+	var in_order := data.in_order(pair.a, pair.b)
+	# Passt es in beide Richtungen, darf mal das eine, mal das andere anfangen
+	if data.in_order(pair.b, pair.a) and in_order:
+		in_order = randf() < 0.5
+	meeting.a = first if in_order else second
+	meeting.b = second if in_order else first
+	current = meeting
+	_last = pair
+	meeting.ended.connect(_on_ended.bind(meeting), CONNECT_ONE_SHOT)
+	began.emit(meeting)
+	for home: PetHome in [meeting.a, meeting.b]:
+		(home.brain.find(^"Meet") as Meet).meeting = meeting
+		home.brain.request(^"Meet")
+
+
+func _choose(pair: Relationships.Pair) -> MeetingData:
+	var fitting := MeetingData.for_pair(pair.a, pair.b, pair.value)
+	if fitting.is_empty():
+		return null
+	var weights := PackedFloat32Array(fitting.map(func(data: MeetingData) -> float: return data.weight))
+	return fitting[_draw(weights)]
+
+
+## Zieht eine Nummer; groessere Gewichte kommen oefter.
+func _draw(weights: PackedFloat32Array) -> int:
+	var left := 0.0
+	for weight in weights:
+		left += weight
+	left *= randf()
+	for i in weights.size():
+		left -= weights[i]
+		if left < 0.0:
+			return i
+	return weights.size() - 1
+
+
+func _on_ended(good: bool, meeting: Meeting) -> void:
+	if current == meeting:
+		current = null
+	_next_in = randf_range(pause.x, pause.y)
+	for home: PetHome in [meeting.a, meeting.b]:
+		var meet := home.brain.find(^"Meet") as Meet
+		if meet.meeting == meeting:
+			meet.meeting = null
+		if good:
+			home.needs.add(&"joy", JOY)
+	if good:
+		var pair := relationships.between(meeting.a.animal.id, meeting.b.animal.id)
+		var since := Time.get_unix_time_from_system() - pair.last_met
+		var gain := meeting.data.gain * clampf(absf(since) / FRESH_AFTER, 0.3, 1.0) + (FIRST_TIME if pair.good_meetings == 0 else 0.0)
+		relationships.met(pair.a, pair.b, gain)
+	finished.emit(meeting, good)
+
+
+## Ein Tier hat etwas von sich gegeben: Die anderen horchen auf, gute Bekannte eher als Fremde.
+func heard(from: PetHome, sound: String) -> void:
+	for home in homes:
+		if home == from:
+			continue
+		var mimic := home.brain.get_node_or_null(^"Mimic")
+		if mimic != null:
+			mimic.hear(sound, randf() < 0.35)
+		var pair := relationships.between(home.animal.id, from.animal.id)
+		if pair == null or home.brain.is_doing(^"Meet") or _clock < _listened.get(home, 0.0):
+			continue
+		if randf() > 0.35 + 0.55 * pair.value / Relationships.MOST or home.brain.is_on_request():
+			continue
+		_listened[home] = _clock + listen_pause
+		_gazes[home].watch(from.pet, 3.0)
+		if is_free(home) and pair.stage() >= Relationships.Stage.KNOWN:
+			home.pet.react(&"happy" if pair.stage() >= Relationships.Stage.TRUSTED else &"curious", 3.0)

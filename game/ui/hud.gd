@@ -25,6 +25,7 @@ const ASKING: Dictionary[StringName, String] = {
 @export var decorator: Decorator
 @export var rig: FollowCamera
 @export var sounds: RoomSounds
+@export var meetings: Meetings
 
 ## Kleine Bildrate unten links, nur zum Testen auf dem Handy.
 var show_frame_rate := false
@@ -33,6 +34,7 @@ var home: PetHome
 var care: Care
 var tray := ItemTray.new()
 var panel := ItemPanel.new()
+var friends := FriendsPanel.new()
 
 var _root := MarginContainer.new()
 var _badges: Dictionary[StringName, NeedBadge] = {}
@@ -70,6 +72,9 @@ func _ready() -> void:
 	panel.inventory = state.inventory
 	panel.shop = state.shop
 	base.add_child(panel)
+	friends.relationships = meetings.relationships
+	friends.homes = _homes
+	base.add_child(friends)
 	panel.said.connect(say)
 	panel.use_wanted.connect(_use_from_inventory)
 	panel.get_parent().move_child(_hint_box.get_parent(), -1)
@@ -168,6 +173,13 @@ func say(text: String, seconds := 3.0) -> void:
 	# Bei mehreren Tieren rueckt sie neben die Tierbilder, statt sie zu verdecken
 	var holder := _hint_box.get_parent() as Control
 	var row := _pets_row.get_global_rect()
+	# Lange Saetze brechen um, statt unter die Knoepfe am Rand zu laufen
+	var beside := row.end.x if _pets_row.get_child_count() > 0 else 0.0
+	var room := _side.get_global_rect().end.x - 130.0 - beside - 60.0
+	var wide := UiLook.bold().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wide > room else TextServer.AUTOWRAP_OFF
+	_hint.custom_minimum_size.x = room if wide > room else 0.0
+	_hint_box.reset_size()
 	var left := (_root.size.x - _hint_box.get_combined_minimum_size().x) / 2.0
 	holder.offset_left = maxf(row.end.x + 12.0 - left, 0.0) * 2.0 if _pets_row.get_child_count() > 0 else 0.0
 	_hint_box.modulate.a = 1.0
@@ -251,8 +263,8 @@ func _build_side() -> void:
 	money.add_child(_coins)
 	top.add_child(money.get_parent())
 	for entry: Array in [["bag", "Shop", func() -> void: _open_panel(true)], ["chest", "Meine Sachen", func() -> void: _open_panel(false)],
-			["sofa", "Einrichten", _toggle_decorating]]:
-		var button := _round_button(entry[0], entry[1], 84)
+			["friends", "Freunde", _open_friends], ["sofa", "Einrichten", _toggle_decorating]]:
+		var button := _round_button(entry[0], entry[1], 76)
 		button.size_flags_horizontal = Control.SIZE_SHRINK_END
 		button.pressed.connect(entry[2])
 		_side.add_child(button)
@@ -426,6 +438,14 @@ func _open_panel(selling: bool) -> void:
 	if decorator.active:
 		_toggle_decorating()
 	panel.open(selling, home.animal.habitat.categories[0] if panel.habitat != home.animal.habitat.id else panel.category, home.animal.habitat.id)
+
+
+func _open_friends() -> void:
+	_hint_box.hide()
+	_close_tray()
+	if decorator.active:
+		_toggle_decorating()
+	friends.open(home.animal.id)
 
 
 func _use_from_inventory(item: ItemData) -> void:

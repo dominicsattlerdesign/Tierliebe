@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://game/room/living_room.gd" id="1"]
+[ext_resource type="Script" path="res://game/friends/meetings.gd" id="47"]
 [ext_resource type="Script" path="res://game/core/game_state.gd" id="2"]
 [ext_resource type="Resource" path="res://game/data/needs/hunger.tres" id="3"]
 [ext_resource type="Resource" path="res://game/data/needs/thirst.tres" id="4"]
@@ -72,7 +73,7 @@ ssao_enabled = true
 ssao_radius = 0.35
 ssao_intensity = 1.4
 
-[node name="LivingRoom" type="Node3D" node_paths=PackedStringArray("state", "home", "shell", "rig", "hud", "sounds", "see_through")]
+[node name="LivingRoom" type="Node3D" node_paths=PackedStringArray("state", "home", "shell", "rig", "hud", "sounds", "see_through", "friends")]
 script = ExtResource("1")
 state = NodePath("State")
 home = NodePath("FoxHome")
@@ -81,6 +82,7 @@ rig = NodePath("CameraRig")
 sounds = NodePath("Sounds")
 hud = NodePath("Hud")
 see_through = NodePath("SeeThrough")
+friends = NodePath("Friends")
 habitats = Array[ExtResource("42")]([ExtResource("43"), ExtResource("44"), ExtResource("45"), ExtResource("46")])
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
@@ -255,6 +257,9 @@ script = ExtResource("39")
 shop = NodePath("../State/Shop")
 decorator = NodePath("../Decorator")
 
+[node name="Friends" type="Node" parent="."]
+script = ExtResource("47")
+
 [node name="SeeThrough" type="Node" parent="." node_paths=PackedStringArray("furnishing", "pet", "rig", "decorator")]
 script = ExtResource("40")
 furnishing = NodePath("../Furnishing")
@@ -262,10 +267,11 @@ pet = NodePath("../Pet")
 rig = NodePath("../CameraRig")
 decorator = NodePath("../Decorator")
 
-[node name="Hud" type="CanvasLayer" parent="." node_paths=PackedStringArray("state", "hand", "decorator", "rig", "sounds")]
+[node name="Hud" type="CanvasLayer" parent="." node_paths=PackedStringArray("state", "hand", "decorator", "rig", "sounds", "meetings")]
 script = ExtResource("38")
 state = NodePath("../State")
 hand = NodePath("../Hand")
 decorator = NodePath("../Decorator")
 rig = NodePath("../CameraRig")
 sounds = NodePath("../Sounds")
+meetings = NodePath("../Friends")

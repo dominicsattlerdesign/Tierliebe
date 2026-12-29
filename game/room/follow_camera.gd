@@ -84,6 +84,16 @@ func leave() -> void:
 	_start_glide()
 
 
+## Zeigt zwei Orte zugleich, bis reset_view() kommt.
+func show_both(one: Vector3, two: Vector3) -> void:
+	set_close(false)
+	var middle := (one + two) / 2.0
+	_focus = Vector3(clampf(middle.x, -view.pan_limit.x, view.pan_limit.x), middle.y, clampf(middle.z, -view.pan_limit.y, view.pan_limit.y))
+	set_view(_near_turn(_start_yaw()), 15.0, maxf(one.distance_to(two) * 1.15 + 2.4, 3.6))
+	free = true
+	_start_glide()
+
+
 func is_gliding() -> bool:
 	return _glide < 1.0
 

@@ -21,6 +21,7 @@ const START_ROOM := [
 @export var hud: Hud
 @export var sounds: RoomSounds
 @export var see_through: SeeThrough
+@export var friends: Meetings
 ## Abteilungen im Shop.
 @export var habitats: Array[HabitatData] = []
 
@@ -53,9 +54,14 @@ func _ready() -> void:
 	home.size = shell.size
 	home.connect_parts(rig.camera)
 	state.homes.append(home)
-	state.parts.merge({"furniture": furnishing, "feeding": feeding, "toys": toys, "sounds": sounds})
+	state.parts.merge({"furniture": furnishing, "feeding": feeding, "toys": toys, "sounds": sounds, "friends": friends.relationships})
 	state.shop.hindrance = _hindrance
 	hud.panel.habitats = habitats
+	hud.friends.meeting_wanted.connect(_bring_together)
+	friends.is_quiet = func() -> bool: return hud.decorator.active
+	friends.relationships.changed.connect(state.save_soon.unbind(2))
+	friends.relationships.stage_reached.connect(_on_stage_reached)
+	sounds.voiced.connect(friends.heard)
 	state.load_game()
 	if furnishing.placed.is_empty():
 		for entry: Array in START_ROOM:
@@ -130,6 +136,7 @@ func _move_in(new_home: PetHome) -> void:
 	new_home.bond.grew.connect(state.save_soon.unbind(1))
 	hud.add_home(new_home)
 	sounds.listen_to(new_home)
+	friends.add_home(new_home)
 	new_home.brain.start()
 
 
@@ -214,6 +221,31 @@ func _on_bought(item: ItemData) -> void:
 		new_home.effects.sparkle(&"heart", new_home.pet.head_position() + Vector3.UP * 0.3, 6)
 		hud.say("Das ist %s. Willkommen im neuen Zuhause!" % new_home.animal.nickname, 6.0)
 		state.save_now()
+
+
+## Das Kind moechte, dass zwei Tiere sich besuchen; die Kamera zeigt beide.
+func _bring_together(a: StringName, b: StringName) -> void:
+	var hindered := friends.bring_together(a, b)
+	if hindered != "":
+		hud.say(hindered, 4.0)
+		return
+	var meeting := friends.current
+	visit(home)
+	var ends := [meeting.a, meeting.b].map(func(one: PetHome) -> Vector3:
+		return one.pet.model.global_position if one.is_enclosure() else one.to_global(one.meeting_point(meeting.partner(one))))
+	rig.show_both(ends[0], ends[1])
+	hud.say(meeting.text(), 6.0)
+	await meeting.ended
+	if current == home and rig.free:
+		rig.reset_view()
+
+
+func _on_stage_reached(a: StringName, b: StringName, stage: Relationships.Stage) -> void:
+	var one := home_of(a)
+	var two := home_of(b)
+	for each: PetHome in [one, two]:
+		each.effects.sparkle(&"heart", each.pet.head_position() + Vector3.UP * 0.3, 5)
+	hud.say(["", "%s und %s sind neugierig aufeinander.", "%s und %s kennen sich jetzt.", "%s und %s vertrauen einander.", "%s und %s sind gute Freunde geworden!"][stage] % [one.animal.nickname, two.animal.nickname], 5.0)
 
 
 ## Auf Handys: hoechstens 1080 Punkte auf der kurzen Seite rechnen und ein Licht weniger.

@@ -39,6 +39,9 @@ const ABOVE := 0.42
 ## Hier sitzt er; null = am Boden oder in der Luft.
 var seat: Seat
 
+## Alle Sitzplaetze, die es gibt.
+var seats: Callable = func() -> Array[Seat]: return [] as Array[Seat]
+
 var _air := Air.NONE
 var _seat_goal: Seat
 var _ground_goal := Vector3.ZERO
@@ -78,6 +81,23 @@ func go(to: Vector2, facing := NAN, exact := false, hurry := false, straight := 
 ## Fliegt auf eine Stange. toward = Punkt, zu dem er danach schauen soll, sonst schaut er zum Kind.
 func fly_to(goal: Seat, toward := Vector2.INF) -> void:
 	_fly(goal, Vector3.ZERO, _yaw_on(goal, toward))
+
+
+## Am liebsten schaut er von einer Stange aus zu.
+func go_near(toward: Vector3) -> void:
+	var best: Seat
+	var least := INF
+	for one: Seat in seats.call():
+		var way := one.pose().origin - toward
+		# Etwa auf Augenhoehe, aber vor allem nah
+		var far := Vector2(way.x, way.z).length() + 0.35 * absf(way.y)
+		if far < least and not one.piece.node is HangingPiece:
+			least = far
+			best = one
+	if best != null:
+		fly_to(best, Vector2(toward.x, toward.z))
+	else:
+		super(toward)
 
 
 ## Auf einer Stange sitzt man quer dazu: Von beiden Richtungen die, in der toward liegt.

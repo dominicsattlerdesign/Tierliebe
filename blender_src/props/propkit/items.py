@@ -295,6 +295,12 @@ def heart():
     return [cut(HEART * .16, .05, mat("ceramic_loveheart", "F0708A"), bevel=.022)]
 
 
+def friends():
+    """Zwei Herzen, die sich aneinander lehnen."""
+    return [cut(HEART * .15, .05, mat("ceramic_loveheart", "F0708A"), (-.065, -.02, .01), (0, 14, 0), bevel=.022),
+            cut(HEART * .12, .05, mat("ceramic_friendheart", "5F9EA2"), (.095, .03, -.03), (0, -16, 0), bevel=.018)]
+
+
 def star():
     return [cut(STAR * .16, .05, mat("ceramic_star", "F7CB5C"), bevel=.018, k=1)]
 
@@ -342,4 +348,4 @@ def note():
 
 ITEMS = [bowl_ceramic, bowl_wood, bowl_premium, bowl_gold, bowl_water, fountain, water_fill, water_stream, fill_dry, fill_wet, fill_fish, fill_biscuit, fill_premium,
          food_dry, food_wet, treat_fish, biscuits, treat_premium, collar_blue, collar_red, collar_bow, collar_tag, collar_gold, collar_gem,
-         toy_ball, toy_plush, toy_feather, toy_fish, brush, brush_premium, shampoo, foam, heart, star, drop, moon, coin, bag, chest, hand, note]
+         toy_ball, toy_plush, toy_feather, toy_fish, brush, brush_premium, shampoo, foam, heart, friends, star, drop, moon, coin, bag, chest, hand, note]

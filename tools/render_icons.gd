@@ -11,7 +11,7 @@ const SKIP := ["water_fill", "water_stream", "foam", "window", "picture", "pictu
 const FROM_ABOVE := ["rug_round", "rug_long", "toy_feather", "food_mat"]
 ## Portraets der Tiere.
 const PETS := {"pet_arctic_fox": "res://animals/arctic_fox/arctic_fox.tscn", "pet_hamster": "res://animals/hamster/hamster.tscn", "pet_goldfish": "res://animals/goldfish/goldfish.tscn", "pet_parrot": "res://animals/parrot/parrot.tscn"}
-const FRONTAL := ["heart", "star", "drop", "moon", "coin", "hand", "bag", "note"]
+const FRONTAL := ["heart", "friends", "star", "drop", "moon", "coin", "hand", "bag", "note"]
 
 
 func _initialize() -> void:

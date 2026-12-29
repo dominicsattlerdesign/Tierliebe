@@ -70,6 +70,11 @@ func go(to: Vector2, facing := NAN, exact := false, hurry := false, straight := 
 	_start()
 
 
+## So nah wie moeglich an einen Punkt, der auch ausserhalb des eigenen Zuhauses liegen darf.
+func go_near(toward: Vector3) -> void:
+	go(room.nearest_free(room.keep_inside(Vector2(toward.x, toward.z))))
+
+
 ## Dreht sich auf der Stelle.
 func face(yaw: float) -> void:
 	if is_busy():
@@ -149,6 +154,11 @@ func _process(delta: float) -> void:
 	var speed := life.current_speed() * life.player.speed_scale
 	if speed > 0.0 and not treadmill:
 		var next := _here() + Vector2(body.basis.z.x, body.basis.z.z) * speed * _fit * delta
+		if _phase == Phase.GO and not _straight:
+			var beside := room.stay_out(_here(), next, _goal)
+			if beside != next and life.heading_for() == &"run":
+				life.go_to(&"walk")
+			next = beside
 		next = room.keep_inside(next)
 		body.position.x = next.x
 		body.position.z = next.y

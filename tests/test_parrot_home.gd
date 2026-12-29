@@ -454,7 +454,7 @@ func _test_everyday() -> void:
 	var clips := {}
 	home.pet.life.player.animation_started.connect(func(clip: StringName) -> void: clips[clip] = true)
 	var worst := 0.0
-	for i in 200 * 10:
+	for i in 300 * 10:
 		for k in 3:
 			await process_frame
 		worst = maxf(worst, _sticks_out(home))
@@ -462,7 +462,7 @@ func _test_everyday() -> void:
 		_check(done.has(activity), "von sich aus: %s" % activity)
 	for clip: StringName in [&"fly", &"take_off", &"land", &"chirp", &"preen", &"talk", &"pump", &"nibble"]:
 		_check(clips.has(clip), "  Bewegung %s" % clip)
-	_check(worst < 0.10, "in drei Minuten nie ausserhalb der Voliere (%.2f)" % worst)
+	_check(worst < 0.10, "in fuenf Minuten nie ausserhalb der Voliere (%.2f)" % worst)
 	await _close_room(room)
 
 

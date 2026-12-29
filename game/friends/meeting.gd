@@ -1,0 +1,59 @@
+class_name Meeting
+extends RefCounted
+## Eine laufende Begegnung zweier Tiere. Jedes bleibt in seinem Zuhause; nur Blicke und Gesten gehen hin und her.
+
+signal ended(good: bool)
+
+var data: MeetingData
+## a spielt die Rolle von animal_a.
+var a: PetHome
+var b: PetHome
+var value := 0.0
+## Vom Kind gewuenscht.
+var wished := false
+var is_over := false
+var seconds := 0.0
+
+var _here: Array[PetHome] = []
+var _done: Array[PetHome] = []
+
+
+func steps_of(home: PetHome) -> Array[String]:
+	return data.steps_a if home == a else data.steps_b
+
+
+func partner(home: PetHome) -> PetHome:
+	return b if home == a else a
+
+
+## Dieses Tier ist an seinem Platz und schaut hin.
+func arrive(home: PetHome) -> void:
+	if home not in _here:
+		_here.append(home)
+
+
+func are_both_here() -> bool:
+	return _here.size() == 2
+
+
+## Dieses Tier ist mit allen Schritten fertig.
+func finish(home: PetHome) -> void:
+	if home not in _done:
+		_done.append(home)
+	if _done.size() == 2:
+		_end(true)
+
+
+## Etwas kam dazwischen, etwa Hunger oder das Kind.
+func break_off() -> void:
+	_end(false)
+
+
+func _end(good: bool) -> void:
+	if not is_over:
+		is_over = true
+		ended.emit(good)
+
+
+func text() -> String:
+	return data.tells.replace("%a", a.animal.nickname).replace("%b", b.animal.nickname)

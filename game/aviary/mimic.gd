@@ -24,11 +24,11 @@ func ask() -> void:
 
 
 ## Merkt sich einen Ton.
-func hear(sound: String) -> void:
+func hear(sound: String, tempting := true) -> void:
 	_heard.erase(sound)
 	_heard.push_front(sound)
 	_heard.resize(mini(_heard.size(), REMEMBERS))
-	_fresh = true
+	_fresh = _fresh or tempting
 
 
 func repertoire() -> Array[String]:
@@ -43,9 +43,9 @@ func wish() -> float:
 
 func run() -> void:
 	_quiet_until = _clock + 28.0
-	var sound: String = _heard[0] if _fresh else repertoire().pick_random()
-	_fresh = false
 	var asked := _asked
+	var sound: String = _heard[0] if not _heard.is_empty() and (_fresh or asked) else repertoire().pick_random()
+	_fresh = false
 	_asked = false
 	if pet.life.is_moving():
 		await posture(&"stand")

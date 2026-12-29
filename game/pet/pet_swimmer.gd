@@ -50,6 +50,10 @@ func go(to: Vector2, facing := NAN, exact := false, hurry := false, straight := 
 	swim_to(water.nearest_open(Vector3(to.x, height, to.y)), facing, exact, hurry, straight)
 
 
+func go_near(toward: Vector3) -> void:
+	swim_to(water.nearest_open(water.contain(toward)), NAN, true)
+
+
 func face(yaw: float) -> void:
 	_target = body.position
 	_nose_up = 0.0

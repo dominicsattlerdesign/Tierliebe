@@ -106,8 +106,9 @@ func _send(activity: NodePath, role: StringName, missing: String) -> void:
 		said.emit(missing)
 	elif needs.is_low(&"energy"):
 		said.emit("%s ist zu müde dafür." % pet_name)
-	elif not brain.is_doing(activity):
-		brain.find(activity).ask()
+	else:
+		if not brain.is_doing(activity):
+			brain.find(activity).ask()
 		brain.request(activity)
 
 

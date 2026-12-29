@@ -10,6 +10,7 @@ var _margin := 0.42
 var _grid := AStarGrid2D.new()
 ## Tueren als [Mitte drinnen, Punkt davor]: Hinein und hinaus geht es nur hier entlang.
 var _gates: Array = []
+var _obstacles: Array = []
 
 
 func _init(room_size: Vector2, walk_radius: float) -> void:
@@ -27,6 +28,7 @@ func _init(room_size: Vector2, walk_radius: float) -> void:
 ## obstacles: Stellflaechen als [Mitte, Groesse, Drehung], gates: Tueren als [Mitte drinnen, Punkt davor].
 func set_obstacles(obstacles: Array, gates: Array = []) -> void:
 	_gates = gates
+	_obstacles = obstacles
 	for x in range(_grid.region.position.x, _grid.region.end.x):
 		for y in range(_grid.region.position.y, _grid.region.end.y):
 			var at := Vector2(x, y) * CELL
@@ -44,6 +46,23 @@ func is_free(at: Vector2) -> bool:
 func keep_inside(at: Vector2) -> Vector2:
 	var limit := size / 2.0 - Vector2.ONE * 0.3
 	return at.clamp(-limit, limit)
+
+
+## Wer im Bogen rennt, darf keine Ecke durch ein Moebel abkuerzen: Er gleitet daran entlang. Moebel, in oder an denen
+## das Ziel liegt (Bett, Napf), halten niemanden auf.
+func stay_out(from: Vector2, to: Vector2, goal: Vector2) -> Vector2:
+	var apart := _margin * 0.6
+	for box: Array in _obstacles:
+		if _distance_to_box(to, box[0], box[1], box[2]) >= apart or _distance_to_box(goal, box[0], box[1], box[2]) < apart \
+				or _distance_to_box(from, box[0], box[1], box[2]) < apart - 0.02:
+			continue
+		var half: Vector2 = box[1] / 2.0
+		var local := (to - box[0] as Vector2).rotated(box[2])
+		var edge := local.clamp(-half, half)
+		if edge.is_equal_approx(local):
+			return from
+		to = box[0] + (edge + (local - edge).normalized() * apart).rotated(-box[2])
+	return to
 
 
 ## Steht dort jemand in einem Haeuschen oder Laufrad? Liefert den Punkt vor der Tuer, sonst INF.
