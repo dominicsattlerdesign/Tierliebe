@@ -42,6 +42,8 @@ static var _heights: Dictionary[StringName, Vector2] = {}
 @export var entrance := 0.0
 ## Tunnel laengs X: So weit neben der Mitte liegen die Punkte vor beiden Oeffnungen. 0 = kein Tunnel.
 @export var passage := 0.0
+## Futterplatz und Trinkflasche: So weit vor der Mitte steht, wer davon frisst oder trinkt.
+@export var use_from := 0.0
 @export_group("Beschaeftigung")
 ## Auftritt des Tiers davor, etwa gnaw.
 @export var play_clip: StringName = &""
@@ -53,6 +55,22 @@ static var _heights: Dictionary[StringName, Vector2] = {}
 ## Wichtige Plaetze darf man verschieben, aber nicht wegraeumen.
 func is_essential() -> bool:
 	return role != &"" and not optional
+
+
+## Von wo es benutzt wird, als [(rechts, vorn)] in seinen eigenen Richtungen; leer = von allen Seiten oder gar nicht.
+func use_points() -> Array[Vector2]:
+	if role == &"arch":
+		return [Vector2(0, entrance), Vector2(0, -entrance)]
+	if entrance > 0.0:
+		return [Vector2(0, entrance)]
+	if passage > 0.0:
+		return [Vector2(passage, 0), Vector2(-passage, 0)]
+	if use_from > 0.0:
+		return [Vector2(0, use_from)]
+	if role == &"cage":
+		# Von vorn schaut das Kind hinein
+		return [Vector2(0, footprint.y / 2.0 + 0.4)]
+	return []
 
 
 ## Feste Teile fuer Fliegende; bounds = der ganze Umriss.

@@ -8,7 +8,7 @@ const FISH := &"goldfish"
 const CATEGORY := ItemData.Category
 
 var _failed := 0
-var _save := "user://test_f%d.json" % Time.get_ticks_usec()
+var _save := "user://test_f%d.json" % OS.get_process_id()
 
 
 func _initialize() -> void:

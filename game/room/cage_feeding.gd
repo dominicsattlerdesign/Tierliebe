@@ -97,7 +97,17 @@ func water_spot(reach: float) -> Dictionary:
 		return {"spot": Vector2.ZERO, "yaw": 0.0}
 	if from_any_side:
 		return _round_about(_bottle, reach)
-	return {"spot": _bottle.beside(Vector2(0, drink_at.z + reach)), "yaw": wrapf(_bottle.yaw + PI, -PI, PI)}
+	# Vor das Roehrchen; steht dort etwas, dann seitlich daneben
+	var end := _bottle.beside(Vector2(0, drink_at.z))
+	var best := {}
+	for way: Vector2 in [Vector2(0, 1), Vector2(1, 0), Vector2(-1, 0)]:
+		var out := way.rotated(-_bottle.yaw)
+		var place := {"spot": end + out * reach, "yaw": atan2(-out.x, -out.y)}
+		if furnishing.has_room_for_user(place.spot, place.yaw, _bottle):
+			return place
+		if best.is_empty():
+			best = place
+	return best
 
 
 func pick(from: Vector3, direction: Vector3) -> StringName:

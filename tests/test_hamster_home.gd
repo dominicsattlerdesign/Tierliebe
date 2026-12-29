@@ -6,7 +6,7 @@ const ROOM := "res://game/room/living_room.tscn"
 const CAGE := &"hamster_cage"
 
 var _failed := 0
-var _save := "user://test_h%d.json" % Time.get_ticks_usec()
+var _save := "user://test_h%d.json" % OS.get_process_id()
 
 
 func _initialize() -> void:

@@ -18,6 +18,8 @@ class Placed:
 		return spot + at.rotated(-yaw)
 
 const WALL_GAP := 0.03
+## Wer etwas benutzt, braucht davor so viel Platz um sich (halbe Breite), der Laenge nach das Anderthalbfache.
+const USER := 0.38
 
 var room_size := Vector2(15.0, 11.0)
 var placed: Array[Placed] = []
@@ -174,6 +176,51 @@ func find_space(data: FurnitureData, near: Vector2, yaw := 0.0, ignore: Placed =
 				best = spot
 				best_distance = distance
 	return best
+
+
+## Ist an dieser Stelle Platz fuer ein Tier? ignore = das Moebel, das es gerade benutzt.
+func is_open(at: Vector2, radius: float, ignore: Placed = null) -> bool:
+	if absf(at.x) > room_size.x / 2.0 - radius or absf(at.y) > room_size.y / 2.0 - radius:
+		return false
+	for other in placed:
+		if other != ignore and not (other.data.flat or other.data.soft or other.data.floats or other.data.is_up()) \
+				and RoomMap._distance_to_box(at, other.spot, other.data.footprint, other.yaw) < radius:
+			return false
+	return reserved.all(func(taken: Array) -> bool: return RoomMap._distance_to_box(at, taken[0], taken[1], taken[2]) >= radius)
+
+
+## Kann ein Tier an spot stehen und nach yaw schauen, ohne dass es hinten in der Wand steckt?
+func has_room_for_user(spot: Vector2, yaw: float, ignore: Placed = null) -> bool:
+	return is_open(spot, USER, ignore) and is_open(spot - Vector2(sin(yaw), cos(yaw)) * USER * 0.6, USER, ignore)
+
+
+## Von wo dieses Moebel benutzt wird, wenn es an spot steht: [{spot, yaw, free}], yaw = Blick zum Moebel hin. Frisst
+## ein Tier lieber von der Rueckseite, weil vorn eine Wand ist, steht hier die Rueckseite.
+func use_sides(data: FurnitureData, spot: Vector2, yaw: float, piece: Placed = null) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for point in data.use_points():
+		var turns := [0.0, PI] if data.use_from > 0.0 and data.role == &"feeding" else [0.0]
+		var first := {}
+		for turn: float in turns:
+			var way := point.rotated(turn - yaw)
+			var facing := atan2(-way.x, -way.y)
+			var side := {"spot": spot + way, "yaw": facing, "free": has_room_for_user(spot + way, facing, piece) if data.use_from > 0.0 else is_open(spot + way, USER, piece)}
+			if first.is_empty() or side.free and not first.free:
+				first = side
+		out.append(first)
+	return out
+
+
+## Kommt ein Tier heran? Durch einen Torbogen genuegt eine freie Seite.
+func can_use(piece: Placed) -> bool:
+	var sides := use_sides(piece.data, piece.spot, piece.yaw, piece)
+	var is_free := func(side: Dictionary) -> bool: return side.free
+	return sides.is_empty() or (sides.any(is_free) if piece.data.role == &"arch" else sides.all(is_free))
+
+
+## Alles mit dieser Aufgabe, an das ein Tier auch herankommt.
+func usable(role: StringName) -> Array[Placed]:
+	return with_role(role).filter(can_use)
 
 
 ## Stellflaechen, um die das Tier herumgeht.

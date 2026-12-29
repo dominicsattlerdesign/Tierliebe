@@ -17,9 +17,10 @@ var hour: Callable = func() -> float:
 
 ## Schlafplatz als {spot, yaw, height}, leer ohne Bett.
 func bed() -> Dictionary:
-	var placed := furnishing.find_role(&"bed")
-	if placed == null:
+	var beds := furnishing.usable(&"bed")
+	if beds.is_empty():
 		return {}
+	var placed := beds[0]
 	return {"spot": placed.spot, "yaw": placed.yaw, "height": (placed.data as FurnitureData).surface_height}
 
 

@@ -543,7 +543,7 @@ func _toggle_decorating() -> void:
 		tray.amount_of = decorator.in_storage
 		tray.open(home.animal.habitat.placeable)
 		rig.show_decorating()
-		say("Tippe etwas an und zieh es an seinen Platz.")
+		say("Tippe etwas an und zieh es an seinen Platz. Die Pfeile zeigen, von welcher Seite es benutzt wird.", 6.0)
 	else:
 		rig.reset_view()
 		state.save_soon()

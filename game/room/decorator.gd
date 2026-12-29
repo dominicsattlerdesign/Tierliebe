@@ -14,6 +14,7 @@ const TURN := PI / 4
 var active := false:
 	set(value):
 		active = value
+		_blocked = _find_blocked() if value else ([] as Array[Furnishing.Placed])
 		if not value:
 			select(null)
 var selected: Furnishing.Placed
@@ -24,6 +25,9 @@ var _dragging := false
 var _wanted := Vector2.ZERO
 var _ring: MeshInstance3D
 var _ring_material := StandardMaterial3D.new()
+var _marks := UseMarks.new()
+## Was schon vorher zugestellt war; darauf weist es nicht noch einmal hin.
+var _blocked: Array[Furnishing.Placed] = []
 
 
 func _ready() -> void:
@@ -35,6 +39,7 @@ func _ready() -> void:
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ring.visible = false
 	add_child(_ring)
+	add_child(_marks)
 
 
 func use_home(home: PetHome) -> void:
@@ -47,6 +52,29 @@ func use_home(home: PetHome) -> void:
 func _process(_delta: float) -> void:
 	if _home != null:
 		global_transform = furnishing.global_transform
+	if active:
+		_marks.show_for(furnishing, selected, _wanted if _dragging else selected.spot if selected != null else Vector2.ZERO, selected.yaw if selected != null else 0.0)
+	else:
+		_marks.clear()
+
+
+## Alles, an das gerade kein Tier herankommt.
+func _find_blocked() -> Array[Furnishing.Placed]:
+	return furnishing.placed.filter(func(piece: Furnishing.Placed) -> bool: return not furnishing.can_use(piece))
+
+
+## Sagt Bescheid, wenn nach dem Umraeumen etwas zugestellt ist.
+func _check_use() -> void:
+	var now := _find_blocked()
+	for piece in now:
+		if not piece in _blocked:
+			said.emit("Da kommt niemand an „%s“. Dreh es ein Stück, bis der Pfeil grün ist." % piece.data.title)
+			break
+	_blocked = now
+
+
+func marks() -> UseMarks:
+	return _marks
 
 
 ## Wie viele Stueck davon noch nicht im Raum stehen.
@@ -105,6 +133,7 @@ func rotate_selected() -> void:
 			var near := furnishing.clamp_to_room(selected.data, spot + Vector2.from_angle(TAU * k / maxi(ring * 6, 1)) * ring * 0.1, yaw)
 			if furnishing.move(selected, near, yaw):
 				_show_ring()
+				_check_use()
 				return
 	said.emit("Zum Drehen ist hier kein Platz.")
 
@@ -125,15 +154,23 @@ func bring(item: FurnitureData, near: Vector2) -> bool:
 	if in_storage(item) <= 0:
 		return false
 	var yaw := 0.0
-	var spot := furnishing.find_space(item, near)
-	if is_nan(spot.x):
-		# Quer passt es vielleicht noch
-		yaw = PI / 2
-		spot = furnishing.find_space(item, near, yaw)
+	var spot := Vector2(NAN, NAN)
+	# Quer passt es vielleicht noch; am liebsten so, dass man auch herankommt
+	for turn: float in [0.0, PI / 2, PI, -PI / 2]:
+		var found := furnishing.find_space(item, near, turn)
+		if is_nan(found.x):
+			continue
+		var open := furnishing.use_sides(item, found, turn).all(func(side: Dictionary) -> bool: return side.free)
+		if is_nan(spot.x) or open:
+			spot = found
+			yaw = turn
+		if open:
+			break
 	if is_nan(spot.x):
 		said.emit("Dafür ist hier gerade kein Platz.")
 		return false
 	select(furnishing.place(item, spot, yaw))
+	_check_use()
 	return true
 
 
@@ -144,6 +181,8 @@ func _drop() -> void:
 			said.emit("Da ist kein Platz.")
 			selected.node.position = Vector3(selected.spot.x, furnishing.height_of(selected.data), selected.spot.y)
 			selected.node.rotation.y = selected.yaw
+		else:
+			_check_use()
 
 
 func _show_ring() -> void:

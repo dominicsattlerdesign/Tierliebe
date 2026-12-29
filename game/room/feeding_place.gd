@@ -9,6 +9,9 @@ const LIFT := 0.03
 
 @export var inventory: Inventory
 
+## Ist an dieser Stelle Platz, um zu stehen (spot, yaw)? Setzt das Zuhause.
+var has_room: Callable = func(_spot: Vector2, _yaw: float) -> bool: return true
+
 var food: ItemData
 var food_level := 0.0
 var water_level := 1.0
@@ -129,9 +132,19 @@ func water_spot(reach: float) -> Dictionary:
 	return _spot(water_position(), reach)
 
 
+## Am liebsten von vorn; ist dort eine Wand oder ein Moebel, dann von hinten oder von der Seite dieses Napfes.
 func _spot(bowl: Vector3, reach: float) -> Dictionary:
-	var front := basis.z.normalized()
-	return {"spot": Vector2(bowl.x + front.x * reach, bowl.z + front.z * reach), "yaw": atan2(-front.x, -front.z)}
+	var front := Vector2(basis.z.x, basis.z.z).normalized()
+	var outward := Vector2(bowl.x - position.x, bowl.z - position.z)
+	outward = (outward - front * outward.dot(front)).normalized()
+	var first := {}
+	for way: Vector2 in [front, -front, outward]:
+		var place := {"spot": Vector2(bowl.x, bowl.z) + way * reach, "yaw": atan2(-way.x, -way.y)}
+		if has_room.call(place.spot, place.yaw):
+			return place
+		if first.is_empty():
+			first = place
+	return first
 
 
 ## Trifft ein Strahl einen Napf? "food", "water" oder leer.

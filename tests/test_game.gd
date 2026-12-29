@@ -5,7 +5,7 @@ extends SceneTree
 const ROOM := "res://game/room/living_room.tscn"
 
 var _failed := 0
-var _save := "user://test_%d.json" % Time.get_ticks_usec()
+var _save := "user://test_%d.json" % OS.get_process_id()
 
 
 func _initialize() -> void:

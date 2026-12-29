@@ -104,6 +104,8 @@ func chat() -> void:
 func _send(activity: NodePath, role: StringName, missing: String) -> void:
 	if world.furnishing.find_role(role) == null and (world.home as PetHome).surroundings().find_role(role) == null:
 		said.emit(missing)
+	elif role == &"wheel" and world.furnishing.usable(role).is_empty():
+		said.emit("%s kommt nicht ins Laufrad. Dreh es ein Stück." % pet_name)
 	elif needs.is_low(&"energy"):
 		said.emit("%s ist zu müde dafür." % pet_name)
 	else:

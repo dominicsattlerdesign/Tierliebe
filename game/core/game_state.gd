@@ -10,6 +10,8 @@ const SAVE_SOON := 1.5
 const SAVE_EVERY := 20.0
 ## So schnell vergeht die Zeit fuer Tiere, bei denen man gerade nicht ist.
 const UNVISITED_PACE := 0.5
+## Nur in der Test-App (eigenes Merkmal in export_presets.cfg): Das Geld reicht immer fuer den ganzen Shop.
+const TEST_MONEY := "testgeld"
 
 @export var save_path := "user://spielstand.json"
 @export var start_coins := 120
@@ -50,6 +52,9 @@ func _ready() -> void:
 	inventory.equipped_changed.connect(save_soon.unbind(2))
 	# Gekauftes ist sofort sicher
 	shop.bought.connect(save_now.unbind(1))
+	if OS.has_feature(TEST_MONEY):
+		loaded.connect(fill_purse)
+		shop.bought.connect(fill_purse.unbind(1))
 
 
 func load_game() -> void:
@@ -79,6 +84,14 @@ func load_game() -> void:
 		needs.pass_absence(absence)
 	_loaded = true
 	loaded.emit()
+
+
+## Fuellt den Beutel so weit auf, dass man alles im Shop mehrmals kaufen kann.
+func fill_purse() -> void:
+	var everything := 0
+	for item in Catalog.all():
+		everything += item.price if item.for_sale else 0
+	inventory.earn(everything * 3 - inventory.coins)
 
 
 ## Nimmt ein weiteres Tier auf und stellt seinen gespeicherten Stand wieder her; false = es ist neu.

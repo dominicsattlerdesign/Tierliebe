@@ -9,7 +9,7 @@ const BIRD := &"parrot"
 const GOODS: Array[StringName] = [&"bird_tree", &"branch_small", &"branch_medium", &"branch_large", &"wall_perch", &"wall_branch", &"wall_step", &"hang_perch", &"room_swing", &"room_rope", &"bird_platform", &"bird_playground"]
 
 var _failed := 0
-var _save := "user://test_v%d.json" % Time.get_ticks_usec()
+var _save := "user://test_v%d.json" % OS.get_process_id()
 
 
 func _initialize() -> void:

@@ -16,3 +16,4 @@ model = ExtResource("2")
 icon = ExtResource("3")
 role = &"feeding"
 for_sale = false
+use_from = 0.52

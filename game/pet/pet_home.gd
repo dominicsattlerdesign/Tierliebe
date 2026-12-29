@@ -54,6 +54,7 @@ func connect_parts(camera: Camera3D) -> void:
 	world.feeding = feeding
 	world.toys = toys
 	world.furnishing = furnishing
+	feeding.has_room = func(at: Vector2, yaw: float) -> bool: return furnishing.has_room_for_user(at, yaw, furnishing.find_role(&"feeding"))
 	world.camera = camera
 	if toys != null:
 		toys.map = map

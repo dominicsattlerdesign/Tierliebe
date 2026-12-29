@@ -7,7 +7,7 @@ const ROOM := "res://game/room/living_room.tscn"
 const OLD_SAVE := "res://tests/data/spielstand_v1.json"
 
 var _failed := 0
-var _save := "user://test_n%d.json" % Time.get_ticks_usec()
+var _save := "user://test_n%d.json" % OS.get_process_id()
 
 
 func _initialize() -> void:
