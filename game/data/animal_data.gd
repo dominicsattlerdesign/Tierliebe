@@ -25,12 +25,11 @@ var scene: PackedScene:
 @export var skeleton_path: NodePath
 ## Leer = hat kein Fell.
 @export var fur_path: NodePath
-## Leer = Fell- und Augenfarbe stehen fest; sonst der Knoten, der sie anlegt (Coat).
+## Leer = das Aussehen steht fest; sonst der Knoten, der es anlegt (PetLook).
 @export var coat_path: NodePath
 @export_group("Aussehen zum Aussuchen")
-## Das jeweils erste ist das, was im Modell steckt.
-@export var coats: Array[LookData] = []
-@export var eye_colors: Array[LookData] = []
+## Was man sich aussuchen kann, in der Reihenfolge des Fensters (LookEditor); leer = nichts.
+@export var looks: Array[LookPart] = []
 @export_group("Koerper")
 ## Schwimmt frei im Wasser (PetSwimmer) statt zu laufen; der Ursprung des Modells ist dann die Koerpermitte.
 @export var swims := false
@@ -88,11 +87,23 @@ var scene: PackedScene:
 
 
 func has_choice() -> bool:
-	return not coats.is_empty()
+	return not looks.is_empty()
+
+
+## Was das Tier traegt: Bereich -> LookData. Unbekanntes und Fehlendes wird zur ersten Wahl.
+func looks_of(look: Dictionary[StringName, StringName]) -> Dictionary[StringName, LookData]:
+	var out: Dictionary[StringName, LookData] = {}
+	for part in looks:
+		out[part.id] = part.choice(look.get(part.id, &""))
+	return out
 
 
 ## Das Bild zu einem bestimmten Tier in seinen Farben (tools/render_icons.gd).
 func portrait_of(pet: PetBook.Entry) -> Texture2D:
 	if not has_choice():
 		return portrait
-	return load("res://game/icons/looks/%s_%s_%s.png" % [id, LookData.find(coats, pet.coat).id, LookData.find(eye_colors, pet.eyes).id])
+	return load("res://game/icons/%s.png" % picture_name(looks_of(pet.look)))
+
+
+func picture_name(worn: Dictionary[StringName, LookData]) -> String:
+	return "looks/%s_%s" % [id, "_".join(looks.map(func(part: LookPart) -> String: return String(worn[part.id].id)))]

@@ -10,6 +10,8 @@ const ROOMY := 0.9
 const TIGHT := 0.65
 
 var size := Vector2(15.0, 11.0)
+## Mitte des Bereichs; nur das Wohnzimmer und die Gehege liegen um den Ursprung.
+var origin := Vector2.ZERO
 
 var _margin := 0.42
 var _grid := AStarGrid2D.new()
@@ -20,8 +22,9 @@ var _gates: Array = []
 var _obstacles: Array = []
 
 
-func _init(room_size: Vector2, walk_radius: float) -> void:
+func _init(room_size: Vector2, walk_radius: float, center := Vector2.ZERO) -> void:
 	size = room_size
+	origin = center
 	_margin = walk_radius
 	_prepare(_grid)
 	set_obstacles([])
@@ -29,7 +32,7 @@ func _init(room_size: Vector2, walk_radius: float) -> void:
 
 func _prepare(grid: AStarGrid2D) -> void:
 	var half := Vector2i((size / 2.0 / CELL).ceil())
-	grid.region = Rect2i(-half, half * 2 + Vector2i.ONE)
+	grid.region = Rect2i(_cell(origin) - half, half * 2 + Vector2i.ONE)
 	grid.cell_size = Vector2(CELL, CELL)
 	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
@@ -70,7 +73,7 @@ func _is_free_on(grid: AStarGrid2D, at: Vector2) -> bool:
 
 func keep_inside(at: Vector2) -> Vector2:
 	var limit := size / 2.0 - Vector2.ONE * 0.3
-	return at.clamp(-limit, limit)
+	return at.clamp(origin - limit, origin + limit)
 
 
 ## Wer im Bogen rennt, darf keine Ecke durch ein Moebel abkuerzen: Er gleitet daran entlang. Moebel, in oder an denen
@@ -153,7 +156,7 @@ func _find_open_path(from: Vector2, to: Vector2) -> PackedVector2Array:
 func nearest_free(to: Vector2) -> Vector2:
 	if is_free(to):
 		return to
-	var best := Vector2.ZERO
+	var best := origin
 	var best_distance := INF
 	for x in range(_grid.region.position.x, _grid.region.end.x):
 		for y in range(_grid.region.position.y, _grid.region.end.y):
@@ -166,10 +169,10 @@ func nearest_free(to: Vector2) -> Vector2:
 
 func random_point() -> Vector2:
 	for i in 40:
-		var at := Vector2(randf_range(-0.5, 0.5), randf_range(-0.5, 0.5)) * size
+		var at := origin + Vector2(randf_range(-0.5, 0.5), randf_range(-0.5, 0.5)) * size
 		if is_free(at):
 			return at
-	return nearest_free(Vector2.ZERO)
+	return nearest_free(origin)
 
 
 func _sees(from: Vector2, to: Vector2, grid := _grid) -> bool:
@@ -185,7 +188,7 @@ func _cell(at: Vector2) -> Vector2i:
 
 
 func _inside(at: Vector2) -> bool:
-	return absf(at.x) < size.x / 2.0 - _margin and absf(at.y) < size.y / 2.0 - _margin
+	return absf(at.x - origin.x) < size.x / 2.0 - _margin and absf(at.y - origin.y) < size.y / 2.0 - _margin
 
 
 static func _distance_to_box(at: Vector2, center: Vector2, box: Vector2, yaw: float) -> float:

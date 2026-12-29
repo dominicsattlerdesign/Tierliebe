@@ -1,5 +1,5 @@
 class_name Coat
-extends Node
+extends PetLook
 ## Kleidet das Tier in ein Fell und eine Augenfarbe ein (LookData). Ohne Aufruf bleibt es, wie das Modell ist.
 
 @export var body: DyedFur
@@ -7,7 +7,9 @@ extends Node
 @export var eyes: Array[MeshInstance3D] = []
 
 
-func wear(fur: LookData, eye: LookData) -> void:
+func wear(looks: Dictionary[StringName, LookData]) -> void:
+	var fur: LookData = looks.get(&"coat")
+	var eye: LookData = looks.get(&"eyes")
 	if fur != null:
 		body.dye(fur.texture(), Color.TRANSPARENT, fur.is_dark)
 		lids.dye(null, fur.lid, fur.is_dark)

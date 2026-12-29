@@ -196,7 +196,23 @@ Geprüft mit `tests/test_toys.gd` (siebter Teil) und allen früheren Prüfungen.
 - **Münzen, Lust, Speichern:** dieselben Regeln wie bei allem Spielzeug; zwei neue Tagesaufgaben (jetzt 24)
 - **Unverändert:** alle Tiermodelle und Animationen
 
-Geprüft mit `tests/test_toys.gd` (achter Teil) und allen früheren Prüfungen. Auf dem Handy nicht gemessen.
+Geprüft mit `tests/test_toys.gd` (achter Teil) und allen früheren Prüfungen. Läuft auf dem Handy laut Test flüssig.
+
+## Garten-Update
+
+Der Bauplan mit allen sechs Phasen steht in [GARTEN_PLAN.md](GARTEN_PLAN.md).
+
+### Phase 1: Grundlagen (Prototyp 38)
+
+![Aussuchen vor dem Kauf](bilder/aussehen_fenster.png)
+
+- **Ein Fenster zum Aussuchen für alle Tiere** (`LookEditor`): vor dem Kauf, mit drehbarer 3D-Vorschau und Preis. Bezahlt wird erst danach.
+  Die Katze ist als Erste umgezogen; später ändern geht über „Name und Farben“
+- **Aussehen je Tier:** beliebig viele Bereiche (`LookPart`), gespeichert unter der Tier-ID. Alte Spielstände behalten ihre Farben
+- **Welt aus Bereichen:** `WorldMap` verbindet Wohnzimmer und Garten durch `Doorway`; ein Tier läuft wirklich durch die Tür. Im Spiel wird
+  das erst mit dem Garten benutzt
+
+Geprüft mit `tests/test_world.gd`, `tests/test_cat_home.gd` (fünfter Teil) und allen früheren Prüfungen. Auf dem Handy nicht gemessen.
 
 ## Architektur in Kürze
 
@@ -210,4 +226,6 @@ Geprüft mit `tests/test_toys.gd` (achter Teil) und allen früheren Prüfungen. 
 | `ToyData`, `PlayStyle`, `PlayMove` | ein Spielzeug und wie jede Tierart damit spielt; neue brauchen nur `.tres`-Dateien |
 | `ToyGuide`, `ToyGround`, `LooseToy` | Hand, Boden mit Hindernissen, Bewegung des Spielzeugs |
 | `PlayTime`, `ChaseToy`, `ChaseInWater` | wer etwas entdeckt und Lust hat; was es dann tut |
+| `LookPart`, `PetLook`, `LookEditor` | Aussehen: was man aussuchen kann, wie es ans Modell kommt, das Fenster dazu |
+| `WorldMap`, `Doorway` | mehrere Bereiche mit Türen; für die Tiere eine gewöhnliche `RoomMap` |
 | `Deeds`, `CoinBook`, `DailyTasks` | was geschah, was es wert ist (einzige Stelle, die Münzen verdienen lässt), Tagesaufgaben |

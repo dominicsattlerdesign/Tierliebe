@@ -40,6 +40,7 @@ var tray := ItemTray.new()
 var panel := ItemPanel.new()
 var friends := FriendsPanel.new()
 var names := NameDialog.new()
+var looks := LookEditor.new()
 var moving_in := MovingIn.new()
 var tags := NameTags.new()
 var tasks := TasksPanel.new()
@@ -98,6 +99,8 @@ func _ready() -> void:
 	base.add_child(moving_in)
 	names.book = state.book
 	base.add_child(names)
+	names.look_wanted.connect(restyle)
+	base.add_child(looks)
 	friends.rename_wanted.connect(rename)
 	panel.book = state.book
 	panel.rename_wanted.connect(func(pet: PetBook.Entry) -> void: rename(_living(pet)))
@@ -111,7 +114,8 @@ func _ready() -> void:
 	panel.said.connect(say)
 	panel.use_wanted.connect(_use_from_inventory)
 	panel.get_parent().move_child(_hint_box.get_parent(), -1)
-	# Die Namensfrage liegt ueber allem, auch ueber den Hinweisen
+	# Aussuchen und die Namensfrage liegen ueber allem, auch ueber den Hinweisen
+	base.move_child(looks, -1)
 	base.move_child(names, -1)
 
 	state.inventory.coins_changed.connect(func(coins: int) -> void: _coins.text = str(coins))
@@ -150,6 +154,13 @@ func add_home(new_home: PetHome) -> void:
 ## Das Kind moechte einem Tier einen anderen Namen geben.
 func rename(which: PetHome) -> void:
 	names.ask(which.profile, which.animal, true)
+
+
+## Und es soll anders aussehen.
+func restyle(pet: PetBook.Entry) -> void:
+	var look := await looks.change(pet, _living(pet).animal)
+	if not look.is_empty():
+		state.book.paint(pet, look)
 
 
 func _on_renamed(pet: PetBook.Entry) -> void:

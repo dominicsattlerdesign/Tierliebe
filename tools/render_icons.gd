@@ -69,9 +69,18 @@ func _initialize() -> void:
 		if animal == null:
 			quit(1)
 			return
-		for coat in animal.coats:
-			for eyes in animal.eye_colors:
-				_looks["looks/%s_%s_%s" % [animal.id, coat.id, eyes.id]] = [animal, coat, eyes]
+		if not animal.has_choice():
+			continue
+		var mixes: Array[Dictionary] = [{}]
+		for part in animal.looks:
+			var more: Array[Dictionary] = []
+			for mix in mixes:
+				for choice in part.choices:
+					more.append(mix.merged({part.id: choice.id}))
+			mixes = more
+		for mix in mixes:
+			var worn := animal.looks_of(Dictionary(mix, TYPE_STRING_NAME, &"", null, TYPE_STRING_NAME, &"", null))
+			_looks[animal.picture_name(worn)] = [animal, worn]
 	for look: String in _looks:
 		models[look] = []
 	var wanted := OS.get_cmdline_user_args()
@@ -138,7 +147,7 @@ func _portrait(icon: String, view: SubViewport, stage: Node3D, camera: Camera3D,
 	var pet: Node3D = load(PETS[icon]).instantiate() if PETS.has(icon) else _looks[icon][0].scene.instantiate()
 	stage.add_child(pet)
 	if _looks.has(icon):
-		(pet.get_node(_looks[icon][0].coat_path) as Coat).wear(_looks[icon][1], _looks[icon][2])
+		(pet.get_node(_looks[icon][0].coat_path) as PetLook).wear(_looks[icon][1])
 	(pet.get_node(^"IdleLife") as IdleLife).blink_pause = Vector2(99, 99)
 	if pet.has_node(^"FurQuality"):
 		(pet.get_node(^"FurQuality") as FurQuality).level = FurQuality.Level.HIGH

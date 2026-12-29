@@ -5,7 +5,7 @@ extends RefCounted
 ## Kennt keine einzelnen Tierarten.
 
 signal renamed(pet: Entry)
-## Fell oder Augen haben eine andere Farbe.
+## Es sieht anders aus.
 signal repainted(pet: Entry)
 
 const LONGEST := 14
@@ -19,12 +19,11 @@ class Entry:
 	var name := ""
 	## Hat das Kind den Namen selbst bestaetigt?
 	var named := false
-	## Ausgesuchte Farben (LookData.id); leer = wie im Modell.
-	var coat: StringName
-	var eyes: StringName
+	## Ausgesuchtes Aussehen: Bereich (LookPart.id) -> Wahl (LookData.id); was fehlt, ist die erste Wahl.
+	var look: Dictionary[StringName, StringName] = {}
 
 	func to_save() -> Dictionary:
-		return {"id": String(id), "species": String(species), "name": name, "named": named, "coat": String(coat), "eyes": String(eyes)}
+		return {"id": String(id), "species": String(species), "name": name, "named": named, "look": look}
 
 var _pets: Array[Entry] = []
 
@@ -83,10 +82,9 @@ func rename(pet: Entry, wanted: String) -> bool:
 	return true
 
 
-func paint(pet: Entry, coat: StringName, eyes: StringName) -> void:
-	if pet.coat != coat or pet.eyes != eyes:
-		pet.coat = coat
-		pet.eyes = eyes
+func paint(pet: Entry, look: Dictionary[StringName, StringName]) -> void:
+	if pet.look != look:
+		pet.look = look.duplicate()
 		repainted.emit(pet)
 
 
@@ -122,6 +120,9 @@ func from_save(saved: Dictionary) -> void:
 		pet.species = StringName(str(entry.species))
 		pet.name = tidy(str(entry.get("name", "")))
 		pet.named = entry.get("named") == true and pet.name != ""
-		pet.coat = StringName(str(entry.get("coat", "")))
-		pet.eyes = StringName(str(entry.get("eyes", "")))
+		# Bis Prototyp 37 gab es nur Fell und Augen der Katze, jedes fuer sich
+		var look: Variant = entry.get("look", {"coat": entry.get("coat", ""), "eyes": entry.get("eyes", "")})
+		for part: Variant in look if look is Dictionary else {}:
+			if str(look[part]) != "":
+				pet.look[StringName(str(part))] = StringName(str(look[part]))
 		_pets.append(pet)

@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" path="res://game/icons/pet_cat.png" id="4"]
 [ext_resource type="Texture2D" path="res://game/icons/cat_toy_mouse.png" id="5"]
 [ext_resource type="Script" path="res://game/data/look_data.gd" id="6"]
+[ext_resource type="Script" path="res://game/data/look_part.gd" id="7"]
 
 [sub_resource type="Resource" id="silver"]
 script = ExtResource("6")
@@ -100,6 +101,18 @@ title = "Braun"
 swatch = Array[Color]([Color(0.627, 0.408, 0.227, 1), Color(0.290, 0.165, 0.102, 1)])
 texture_path = "res://animals/cat/coats/eyes_brown.png"
 
+[sub_resource type="Resource" id="part_coat"]
+script = ExtResource("7")
+id = &"coat"
+title = "Fell"
+choices = Array[ExtResource("6")]([SubResource("silver"), SubResource("red"), SubResource("brown"), SubResource("black"), SubResource("tuxedo"), SubResource("white"), SubResource("calico"), SubResource("siamese")])
+
+[sub_resource type="Resource" id="part_eyes"]
+script = ExtResource("7")
+id = &"eyes"
+title = "Augen"
+choices = Array[ExtResource("6")]([SubResource("green"), SubResource("blue"), SubResource("amber"), SubResource("brown_eyes")])
+
 [resource]
 script = ExtResource("1")
 id = &"cat"
@@ -122,5 +135,4 @@ absence_pace = 0.0
 voice = &"meow"
 collar_bone = &""
 coat_path = NodePath("Coat")
-coats = Array[ExtResource("6")]([SubResource("silver"), SubResource("red"), SubResource("brown"), SubResource("black"), SubResource("tuxedo"), SubResource("white"), SubResource("calico"), SubResource("siamese")])
-eye_colors = Array[ExtResource("6")]([SubResource("green"), SubResource("blue"), SubResource("amber"), SubResource("brown_eyes")])
+looks = Array[ExtResource("7")]([SubResource("part_coat"), SubResource("part_eyes")])

@@ -1,6 +1,6 @@
 class_name LookData
 extends Resource
-## Eine Fell- oder Augenfarbe, die man sich fuer ein Tier aussuchen kann (AnimalData.coats und eye_colors).
+## Eine Farbe oder ein Muster, das man sich fuer einen Bereich des Tiers aussuchen kann (LookPart).
 
 @export var id: StringName
 @export var title := ""

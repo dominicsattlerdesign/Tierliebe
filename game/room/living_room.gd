@@ -45,6 +45,8 @@ var deeds := Deeds.new()
 var coins := CoinBook.new()
 var tasks := DailyTasks.new()
 
+## Im LookEditor ausgesucht, fuer das Tier, das gerade gekauft wird.
+var _wanted_look: Dictionary[StringName, StringName] = {}
 ## Erst wenn alle Gehege stehen, steht auch der Boden fuers Spielzeug fest.
 var _is_complete := false
 
@@ -317,7 +319,7 @@ func _unlock(item: PetItemData, number := 0) -> PetHome:
 	var habitat := animal.habitat
 	_place_enclosure(habitat)
 	var enclosure: Enclosure = (load(habitat.scene_path) as PackedScene).instantiate()
-	enclosure.prepare(animal, state)
+	enclosure.prepare(animal, state, _entry(animal, number))
 	enclosure.stands_in = furnishing
 	add_child(enclosure)
 	enclosure.connect_parts(rig.camera)
@@ -410,20 +412,33 @@ func _hindrance(item: ItemData) -> String:
 	return ""
 
 
-## Ein neues Tier laedt im Hintergrund, solange die Anzeige zu sehen ist.
-## false = es ist schon eins unterwegs.
+## Ein neues Tier laedt im Hintergrund, solange die Anzeige zu sehen ist. Gibt es etwas auszusuchen, kommt danach der
+## LookEditor. false = es ist schon eins unterwegs, oder das Kind will doch nicht.
 func _fetch(item: PetItemData) -> bool:
-	if hud.moving_in.visible:
+	if hud.moving_in.visible or hud.looks.visible:
 		return false
-	if home_of(item.animal().id) == null:
+	var is_first := home_of(item.animal().id) == null
+	if is_first:
 		hud.moving_in.open(item)
 		await loader.fetch(item)
+	if item.animal().has_choice():
+		hud.moving_in.close()
+		_wanted_look = await hud.looks.choose(item, state.shop.price_of(item))
+		if _wanted_look.is_empty():
+			loader.release()
+			return false
+		if is_first:
+			hud.moving_in.open(item)
 	return true
 
 
 func _on_bought(item: ItemData) -> void:
 	if item is PetItemData:
-		var new_home := _unlock(item, state.inventory.count(item.id) - 1 if item.several else 0)
+		var number := state.inventory.count(item.id) - 1 if item.several else 0
+		if not _wanted_look.is_empty():
+			_entry(item.animal(), number).look = _wanted_look
+			_wanted_look = {}
+		var new_home := _unlock(item, number)
 		loader.release()
 		visit(new_home)
 		new_home.pet.react(&"curious", 5.0)

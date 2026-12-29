@@ -1,10 +1,12 @@
 class_name NameDialog
 extends Control
-## Fragt nach dem Namen eines Tiers und, wo es etwas auszusuchen gibt, nach seinen Farben; eins nach dem anderen.
+## Fragt nach dem Namen eines Tiers; eins nach dem anderen. Farben und Muster sucht man im LookEditor aus.
 ## Sitzt oben, damit die Handytastatur darunter Platz hat.
 
 ## Alle Fragen sind beantwortet.
 signal finished
+## Der Name ist bestaetigt, und es soll auch anders aussehen.
+signal look_wanted(pet: PetBook.Entry)
 
 const FALLBACK: Array[String] = ["Flocke", "Kiki", "Momo", "Lotte", "Keks", "Nala", "Pip", "Luna"]
 
@@ -19,10 +21,8 @@ var _kind: Label
 var _field := LineEdit.new()
 var _close: Button
 var _done: Button
-## Zeilen mit Farbknoepfen; weichen der Handytastatur.
-var _colors := VBoxContainer.new()
-## Die Farben beim Oeffnen: Das Kreuz stellt sie wieder her.
-var _before: Array[StringName] = []
+## Nur beim spaeteren Aendern und nur, wenn es etwas auszusuchen gibt.
+var _look: Button
 
 
 func _ready() -> void:
@@ -55,7 +55,7 @@ func _ready() -> void:
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_title)
 	_close = _button("×", UiLook.CORAL, 60)
-	_close.pressed.connect(_cancel)
+	_close.pressed.connect(_next)
 	head.add_child(_close)
 	_kind = UiLook.label("", 20, UiLook.SOFT_BROWN)
 	column.add_child(_kind)
@@ -74,8 +74,6 @@ func _ready() -> void:
 	_field.text_changed.connect(func(text: String) -> void: _done.disabled = PetBook.tidy(text) == "")
 	_field.text_submitted.connect(func(_text: String) -> void: _confirm())
 	column.add_child(_field)
-	_colors.add_theme_constant_override("separation", 4)
-	column.add_child(_colors)
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 14)
 	column.add_child(buttons)
@@ -84,6 +82,14 @@ func _ready() -> void:
 	idea.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	idea.pressed.connect(_suggest)
 	buttons.add_child(idea)
+	_look = _button("Farben …", UiLook.CORAL, 0)
+	_look.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_look.pressed.connect(func() -> void:
+		var pet: PetBook.Entry = _queue[0][0]
+		if book.rename(pet, _field.text):
+			_next()
+			look_wanted.emit(pet))
+	buttons.add_child(_look)
 	_done = _button("Fertig", UiLook.TEAL, 0)
 	_done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_done.pressed.connect(_confirm)
@@ -108,8 +114,8 @@ func _show() -> void:
 	var pet: PetBook.Entry = _queue[0][0]
 	var animal: AnimalData = _queue[0][1]
 	visible = true
-	_before = [pet.coat, pet.eyes]
-	_show_colors()
+	_picture.texture = animal.portrait_of(pet)
+	_look.visible = animal.has_choice() and _queue[0][2]
 	_title.text = "Wie soll dein Tier heißen?"
 	_kind.text = animal.title
 	_close.visible = _queue[0][2]
@@ -117,51 +123,6 @@ func _show() -> void:
 	_idea = _ideas.find(pet.name)
 	_field.text = pet.name
 	_done.disabled = false
-
-
-func _show_colors() -> void:
-	var pet: PetBook.Entry = _queue[0][0]
-	var animal: AnimalData = _queue[0][1]
-	_picture.texture = animal.portrait_of(pet)
-	for child in _colors.get_children():
-		_colors.remove_child(child)
-		child.queue_free()
-	if not animal.has_choice():
-		return
-	var coat := LookData.find(animal.coats, pet.coat)
-	var eyes := LookData.find(animal.eye_colors, pet.eyes)
-	_add_row("Fell", animal.coats, coat, func(look: LookData) -> void: _paint(look.id, pet.eyes))
-	_add_row("Augen", animal.eye_colors, eyes, func(look: LookData) -> void: _paint(pet.coat, look.id))
-
-
-func _add_row(title: String, looks: Array[LookData], chosen: LookData, wear: Callable) -> void:
-	_colors.add_child(UiLook.label("%s: %s" % [title, chosen.title], 20, UiLook.SOFT_BROWN))
-	var row := HBoxContainer.new()
-	row.name = title
-	row.add_theme_constant_override("separation", 8)
-	_colors.add_child(row)
-	for look in looks:
-		var button := Swatch.new(look)
-		button.chosen = look == chosen
-		button.pressed.connect(func() -> void: wear.call(look))
-		row.add_child(button)
-
-
-## Das Tier im Zimmer traegt die Farbe sofort.
-func _paint(coat: StringName, eyes: StringName) -> void:
-	book.paint(_queue[0][0], coat, eyes)
-	_show_colors()
-
-
-func _process(_delta: float) -> void:
-	if visible:
-		var typing := DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD) and DisplayServer.virtual_keyboard_get_height() > 0
-		_colors.visible = _colors.get_child_count() > 0 and not typing
-
-
-func _cancel() -> void:
-	book.paint(_queue[0][0], _before[0], _before[1])
-	_next()
 
 
 func _suggest() -> void:

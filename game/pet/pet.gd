@@ -54,10 +54,10 @@ func _ready() -> void:
 	_show_cleanliness()
 
 
-## Legt Fell- und Augenfarbe an, die im PetBook stehen.
+## Legt an, was im PetBook an Farben und Mustern steht.
 func show_colors() -> void:
 	if animal.has_choice() and profile != null:
-		(model.get_node(animal.coat_path) as Coat).wear(LookData.find(animal.coats, profile.coat), LookData.find(animal.eye_colors, profile.eyes))
+		(model.get_node(animal.coat_path) as PetLook).wear(animal.looks_of(profile.look))
 
 
 func place(at: Vector2, yaw: float) -> void:

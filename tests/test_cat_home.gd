@@ -278,14 +278,14 @@ func _test_neighbours() -> void:
 		await _until(40.0, func() -> bool: return not home.brain.is_doing(^"WatchNeighbour"))
 		watch._quiet_until = 0.0
 		home.brain.request(^"WatchNeighbour")
-		await _until(20.0, func() -> bool: return home.brain.is_doing(^"WatchNeighbour"))
+		var started := await _until(20.0, func() -> bool: return home.brain.is_doing(^"WatchNeighbour"))
 		var looked := false
 		for i in 1800:
 			await process_frame
 			if not home.brain.is_doing(^"WatchNeighbour"):
 				break
 			looked = looked or home.get_node(NodePath(str(home.get_path_to(home.pet.skeleton)) + "/GazeLayer")).is_watching()
-		_check(looked and _is_inside(home), "schaut hin und bleibt in ihrer Ecke")
+		_check(looked and _is_inside(home), "schaut hin und bleibt in ihrer Ecke (begonnen %s, geschaut %s, drinnen %s, danach %s)" % [started, looked, _is_inside(home), home.brain.current.name])
 	print("Freunde")
 	for other: StringName in [&"arctic_fox", &"parrot", &"goldfish", &"hamster", &"guinea_pig"]:
 		var meetings := MeetingData.for_pair(CAT, other, 0.0)
@@ -321,20 +321,38 @@ func _test_neighbours() -> void:
 	await _close_room(room)
 
 
-func _swatches(names: NameDialog, row: String) -> Array[Node]:
-	return names._colors.get_node(row).get_children()
+func _swatches(looks: LookEditor, part: String) -> Array[Node]:
+	return looks._rows.get_node(part).get_children()
+
+
+## Auflegen, ziehen, loslassen.
+func _finger(index: int, at: Vector2, by: Vector2) -> void:
+	var touch := InputEventScreenTouch.new()
+	touch.index = index
+	touch.position = at
+	touch.pressed = true
+	root.push_input(touch, true)
+	var drag := InputEventScreenDrag.new()
+	drag.index = index
+	drag.position = at + by
+	drag.relative = by
+	root.push_input(drag, true)
+	touch = touch.duplicate()
+	touch.position = at + by
+	touch.pressed = false
+	root.push_input(touch, true)
 
 
 func _wears(room: LivingRoom, coat: StringName, eyes: StringName) -> bool:
 	var pet := room.home_of(CAT).pet
-	var look := LookData.find(pet.animal.coats, coat)
+	var look := pet.animal.looks[0].choice(coat)
 	var body: MeshInstance3D = pet.model.get_node("Model/cat_rig/Skeleton3D/cat_body")
 	var skin := body.get_surface_override_material(0) as BaseMaterial3D
 	var plain := body.mesh.surface_get_material(0) as BaseMaterial3D
 	var wanted := look.texture() if look.texture_path != "" else plain.albedo_texture
 	var hair := skin.next_pass as ShaderMaterial
 	var eye: MeshInstance3D = pet.model.get_node("Model/cat_rig/Skeleton3D/cat_eye_L")
-	var eye_look := LookData.find(pet.animal.eye_colors, eyes)
+	var eye_look := pet.animal.looks[1].choice(eyes)
 	var eye_wanted := eye_look.texture() if eye_look.texture_path != "" else (eye.mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture
 	return skin.albedo_texture == wanted and hair.get_shader_parameter("albedo_texture") == wanted \
 			and (eye.get_active_material(0) as BaseMaterial3D).albedo_texture == eye_wanted
@@ -343,35 +361,60 @@ func _wears(room: LivingRoom, coat: StringName, eyes: StringName) -> bool:
 func _test_colors() -> void:
 	print("Farben aussuchen")
 	var cat: AnimalData = load("res://game/data/animals/cat.tres")
-	_check(cat.coats.size() == 8 and cat.eye_colors.size() == 4, "8 Felle und 4 Augenfarben")
+	_check(cat.looks.size() == 2 and cat.looks[0].choices.size() == 8 and cat.looks[1].choices.size() == 4, "8 Felle und 4 Augenfarben")
 	var pictures := {}
 	var entry := PetBook.Entry.new()
-	for coat in cat.coats:
-		for eyes in cat.eye_colors:
-			entry.coat = coat.id
-			entry.eyes = eyes.id
+	for coat in cat.looks[0].choices:
+		for eyes in cat.looks[1].choices:
+			entry.look[&"coat"] = coat.id
+			entry.look[&"eyes"] = eyes.id
 			pictures[cat.portrait_of(entry)] = true
 	_check(pictures.size() == 32 and not pictures.has(null), "zu jeder Mischung ein eigenes Bild")
 	var room := await _open_room()
 	room.asks_names = true
 	room.state.inventory.earn(9000)
 	var names := room.hud.names
-	for other: StringName in [&"pet_hamster", &"pet_cat"]:
-		room.hud.panel.open(true, ItemData.Category.PET, ItemPanel.PETS)
-		await room.hud.panel._buy(Catalog.find(other))
-		while room.hud.moving_in.visible:
+	var looks := room.hud.looks
+	var panel := room.hud.panel
+	await panel._buy(Catalog.find(&"pet_hamster"))
+	while room.hud.moving_in.visible:
+		await process_frame
+	_check(names.visible and not looks.visible and not names._look.visible, "der Hamster hat keine Farbwahl")
+	names._confirm()
+	var coins := room.state.inventory.coins
+	for again: bool in [false, true]:
+		panel.open(true, ItemData.Category.PET, ItemPanel.PETS)
+		panel._buy(Catalog.find(&"pet_cat"))
+		while not looks.visible:
 			await process_frame
-		if other == &"pet_hamster":
-			_check(names.visible and names._colors.get_child_count() == 0, "der Hamster hat keine Farbwahl")
-			names._confirm()
+		if not again:
+			_check(room.home_of(CAT) == null and room.state.inventory.coins == coins and not room.hud.moving_in.visible, "erst aussuchen, dann bezahlen")
+			_check(_swatches(looks, "coat").size() == 8 and _swatches(looks, "eyes").size() == 4 and "420" in looks._done.text, "Farben und Preis stehen da")
+			_check(root.disable_3d and looks._stage._pet != null, "das Tier steht auf der Buehne, das Zimmer ruht")
+			var yaw := looks._stage._yaw
+			looks._stage.turn(Vector2(120, 0))
+			looks._stage.zoom(0.8)
+			await process_frame
+			_check(not is_equal_approx(looks._stage._yaw, yaw) and looks._stage._camera.position.z < looks._stage._far, "drehen und heranholen")
+			yaw = looks._stage._yaw
+			_finger(0, Vector2(300, 400), Vector2(80, 0))
+			await process_frame
+			_check(absf(looks._stage._yaw - yaw) > 20.0 and looks._stage._touches.is_empty(), "auch mit dem Finger (%.0f Grad)" % (looks._stage._yaw - yaw))
+			looks._close({})
+			await process_frame
+			_check(room.home_of(CAT) == null and room.state.inventory.coins == coins and not root.disable_3d and room.loader._kept.is_empty(), "das Kreuz kauft nichts")
+	_check(_swatches(looks, "coat")[0].chosen and _swatches(looks, "eyes")[0].chosen, "zuerst ist sie silbern mit gruenen Augen")
+	_swatches(looks, "coat")[1].pressed.emit()
+	_swatches(looks, "eyes")[1].pressed.emit()
+	_check(_swatches(looks, "coat")[1].chosen and not _swatches(looks, "coat")[0].chosen, "  der gewaehlte Knopf ist markiert")
+	var fur_on_stage: DyedFur = looks._stage._pet.get_node("BodyFur")
+	_check(fur_on_stage.texture == load("res://animals/cat/coats/coat_red.png"), "  und die Vorschau traegt sie")
+	looks._done.pressed.emit()
+	while room.hud.moving_in.visible:
+		await process_frame
 	await process_frame
-	_check(names.visible and names._colors.visible and _swatches(names, "Fell").size() == 8 and _swatches(names, "Augen").size() == 4, "beim Kauf der Katze stehen die Farben zur Wahl")
-	_check(_wears(room, &"silver", &"green"), "ohne Wahl ist sie silbern mit gruenen Augen")
-	var before := names._picture.texture
-	_swatches(names, "Fell")[1].pressed.emit()
-	_swatches(names, "Augen")[1].pressed.emit()
-	_check(_wears(room, &"red", &"blue") and names._picture.texture != before, "angetippt, und sie ist rot mit blauen Augen")
-	_check(_swatches(names, "Fell")[1].chosen and not _swatches(names, "Fell")[0].chosen, "  der gewaehlte Knopf ist markiert")
+	_check(_wears(room, &"red", &"blue") and room.state.inventory.coins == coins - 420, "gekauft, und sie ist rot mit blauen Augen")
+	_check(names.visible and not names._look.visible, "dann kommt die Frage nach dem Namen")
 	names._field.text = "Mina"
 	names._confirm()
 	_check(not names.visible and room.home_of(CAT).pet_name == "Mina", "Name und Farbe zusammen bestaetigt")
@@ -379,7 +422,13 @@ func _test_colors() -> void:
 	_check(room.hud._pets_row.get_children().any(func(button: Button) -> bool: return button.icon == red), "der Tierknopf zeigt die rote Katze")
 	# Spaeter aendern
 	room.hud.rename(room.home_of(CAT))
-	_swatches(names, "Fell")[3].pressed.emit()
+	_check(names._look.visible, "spaeter gibt es dort den Knopf fuer die Farben")
+	names._look.pressed.emit()
+	_check(looks.visible and not names.visible and _swatches(looks, "coat")[1].chosen, "  er zeigt, was sie traegt")
+	looks.pick(&"coat", &"black")
+	_check(_wears(room, &"red", &"blue"), "  im Zimmer aendert sich noch nichts")
+	looks._done.pressed.emit()
+	await process_frame
 	_check(_wears(room, &"black", &"blue"), "spaeter umfaerben geht auch")
 	var fur: DyedFur = room.home_of(CAT).pet.model.get_node("BodyFur")
 	_check(fur._shells[0].shader != FurShells.SHELL_SHADER and fur._shells[0].shader != FurShells.FAST_SHADER, "  dunkles Fell hat seinen eigenen Shader")
@@ -387,22 +436,26 @@ func _test_colors() -> void:
 	await process_frame
 	await process_frame
 	_check(_wears(room, &"black", &"blue") and fur._shells[0].shader == DyedFur._dark(FurShells.FAST_SHADER if fur.fast_light else FurShells.SHELL_SHADER), "  auch nach einem Wechsel der Qualitaet")
-	names._close.pressed.emit()
-	_check(_wears(room, &"red", &"blue"), "Abbrechen stellt die alte Farbe wieder her")
+	room.hud.restyle(room.home_of(CAT).profile)
+	looks._surprise()
+	looks._close({})
+	await process_frame
+	_check(_wears(room, &"black", &"blue"), "Abbrechen aendert nichts")
+	room.state.book.paint(room.home_of(CAT).profile, {&"coat": &"red", &"eyes": &"blue"})
 	_check(fur._shells[0].shader == FurShells.FAST_SHADER or fur._shells[0].shader == FurShells.SHELL_SHADER, "  helles Fell nimmt wieder den gemeinsamen Shader")
 	await _close_room(room)
 	room = await _open_room()
 	_check(_wears(room, &"red", &"blue") and room.home_of(CAT).pet_name == "Mina", "nach dem Neustart ist sie noch rot")
 	await _close_room(room)
-	# Spielstand aus Prototyp 33 und einer mit unbekannter Farbe
-	for coat: String in ["", "neon"]:
+	# Spielstand aus Prototyp 37 (Fell und Augen einzeln), aus Prototyp 33 und einer mit unbekannter Farbe
+	for coat: String in ["red", "", "neon"]:
 		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_save))
 		_forget_colors(data, coat)
 		var file := FileAccess.open(_save, FileAccess.WRITE)
 		file.store_string(JSON.stringify(data))
 		file.close()
 		room = await _open_room()
-		_check(_wears(room, &"silver", &"green"), "alter Spielstand: silbern" if coat == "" else "unbekannte Farbe: silbern")
+		_check(_wears(room, &"red" if coat == "red" else &"silver", &"green"), "alter Spielstand mit Fell '%s'" % coat)
 		await _close_room(room)
 
 
@@ -412,6 +465,7 @@ func _forget_colors(data: Variant, coat: String) -> void:
 			_forget_colors(part, coat)
 	elif data is Dictionary:
 		if data.has("species"):
+			data.erase("look")
 			data.erase("coat")
 			data.erase("eyes")
 			if coat != "":
