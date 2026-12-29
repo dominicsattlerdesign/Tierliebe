@@ -13,6 +13,8 @@ signal said(text: String)
 
 ## Dafuer bleibt es, wo es gerade ist.
 const HERE_TOO: Array[StringName] = [&"Come", &"Enjoy", &"ChaseToy", &"WatchNeighbour"]
+## Wer im Garten wohnt, tut das immer dort.
+const AT_ITS_PLACE: Array[StringName] = [&"Eat", &"Drink", &"Beg", &"Sleep"]
 ## Fuer Kleinigkeiten wechselt es den Ort nicht.
 const HOMEWARD := 0.2
 const Activities := "res://game/world/activities/"
@@ -24,6 +26,8 @@ var door: SwingDoor
 ## Groesse seiner Meter in der Welt.
 var zoom := 1.0
 
+## Wohnt im Garten (HabitatData.lives_outside) und kommt nur zu Besuch ins Haus.
+var lives_outside := false
 var is_outside := false
 ## Hier soll es sein; der Wunsch des Kindes oder sein eigener.
 var wants_out := false
@@ -31,6 +35,8 @@ var wants_out := false
 var is_unseen: Callable = func() -> bool: return false
 ## Gerade nicht von selbst losgehen, etwa beim Einrichten.
 var is_quiet: Callable = func() -> bool: return false
+## Alle Tiere, die da sind.
+var others: Callable = func() -> Array[PetHome]: return [] as Array[PetHome]
 
 var map: RoomMap
 var mirror: MirrorFurnishing
@@ -49,9 +55,11 @@ func _init(new_home: PetHome, new_garden: Garden, living_room: Furnishing, new_d
 
 
 func _ready() -> void:
+	lives_outside = home.animal.habitat.lives_outside
 	zoom = (home as Enclosure).scale_in_room if home is Enclosure else 1.0
 	map = RoomMap.new(GardenLayout.SIZE / zoom, home.animal.walk_radius, Vector2(Garden.CENTER.x, Garden.CENTER.z) / zoom, RoomMap.CELL / zoom)
-	mirror = MirrorFurnishing.new(garden.furnishing, zoom)
+	mirror = MirrorFurnishing.new(garden.furnishing, zoom, home.animal.habitat.id)
+	mirror.is_taken = _is_taken
 	home.add_child(mirror)
 	_home_feeding = home.feeding
 	feeding = GardenFeeding.new(_home_feeding, mirror, map)
@@ -73,6 +81,24 @@ func _ready() -> void:
 		var tunnel: PetActivity = load("res://game/pet/activities/explore_tunnel.gd").new()
 		tunnel.name = "ExploreTunnel"
 		home.brain.add_activity(tunnel)
+	for activity: PetActivity in home.brain.get_children():
+		if activity is OutdoorActivity:
+			activity.outing = self
+	if lives_outside:
+		wants_out = true
+		_settle(true)
+		var bed := mirror.find_role(&"bed")
+		home.pet.place(map.nearest_free(bed.beside(Vector2(0, 2.2)) if bed != null else Vector2(Garden.CENTER.x + 5.0, Garden.CENTER.z + 3.0) / zoom), 0.2)
+
+
+func _is_taken(bed: Furnishing.Placed) -> bool:
+	for other: PetHome in others.call():
+		if other == home or not other.is_outside():
+			continue
+		var walker := other.pet.walker
+		if (walker.goal() if walker.is_busy() else other.pet.spot()).distance_to(bed.spot * zoom / other.outing.zoom) * other.outing.zoom < 0.7:
+			return true
+	return false
 
 
 ## Der Garten wurde umgeraeumt.
@@ -125,6 +151,8 @@ func _room_ground(at: Vector3) -> float:
 func _place_for(activity: PetActivity) -> bool:
 	if activity is Meet:
 		return activity.meeting.outdoors if activity.meeting != null else is_outside
+	if lives_outside and (activity.name in AT_ITS_PLACE or activity is OutdoorActivity):
+		return true
 	if activity.name in HERE_TOO and not (activity.name == &"WatchNeighbour" and is_on_its_way()):
 		return is_outside
 	if not wants_out:
@@ -141,6 +169,9 @@ func _right_place(activity: PetActivity) -> bool:
 	var out := _place_for(activity)
 	if out == is_outside and not roams:
 		return true
+	if lives_outside and out:
+		# Nach Hause, und da bleibt es dann
+		wants_out = true
 	var ok := await _go_out() if out else await _go_in()
 	_hurry = false
 	return ok and not activity.cancelled

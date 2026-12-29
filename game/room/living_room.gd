@@ -213,6 +213,7 @@ func _keep_score() -> void:
 	play.caught.connect(func(one: PetHome, toy: ToyData) -> void: deeds.report(&"caught", one, toy.id))
 	play.playing.connect(func(seconds: float) -> void: deeds.report(&"playing", null, &"", seconds))
 	play.played_together.connect(func(one: PetHome, other: PetHome) -> void: deeds.report(&"together", one, other.id))
+	play.fetched.connect(func(one: PetHome, toy: ToyData) -> void: deeds.report(&"fetched", one, toy.id))
 	play.showed.connect(func(one: PetHome, _toy: ToyData, move: PlayMove) -> void:
 		if not coins.has_done("showed|%s|%s" % [one.animal.id, move.id]):
 			hud.say("Entdeckt: " + move.special % one.pet_name, 4.0)
@@ -233,7 +234,7 @@ func _keep_score() -> void:
 func _upgrade(saved: Dictionary) -> Dictionary:
 	var housing := {}
 	for habitat in habitats:
-		if habitat.scene_path != "":
+		if habitat.scene_path != "" and not habitat.lives_outside:
 			housing[(Catalog.find(habitat.piece) as FurnitureData).role] = [habitat.piece_near, habitat.piece_turn]
 	return SaveMigration.upgrade(saved, shell.size, START_ROOM, housing)
 
@@ -306,12 +307,39 @@ func _move_in(new_home: PetHome) -> void:
 		(new_home as Aviary).view_changed.connect(func() -> void:
 			if (new_home as Aviary).is_out:
 				deeds.report(&"flew", new_home))
+	var offer := new_home.brain.get_node_or_null(^"OfferToy") as OfferToy
+	if offer != null:
+		offer.in_basket = func() -> Array[ToyData]: return _toys_in_basket(new_home)
+		offer.take_out = func(toy: ToyData, at: Vector3) -> LooseToy: return toys.bring(toy, toys.to_local(at), toys.garden)
+	var agility := new_home.brain.get_node_or_null(^"Agility") as RunCourse
+	if agility != null:
+		agility.finished.connect(func(count: int) -> void: deeds.report(&"agility", new_home, &"", count))
+	var tricks := new_home.brain.get_node_or_null(^"Tricks") as PracticeTricks
+	if tricks != null:
+		tricks.tried.connect(func(trick: TrickData, worked: bool) -> void:
+			if worked:
+				deeds.report(&"trained", new_home, trick.id))
+		tricks.learned.connect(func(trick: TrickData) -> void:
+			new_home.bond.grow(Deeds.TRICK_BOND)
+			new_home.effects.sparkle(&"star", new_home.pet.head_position() + Vector3.UP * 0.3, 10)
+			deeds.report(&"learned", new_home, trick.id))
 	new_home.brain.start()
+
+
+## Was ein Tier dem Kind von selbst bringen kann: Spielzeug fuer die Wiese, das gerade nirgends liegt.
+func _toys_in_basket(one: PetHome) -> Array[ToyData]:
+	var found: Array[ToyData] = []
+	if play.offered() != null or not outdoors.is_shown:
+		return found
+	for item in state.inventory.owned(ItemData.Category.TOY, Garden.HABITAT.id):
+		if item is ToyData and item.kind != ToyData.Kind.LURE and item.styles.has(one.animal.id) and toys.find(item) == null:
+			found.append(item)
+	return found
 
 
 ## Wie viele Stueck davon irgendwo stehen, im Zimmer und in allen Gehegen.
 func _count_placed(item: ItemData) -> int:
-	return homes.reduce(func(sum: int, other: PetHome) -> int: return sum + (other.furnishing.count(item.id) if other.host() == other else 0), outdoors.garden.furnishing.count(item.id))
+	return homes.reduce(func(sum: int, other: PetHome) -> int: return sum + (other.furnishing.count(item.id) if other.has_own_furnishing() else 0), outdoors.garden.furnishing.count(item.id))
 
 
 ## Der Eintrag eines Tiers im Buch: das wievielte seiner Art (ab 0). Neue bekommen einen Namen, den noch keins hat.
@@ -347,6 +375,8 @@ func _unlock(item: PetItemData, number := 0) -> PetHome:
 	if animal.joins != &"":
 		return _join(animal, number)
 	var habitat := animal.habitat
+	if habitat.lives_outside:
+		return _settle_outside(animal, number)
 	_place_enclosure(habitat)
 	var enclosure: Enclosure = (load(habitat.scene_path) as PackedScene).instantiate()
 	enclosure.prepare(animal, state, _entry(animal, number))
@@ -354,13 +384,7 @@ func _unlock(item: PetItemData, number := 0) -> PetHome:
 	add_child(enclosure)
 	enclosure.connect_parts(rig.camera)
 	if not state.adopt(enclosure):
-		for id in habitat.start_items:
-			# Einrichtung bringt jedes Gehege selbst mit, alles andere gibt es nur einmal
-			if not state.inventory.owns(id) or Catalog.find(id).category in Shop.MANY:
-				state.inventory.add(id, habitat.start_items[id])
-		for id in habitat.start_equipped:
-			if state.inventory.equipped(Catalog.find(id).slot) == null:
-				state.inventory.equip(Catalog.find(id))
+		_hand_out(habitat)
 	for id in habitat.start_equipped:
 		if state.inventory.equipped(Catalog.find(id).slot) != null:
 			enclosure.use(state.inventory.equipped(Catalog.find(id).slot))
@@ -381,6 +405,37 @@ func _unlock(item: PetItemData, number := 0) -> PetHome:
 	enclosure.furnishing.changed.connect(_read_ground)
 	_read_ground()
 	return enclosure
+
+
+## Womit ein neues Zuhause anfaengt.
+func _hand_out(habitat: HabitatData) -> void:
+	for id in habitat.start_items:
+		# Einrichtung bringt jedes Gehege selbst mit, alles andere gibt es nur einmal
+		# Was im Garten steht, teilen sich dort alle
+		if not state.inventory.owns(id) or Catalog.find(id).category in Shop.MANY and not habitat.lives_outside:
+			state.inventory.add(id, habitat.start_items[id])
+	for id in habitat.start_equipped:
+		if state.inventory.equipped(Catalog.find(id).slot) == null:
+			state.inventory.equip(Catalog.find(id))
+
+
+## Ein Tier, das im Garten wohnt: Seine Sachen kommen auf die Wiese, dorthin, wo Platz ist.
+func _settle_outside(animal: AnimalData, number: int) -> PetHome:
+	var yard: GardenHome = (load(animal.habitat.scene_path) as PackedScene).instantiate()
+	yard.living_room = furnishing
+	yard.prepare(animal, state, _entry(animal, number))
+	add_child(yard)
+	yard.connect_parts(rig.camera)
+	if not state.adopt(yard):
+		_hand_out(animal.habitat)
+		var meadow := outdoors.garden.furnishing
+		for entry: Array in animal.habitat.start_layout:
+			var data := Catalog.find(StringName(str(entry[0]))) as FurnitureData
+			var spot := meadow.find_space(data, Vector2(entry[1], entry[2]), deg_to_rad(entry[3]))
+			if meadow.count(data.id) == 0 and not is_nan(spot.x):
+				meadow.place(data, spot, deg_to_rad(entry[3]), false)
+	_move_in(yard)
+	return yard
 
 
 ## Stellt das Gehege ins Wohnzimmer, falls es dort noch nicht steht.
@@ -420,16 +475,18 @@ func _hindrance(item: ItemData) -> String:
 	if item is PetItemData:
 		var animal: AnimalData = item.animal()
 		var habitat := animal.habitat
+		if animal.at_most > 0 and state.inventory.count(item.id) >= animal.at_most:
+			return "Mehr als %d davon werden im Garten zu viel." % animal.at_most
 		if animal.joins != &"":
 			var aquarium := home_of(animal.joins) as Aquarium
 			return aquarium.objection(animal) if aquarium != null else "Zuerst braucht es ein Aquarium. Das bringt der Goldfisch mit."
-		if habitat.find_piece(furnishing) == null and not _has_space(habitat):
+		if not habitat.lives_outside and habitat.find_piece(furnishing) == null and not _has_space(habitat):
 			return habitat.word(&"no_space")
+	elif item.made_for != &"" and not homes.any(func(other: PetHome) -> bool: return other.animal.habitat.id == item.made_for):
+		return "Dafür brauchst du erst das passende Tier aus dem Tier-Shop."
 	elif item.habitat == Garden.HABITAT.id:
 		return ""
 	elif not homes.any(func(other: PetHome) -> bool: return item.fits_habitat(other.animal.habitat.id)):
-		return "Dafür brauchst du erst das passende Tier aus dem Tier-Shop."
-	elif item.made_for != &"" and not homes.any(func(other: PetHome) -> bool: return other.animal.habitat.id == item.made_for):
 		return "Dafür brauchst du erst das passende Tier aus dem Tier-Shop."
 	elif item is HousingData:
 		var fitting := homes.filter(func(other: PetHome) -> bool:

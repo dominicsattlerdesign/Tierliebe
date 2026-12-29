@@ -14,6 +14,8 @@ signal bored(home: PetHome)
 signal playing(seconds: float)
 ## Es hat einen besonderen Spielzug gezeigt.
 signal showed(home: PetHome, toy: ToyData, move: PlayMove)
+## Es hat das Spielzeug geholt und dem Kind gebracht.
+signal fetched(home: PetHome, toy: ToyData)
 ## Zwei Tiere haben mit demselben Spielzeug gespielt.
 signal played_together(a: PetHome, b: PetHome)
 
@@ -95,7 +97,7 @@ func player_of(home: PetHome) -> Player:
 func offered() -> LooseToy:
 	if guide.is_holding():
 		return guide.toy
-	return _fresh if _clock < _fresh_until and is_instance_valid(_fresh) and not is_quiet.call() else null
+	return _fresh if is_instance_valid(_fresh) and (_clock < _fresh_until or _fresh.held_by != null) and not is_quiet.call() else null
 
 
 ## Der Punkt, um den es geht, in den Koordinaten eines Zuhauses.
@@ -210,6 +212,21 @@ func took_part(home: PetHome, toy: LooseToy) -> void:
 	if is_instance_valid(toy) and toy == offered():
 		_players[home].strikes += 1
 		home.needs.add(&"joy", 1.5)
+
+
+## Es hat sich vorgenommen, es zu holen; so lange bleibt es im Spiel.
+func will_fetch(toy: LooseToy) -> void:
+	if toy == offered():
+		_keep_fresh(toy)
+
+
+## Es hat das Spielzeug zum Kind gebracht; damit ist es wieder dran.
+func has_brought(home: PetHome, toy: LooseToy) -> void:
+	_keep_fresh(toy)
+	_players[home].strikes += 1
+	home.needs.add(&"joy", 3.0)
+	home.needs.add(&"affection", 1.5)
+	fetched.emit(home, toy.item)
 
 
 func has_shown(home: PetHome, toy: LooseToy, move: PlayMove) -> void:

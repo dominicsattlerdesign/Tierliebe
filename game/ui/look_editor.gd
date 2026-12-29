@@ -124,13 +124,18 @@ func _surprise() -> void:
 	var before := _look.duplicate()
 	while _look == before:
 		for part in _animal.looks:
-			_look[part.id] = part.choices.pick_random().id
+			if randf() < part.surprise:
+				_look[part.id] = part.choices.pick_random().id
+			else:
+				_look[part.id] = _look[part.like] if part.like != &"" else part.choices[0].id
 	_show_look()
 
 
 func _show_look() -> void:
 	var worn := _animal.looks_of(_look)
 	_stage.wear(worn)
+	var scroll := _rows.get_parent() as ScrollContainer
+	var seen := scroll.scroll_vertical
 	for child in _rows.get_children():
 		_rows.remove_child(child)
 		child.queue_free()
@@ -138,13 +143,16 @@ func _show_look() -> void:
 		_rows.add_child(UiLook.label("%s: %s" % [part.title, worn[part.id].title], 20, UiLook.SOFT_BROWN))
 		var row := HFlowContainer.new()
 		row.name = part.id
-		row.add_theme_constant_override("h_separation", 6)
+		row.add_theme_constant_override("h_separation", 3)
 		_rows.add_child(row)
 		for look in part.choices:
 			var button := Swatch.new(look)
 			button.chosen = look == worn[part.id]
 			button.pressed.connect(pick.bind(part.id, look.id))
 			row.add_child(button)
+	# Bei vielen Bereichen bleibt man da, wo man gerade aussucht
+	await get_tree().process_frame
+	scroll.scroll_vertical = seen
 
 
 func _button(text: String, color: Color, font_size: int) -> Button:

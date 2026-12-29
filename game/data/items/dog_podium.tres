@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/garden/dog_podium.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/dog_podium.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"dog_podium"
+title = "Podest"
+description = "Hier bleibt dein Hund sitzen und wartet auf Applaus."
+category = 9
+price = 55
+icon = ExtResource("3")
+habitat = &"garden"
+made_for = &"dog_yard"
+model = ExtResource("2")
+footprint = Vector2(1.12, 0.98)
+optional = true
+role = &"podium"
+surface_height = 0.14
+effects = Dictionary[StringName, float]({&"joy": 3.0})

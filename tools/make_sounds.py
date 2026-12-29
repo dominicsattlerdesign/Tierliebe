@@ -153,6 +153,26 @@ def cat():
     save("scratch", mix(3.6, [(.62 + i * .295, noise(.20, 1400, 5200) * (1 + .7 * np.sin(2 * np.pi * 70 * t_(.20))) * np.sin(np.pi * t_(.20) / .20) ** 1.2 * v) for i, v in enumerate(rng.uniform(.6, 1, 8))]), .13)
 
 
+def dog():
+    # Australian Shepherd: runde, freundliche Wuffs aus der Brust, leises Fiepen, Hecheln
+    def wuff(f, s=.15, v=1.):
+        t = t_(s)
+        k = np.interp(t, np.linspace(0, s, 5), (.85, 1.5, 1.3, .95, .7))
+        ph = 2 * np.pi * np.cumsum(f * k) / SR
+        x = sum(a * np.sin(n * ph) for n, a in ((1, 1), (2, .75), (3, .5), (4, .28), (5, .16)))
+        return (x + .22 * noise(s, 500, 2600)) * env(t, .012, s * .34) * v
+    def whine(freqs, s, v=1.):
+        return gliss(freqs, s, .02) * v
+    save("woof_happy_1", mix(.42, [(0, wuff(300)), (.20, wuff(330, .16, .9))]), .26)
+    save("woof_happy_2", mix(.40, [(0, whine((620, 880, 760), .16, .45)), (.17, wuff(320, .17))]), .24)
+    save("woof_happy_3", wuff(290, .20), .26)
+    save("woof_sad", mix(1.1, [(0, whine((900, 1050, 800), .45)), (.55, whine((860, 960, 640), .5, .8))]), .13)
+    save("woof_yawn", gliss((380, 620, 700, 480, 300), 1.2, .14), .13)
+    # Passt zum Clip bark (.32, .80, 1.22)
+    save("woof_call", mix(1.6, [(.36, wuff(300, .17)), (.84, wuff(315, .17, .95)), (1.26, wuff(290, .19))]), .28)
+    save("pant", mix(3.9, [(.35 + i * .3125, noise(.17, 700, 3200) * np.sin(np.pi * t_(.17) / .17) ** 1.3 * (1 if i % 2 else .7)) for i in range(11)]), .07)
+
+
 def goldfish():
     # Goldfisch: blubbernde, runde Laute; dazu Blasen, Tropfen und das Wischen auf der Scheibe
     def blub(f0, f1, s, v=1.):
@@ -312,3 +332,4 @@ goldfish()
 parrot()
 guinea_pig()
 cat()
+dog()

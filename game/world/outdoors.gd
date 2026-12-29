@@ -65,6 +65,7 @@ func add(home: PetHome, living_room: Furnishing) -> void:
 	var outing := Outing.new(home, garden, living_room, door)
 	outing.is_quiet = func() -> bool: return is_busy.call() and home == visited
 	outing.is_unseen = func() -> bool: return _drawn != home.is_outside() and not rig.is_gliding()
+	outing.others = func() -> Array[PetHome]: return homes
 	outing.moved.connect(_on_moved.bind(home))
 	outing.said.connect(func(text: String) -> void:
 		said.emit(text)

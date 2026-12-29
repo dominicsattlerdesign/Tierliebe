@@ -10,6 +10,7 @@
 [ext_resource type="Resource" path="res://game/data/styles/feather_hamster.tres" id="s3"]
 [ext_resource type="Resource" path="res://game/data/styles/feather_guinea_pig.tres" id="s4"]
 [ext_resource type="Script" path="res://game/data/play_style.gd" id="s"]
+[ext_resource type="Resource" path="res://game/data/styles/feather_aussie.tres" id="s_aussie"]
 
 [resource]
 script = ExtResource("1")
@@ -29,5 +30,5 @@ hover = 0.36
 hint = "Federangel – Ziehe die Feder durch den Raum und spiele mit deinen Tieren."
 held_model = ExtResource("4")
 catch_text = "%s hat die Feder erwischt!"
-styles = Dictionary[StringName, ExtResource("s")]({&"cat": ExtResource("s0"), &"arctic_fox": ExtResource("s1"), &"parrot": ExtResource("s2"), &"hamster": ExtResource("s3"), &"guinea_pig": ExtResource("s4")})
+styles = Dictionary[StringName, ExtResource("s")]({&"cat": ExtResource("s0"), &"arctic_fox": ExtResource("s1"), &"parrot": ExtResource("s2"), &"hamster": ExtResource("s3"), &"guinea_pig": ExtResource("s4"), &"aussie": ExtResource("s_aussie")})
 coins_catch = 3

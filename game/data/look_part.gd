@@ -8,6 +8,10 @@ extends Resource
 @export var title := ""
 ## Das erste gilt, solange nichts ausgesucht ist.
 @export var choices: Array[LookData] = []
+@export_group("Ueberrasch mich")
+## So oft wird es dabei etwas Eigenes; sonst bleibt es bei der ersten Wahl oder wird wie der Bereich like.
+@export_range(0.0, 1.0, 0.01) var surprise := 1.0
+@export var like: StringName
 
 
 func choice(wanted: StringName) -> LookData:

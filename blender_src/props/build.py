@@ -8,7 +8,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bpy  # noqa: E402
-from propkit import aquarium, aviary, birdroom, cat, furniture, garden, guinea, hamster, items, kit, structure  # noqa: E402
+from propkit import aquarium, aviary, birdroom, cat, dog, furniture, garden, guinea, hamster, items, kit, structure  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(HERE)), "game", "models")
 
@@ -19,7 +19,7 @@ def main():
         structure.write(os.path.join(OUT, "structure"))
     if not wanted or "garden_scene" in wanted:
         garden.write_layout(os.path.join(os.path.dirname(OUT), "world", "garden_layout.gd"))
-    for folder, makers in (("items", items.ITEMS + birdroom.SYMBOLS + garden.TOYS + garden.SYMBOLS), ("furniture", furniture.FURNITURE + hamster.ROOM + guinea.ROOM + cat.ROOM + aquarium.ROOM + aviary.ROOM + birdroom.ROOM), ("hamster", hamster.CAGE), ("guinea", guinea.PEN), ("cat", cat.CORNER), ("aquarium", aquarium.INSIDE), ("aviary", aviary.INSIDE), ("garden", garden.GARDEN)):
+    for folder, makers in (("items", items.ITEMS + birdroom.SYMBOLS + garden.TOYS + garden.SYMBOLS + dog.ITEMS), ("furniture", furniture.FURNITURE + hamster.ROOM + guinea.ROOM + cat.ROOM + aquarium.ROOM + aviary.ROOM + birdroom.ROOM), ("hamster", hamster.CAGE), ("guinea", guinea.PEN), ("cat", cat.CORNER), ("aquarium", aquarium.INSIDE), ("aviary", aviary.INSIDE), ("garden", garden.GARDEN + dog.DOG)):
         os.makedirs(os.path.join(OUT, folder), exist_ok=True)
         for make in makers:
             name = make.__name__

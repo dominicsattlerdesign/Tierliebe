@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="MeetingData" format=3]
+
+[ext_resource type="Script" path="res://game/data/meeting_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"aussie_cat_hello"
+animal_a = &"aussie"
+animal_b = &"cat"
+from_value = 0.0
+to_value = 100.0
+outdoors_only = false
+weight = 1.0
+gain = 4.0
+steps_a = Array[String](["go", "look", "meet", "mood:curious", "sit", "wait:1", "clip:tilt", "wait:2.5"])
+steps_b = Array[String](["go", "look", "meet", "mood:warm", "sit", "wait:2", "clip:meow"])
+tells = "%a bleibt ganz ruhig sitzen, damit %b sich traut."

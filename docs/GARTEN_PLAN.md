@@ -6,7 +6,7 @@ Reihenfolge und Entscheidungen für das Garten-Update. Nach jeder Phase wird get
 |---|---|---|
 | 1 | Analyse, Aussehen-System, Bereiche und Türen | fertig |
 | 2 | Garten, Einrichtung, Polarfuchs und Katze draußen | fertig |
-| 3 | Australian Shepherd | offen |
+| 3 | Australian Shepherd | fertig |
 | 4 | Pony mit Weide und Führleine | offen |
 | 5 | Schlange mit Terrarium | offen |
 | 6 | Alles zusammen prüfen | offen |
@@ -43,6 +43,16 @@ Grafikkarte und wird dann benutzt wie jede andere; das Porträt für die Knöpfe
 gehört.
 
 **Reiten** kommt nicht, bleibt aber möglich: Die Führleine lenkt das Pony über einen Weg aus Punkten, denselben könnte ein Reiter benutzen.
+
+## So wohnt ein Tier im Garten (seit Phase 3)
+
+`HabitatData.lives_outside = true` und eine Szene mit `GardenHome` (`game/world/garden_home.gd`). Das Tier zieht direkt auf die Wiese,
+`start_layout` stellt seine Sachen in den Garten. Im Haus ist es nur zu Besuch und benutzt die Möbel des Wohnzimmers. Sachen für ein
+bestimmtes Tier tragen `habitat = &"garden"` und `made_for = &"dog_yard"`; Betten und Näpfe lassen die anderen Tiere dann stehen. Das Pony
+kann denselben Weg nehmen, dazu kommt nur die Grenze seiner Weide.
+
+**Parcours:** Jedes Möbel mit der Rolle `hurdle`, `slalom`, `tunnel` oder `podium` ist eine Station. **Tricks:** je eine `.tres` in
+`game/data/tricks`. **Apportieren:** der Schritt `fetch` in einem Spielzug.
 
 ## Bekannte Fehler von früher, noch offen
 

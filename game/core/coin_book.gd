@@ -18,6 +18,8 @@ const CARE := 3
 const CARE_NEEDS: Array[StringName] = [&"hunger", &"thirst", &"cleanliness", &"water"]
 const TRAINING := 5
 const DISCOVERY := 10
+const FETCH := 3
+const COURSE := 6
 const FIRST_MEETING := 5
 const FRIEND_STAGE := 10
 const HEART_LEVEL := 15
@@ -100,6 +102,10 @@ func _on_deed(what: StringName, home: PetHome, item: StringName, amount: float) 
 			pay_fading("caught|%s|%s" % [home.id, item], toy.coins_catch, "play", "Gefangen!")
 		&"trained":
 			pay_fading("trained|%s" % home.id, TRAINING, "play", "Gut geübt!")
+		&"fetched":
+			pay_fading("fetched|%s" % home.id, FETCH, "play", "Gebracht!")
+		&"agility":
+			pay_fading("agility|%s" % home.id, COURSE, "play", "Parcours geschafft!")
 		&"learned":
 			_achieve("first_trick")
 		&"playing":

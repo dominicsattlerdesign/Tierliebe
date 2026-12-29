@@ -9,6 +9,7 @@
 [ext_resource type="Resource" path="res://game/data/styles/fish_hamster.tres" id="s3"]
 [ext_resource type="Resource" path="res://game/data/styles/fish_guinea_pig.tres" id="s4"]
 [ext_resource type="Script" path="res://game/data/play_style.gd" id="s"]
+[ext_resource type="Resource" path="res://game/data/styles/plush_aussie.tres" id="s_aussie"]
 
 [resource]
 script = ExtResource("1")
@@ -27,5 +28,5 @@ girth = 0.13
 hover = 0.0
 hint = "Plüschfisch – Lass ihn über den Boden zappeln."
 catch_text = "%s hat den Fisch gefangen!"
-styles = Dictionary[StringName, ExtResource("s")]({&"cat": ExtResource("s0"), &"arctic_fox": ExtResource("s1"), &"parrot": ExtResource("s2"), &"hamster": ExtResource("s3"), &"guinea_pig": ExtResource("s4")})
+styles = Dictionary[StringName, ExtResource("s")]({&"cat": ExtResource("s0"), &"arctic_fox": ExtResource("s1"), &"parrot": ExtResource("s2"), &"hamster": ExtResource("s3"), &"guinea_pig": ExtResource("s4"), &"aussie": ExtResource("s_aussie")})
 coins_catch = 5

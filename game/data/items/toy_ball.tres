@@ -9,6 +9,7 @@
 [ext_resource type="Resource" path="res://game/data/styles/ball_hamster.tres" id="s3"]
 [ext_resource type="Resource" path="res://game/data/styles/ball_guinea_pig.tres" id="s4"]
 [ext_resource type="Script" path="res://game/data/play_style.gd" id="s"]
+[ext_resource type="Resource" path="res://game/data/styles/ball_aussie.tres" id="s_aussie"]
 
 [resource]
 script = ExtResource("1")
@@ -28,4 +29,4 @@ girth = 0.115
 hover = 0.0
 hint = "Ball – Zieh ihn über den Boden. Lass ihn im Schwung los, dann rollt er davon."
 catch_text = ""
-styles = Dictionary[StringName, ExtResource("s")]({&"arctic_fox": ExtResource("s0"), &"cat": ExtResource("s1"), &"parrot": ExtResource("s2"), &"hamster": ExtResource("s3"), &"guinea_pig": ExtResource("s4")})
+styles = Dictionary[StringName, ExtResource("s")]({&"arctic_fox": ExtResource("s0"), &"cat": ExtResource("s1"), &"parrot": ExtResource("s2"), &"hamster": ExtResource("s3"), &"guinea_pig": ExtResource("s4"), &"aussie": ExtResource("s_aussie")})

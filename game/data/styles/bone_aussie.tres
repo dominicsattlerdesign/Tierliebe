@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="PlayStyle" format=3]
+
+[ext_resource type="Script" path="res://game/data/play_style.gd" id="1"]
+[ext_resource type="Script" path="res://game/data/play_move.gd" id="2"]
+
+[sub_resource type="Resource" id="tug"]
+script = ExtResource("2")
+id = &"tug"
+steps = PackedStringArray("near:0.8", "strike:pounce", "hold:2.2")
+weight = 1.6
+special = "%s zerrt mit dir am Seil!"
+
+[sub_resource type="Resource" id="fetch"]
+script = ExtResource("2")
+id = &"fetch"
+steps = PackedStringArray("chase:0.6", "fetch")
+weight = 5.0
+special = "%s bringt dir den Knochen!"
+
+[sub_resource type="Resource" id="herd"]
+script = ExtResource("2")
+id = &"herd"
+steps = PackedStringArray("circle", "watch:0.6")
+weight = 0.5
+special = "%s umkreist das Spielzeug wie ein echter Hütehund!"
+within = 2.6
+
+[sub_resource type="Resource" id="ask"]
+script = ExtResource("2")
+id = &"ask"
+steps = PackedStringArray("near:1.0", "clip:bark")
+weight = 0.45
+special = "%s bellt: Los, wirf!"
+
+[sub_resource type="Resource" id="wait"]
+script = ExtResource("2")
+id = &"wait"
+steps = PackedStringArray("sit:1.0", "watch:1.0")
+weight = 0.5
+
+[sub_resource type="Resource" id="happy"]
+script = ExtResource("2")
+id = &"happy"
+steps = PackedStringArray("clip:joy")
+weight = 0.3
+
+[resource]
+script = ExtResource("1")
+keen = 0.95
+alone = true
+notices = "%s will mit dir zerren!"
+moves = Array[ExtResource("2")]([SubResource("tug"), SubResource("fetch"), SubResource("herd"), SubResource("ask"), SubResource("wait"), SubResource("happy")])

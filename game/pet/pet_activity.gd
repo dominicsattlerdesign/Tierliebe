@@ -71,9 +71,29 @@ func perform(clip: StringName) -> bool:
 func perform_moving(clip: StringName, course: Callable) -> bool:
 	if cancelled:
 		return false
+	if not pet.walker is PetClimber:
+		return await _move_along(clip, course)
 	(pet.walker as PetClimber).move_along(clip, course)
 	var ok: bool = await pet.walker.finished
 	return ok and not cancelled
+
+
+## Dasselbe fuer Tiere, die nur laufen: Vor Moebeln und Zaun bleibt es stehen.
+func _move_along(clip: StringName, course: Callable) -> bool:
+	pet.life.act(clip)
+	var patience := 7.0
+	while pet.life.current_act() != clip and patience > 0.0 and not cancelled:
+		patience -= await brain.ticked
+	var gone := 0.0
+	while pet.life.current_act() == clip:
+		var now: float = course.call(pet.life.player.current_animation_position)
+		var at := pet.spot() + Vector2(pet.model.basis.z.x, pet.model.basis.z.z).normalized() * (now - gone)
+		gone = now
+		if pet.walker.room.is_free(at):
+			pet.model.position.x = at.x
+			pet.model.position.z = at.y
+		await brain.ticked
+	return patience > 0.0 and not cancelled
 
 
 ## Wartet, bis der eben begonnene Auftritt (auch Fressen und Trinken) vorbei ist.

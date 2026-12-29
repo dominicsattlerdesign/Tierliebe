@@ -10,6 +10,8 @@ enum Kind { LURE, BALL, DRAG }
 @export var kind := Kind.DRAG
 ## Halbe Dicke: Abstand zu Waenden und Moebeln, beim Ball der Radius.
 @export var girth := 0.12
+## Segelt wie eine Wurfscheibe: So viel weniger zieht es zu Boden (0 bis 1).
+@export_range(0.0, 1.0, 0.05) var glides := 0.0
 ## So weit weg faellt es einem Tier auf, solange es sich bewegt (Meter im Zimmer).
 @export var notice := 4.5
 ## Hoehe ueber dem Boden, wenn man es in der Hand hat.

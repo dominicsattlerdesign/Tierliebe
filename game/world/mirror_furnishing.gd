@@ -6,14 +6,19 @@ extends Furnishing
 
 var source: Furnishing
 var zoom := 1.0
+## Lebensraum dessen, der diese Sachen benutzt (HabitatData.id).
+var user: StringName = &""
+## Liegt dort schon ein anderes Tier, oder ist eins dorthin unterwegs? Setzt Outing.
+var is_taken: Callable = func(_bed: Placed) -> bool: return false
 
 static var _scaled: Dictionary[String, FurnitureData] = {}
 
 
-func _init(from: Furnishing, new_zoom: float) -> void:
+func _init(from: Furnishing, new_zoom: float, new_user: StringName = &"") -> void:
 	name = "GardenMirror"
 	source = from
 	zoom = new_zoom
+	user = new_user
 
 
 ## at = Mitte des Originals in der Welt.
@@ -41,6 +46,22 @@ func read(at: Vector3) -> void:
 		piece.node.queue_free()
 	reserved = source.reserved.map(func(taken: Array) -> Array: return [taken[0] / zoom + center, taken[1] / zoom, taken[2], taken[3] / zoom])
 	changed.emit()
+
+
+## Bett und Naepfe, die fuer ein bestimmtes Tier gemacht sind, laesst jedes andere stehen; wer eigene hat, nimmt die.
+func with_role(role: StringName) -> Array[Placed]:
+	var found := super(role)
+	if not role in [&"bed", &"food_bowl", &"water"]:
+		return found
+	if role == &"bed":
+		found = found.filter(func(bed: Placed) -> bool: return not is_taken.call(bed))
+	var own := found.filter(func(piece: Placed) -> bool: return piece.data.made_for == user and user != &"")
+	return own if not own.is_empty() else found.filter(func(piece: Placed) -> bool: return piece.data.made_for == &"")
+
+
+func find_role(role: StringName) -> Placed:
+	var found := with_role(role)
+	return found[0] if not found.is_empty() else null
 
 
 func _data(real: FurnitureData) -> FurnitureData:

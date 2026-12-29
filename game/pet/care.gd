@@ -111,6 +111,25 @@ func _ask_to(activity: NodePath, missing: String) -> void:
 		brain.request(activity)
 
 
+## Laesst es ein Kunststueck ueben oder zeigen.
+func show_trick(trick: TrickData) -> void:
+	var tricks := brain.find(^"Tricks") as PracticeTricks
+	if is_asleep():
+		said.emit("Psst, %s schläft gerade." % pet_name)
+	elif needs.is_low(&"energy"):
+		said.emit("%s ist zu müde dafür." % pet_name)
+	elif not tricks.is_open(trick):
+		said.emit("Das ist schwer. Übt erst die leichteren Tricks.")
+	else:
+		tricks.ask(trick)
+		brain.request(^"Tricks")
+
+
+## Schickt es durch den Parcours.
+func run_course() -> void:
+	_ask_to(^"Agility", "Stell erst Hürden oder einen Slalom auf die Wiese.")
+
+
 ## Setzt es auf die Schaukel.
 func ride_swing() -> void:
 	_send(^"RideSwing", &"swing", "Häng erst eine Schaukel auf.")

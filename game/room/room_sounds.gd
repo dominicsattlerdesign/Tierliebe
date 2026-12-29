@@ -97,8 +97,8 @@ func listen_to(home: PetHome) -> void:
 	(home.pet.life.get_node(^"Gesture") as AnimationPlayer).animation_started.connect(func(clip: StringName) -> void:
 		if clip == &"yawn":
 			_say(home, "_yawn")
-		elif clip == &"purr":
-			play("purr", 0.0, _distance_db(home)))
+		elif clip == &"purr" or clip == &"pant" and home == visited:
+			play(String(clip), 0.0, _distance_db(home)))
 
 
 ## Wen man gerade nicht besucht, hoert man nur leise.
@@ -175,7 +175,7 @@ func _on_animation(clip: StringName, home: PetHome) -> void:
 			play("place", 0.0, _distance_db(home) - 8.0)
 		&"browse":
 			play("hay", 0.0, _distance_db(home))
-		&"wheek", &"meow":
+		&"wheek", &"meow", &"bark":
 			_say(home, "_call")
 		&"take_off", &"flap":
 			play("flutter", 0.0, _distance_db(home))

@@ -13,6 +13,9 @@ extends Resource
 @export_group("Eigenes Gehege")
 ## Szene mit Enclosure; leer = das Wohnzimmer selbst.
 @export_file("*.tscn") var scene_path := ""
+## Lebt im Garten: Die Szene ist dann ein GardenHome, start_layout steht auf der Wiese (von der Gartenmitte aus), und das
+## Moebel im Wohnzimmer entfaellt.
+@export var lives_outside := false
 ## Das Moebel im Wohnzimmer, in dem das Tier lebt.
 @export var piece: StringName = &""
 ## Gibt es das Moebel in mehreren Ausfuehrungen (Aquariengroessen), zaehlt jedes mit dieser Aufgabe.

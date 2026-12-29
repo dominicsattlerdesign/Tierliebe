@@ -35,6 +35,8 @@ var scene: PackedScene:
 @export var swims := false
 ## Kann fliegen (PetFlyer); auf dem Boden laeuft es kurze Strecken.
 @export var flies := false
+## Mehr als so viele dieser Art gibt es nicht (nur bei PetItemData.several); 0 = beliebig viele.
+@export var at_most := 0
 ## Darf in den Garten (Outing).
 @export var goes_out := false
 ## Springt und klettert auf Moebel (PetClimber).
@@ -62,6 +64,8 @@ var scene: PackedScene:
 @export var voice_pitch := 1.0
 ## Eigene Verhalten dieser Art: eine Szene, deren Kinder PetActivity sind. Sie kommen zu denen des Lebensraums dazu.
 @export var habits: PackedScene
+## Kunststuecke, die es lernen kann, vom leichtesten zum schwersten; braucht das Verhalten Tricks (PracticeTricks).
+@export var tricks: Array[TrickData] = []
 @export_group("Im Aquarium")
 ## Zieht ins Becken dieser Tierart mit ein; leer = bringt ein eigenes Zuhause mit.
 @export var joins: StringName = &""
@@ -100,11 +104,13 @@ func looks_of(look: Dictionary[StringName, StringName]) -> Dictionary[StringName
 	return out
 
 
-## Das Bild zu einem bestimmten Tier in seinen Farben (tools/render_icons.gd).
+## Das Bild zu einem bestimmten Tier in seinen Farben: fertig gezeichnet (tools/render_icons.gd) oder fotografiert.
 func portrait_of(pet: PetBook.Entry) -> Texture2D:
 	if not has_choice():
 		return portrait
-	return load("res://game/icons/%s.png" % picture_name(looks_of(pet.look)))
+	var worn := looks_of(pet.look)
+	var drawn := "res://game/icons/%s.png" % picture_name(worn)
+	return load(drawn) if ResourceLoader.exists(drawn) else LookPortrait.of(self, worn)
 
 
 func picture_name(worn: Dictionary[StringName, LookData]) -> String:

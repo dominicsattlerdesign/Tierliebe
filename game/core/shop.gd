@@ -7,7 +7,7 @@ signal bought(item: ItemData)
 enum Result { OK, TOO_EXPENSIVE, ALREADY_OWNED, NOT_FOR_SALE, NOT_NOW }
 
 ## Wer nichts mehr zu fuettern hat und sich nichts leisten kann, bekommt dieses Futter geschenkt.
-@export var gift_foods: Array[StringName] = [&"food_dry", &"ham_food_mix", &"fish_food_simple", &"bird_food_seeds", &"pig_food_pellets", &"cat_food_dry"]
+@export var gift_foods: Array[StringName] = [&"food_dry", &"ham_food_mix", &"fish_food_simple", &"bird_food_seeds", &"pig_food_pellets", &"cat_food_dry", &"dog_food_dry"]
 
 ## Davon darf man mehrere haben.
 const MANY: Array[ItemData.Category] = [ItemData.Category.FURNITURE, ItemData.Category.DECOR, ItemData.Category.PLANT, ItemData.Category.PERCH]

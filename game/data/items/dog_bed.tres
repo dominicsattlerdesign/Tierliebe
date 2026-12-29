@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/garden/dog_bed.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/dog_bed.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"dog_bed"
+title = "Kuschelbett"
+description = "Großes, weiches Hundebett mit dickem Rand."
+category = 7
+price = 90
+icon = ExtResource("3")
+habitat = &"garden"
+made_for = &"dog_yard"
+model = ExtResource("2")
+footprint = Vector2(1.56, 1.34)
+optional = true
+role = &"bed"
+surface_height = 0.14

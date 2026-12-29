@@ -4,6 +4,8 @@ extends PetActivity
 
 const FIRST := Vector2(260.0, 420.0)
 const AGAIN := Vector2(240.0, 480.0)
+## Wer draussen wohnt, bleibt so lange zu Besuch im Haus.
+const VISIT := Vector2(110.0, 200.0)
 
 var outing: Outing
 var _clock := 0.0
@@ -15,12 +17,15 @@ func _process(delta: float) -> void:
 
 
 func stay_put() -> void:
-	_quiet_until = _clock + randf_range(AGAIN.x, AGAIN.y)
+	var stay := VISIT if outing.lives_outside else AGAIN
+	_quiet_until = _clock + randf_range(stay.x, stay.y)
 
 
 func wish() -> float:
 	if _clock < _quiet_until or outing.wants_out != outing.is_outside or outing.is_quiet.call():
 		return 0.0
+	if outing.lives_outside:
+		return 0.0 if outing.is_outside else 0.24
 	if outing.is_outside:
 		return 0.24
 	# Hinaus nur bei Tag und gut gelaunt

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/garden/dog_water.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/dog_water.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"dog_water"
+title = "Hundetränke"
+description = "Großer Napf für frisches Wasser."
+category = 0
+price = 40
+icon = ExtResource("3")
+habitat = &"garden"
+made_for = &"dog_yard"
+model = ExtResource("2")
+footprint = Vector2(0.62, 0.62)
+optional = true
+role = &"water"
+effects = Dictionary[StringName, float]({&"joy": 2.0})

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/data/item_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/items/dog_food_meat.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/dog_food_meat.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/items/fill_wet.glb" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"dog_food_meat"
+title = "Fleischbällchen"
+description = "Saftige Bällchen mit Möhren."
+category = 1
+price = 24
+icon = ExtResource("3")
+habitat = &"dog_yard"
+model = ExtResource("2")
+fill_model = ExtResource("4")
+effects = Dictionary[StringName, float]({&"hunger": 46.0, &"joy": 6.0, &"thirst": 3.0})
+portions = 3

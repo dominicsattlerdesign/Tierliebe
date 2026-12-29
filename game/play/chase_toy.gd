@@ -14,6 +14,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 	&"swipe": {"clip": &"bat", "from": 0.0, "air": [0.0, 0.0], "high": 0.0, "hits": [0.71, 1.26, 1.83], "reach": 0.50, "wide": 0.45, "up": 1.0, "lunge": 0.0},
 	&"paw": {"clip": &"play", "from": 0.0, "air": [0.2, 1.4], "high": 0.0, "hits": [0.8, 1.2, 1.7, 2.3], "reach": 0.6, "wide": 0.48, "up": 0.7, "lunge": 1.0},
 	&"peck": {"clip": &"nibble", "from": 0.0, "air": [0.0, 0.0], "high": 0.0, "hits": [0.7, 1.5, 2.3], "reach": 0.42, "wide": 0.62, "up": 1.5, "lunge": 0.0},
+	&"pick": {"clip": &"sniff", "from": 0.35, "air": [0.0, 0.0], "high": 0.0, "hits": [0.75, 0.95, 1.2], "reach": 0.52, "wide": 0.5, "up": 0.7, "lunge": 0.0},
 	&"jump": {"clip": &"jump_up", "from": 0.08, "air": [0.42, 0.84], "high": 0.42, "hits": [0.60, 0.74], "reach": 0.42, "wide": 0.5, "up": 1.6, "lunge": 0.8},
 }
 const Stalk := preload("res://game/pet/activities/stalk.gd")
@@ -39,10 +40,16 @@ var _holding := 0.0
 var _hit := false
 ## Nach dem Fangen kommt noch "hold": So lange laesst es nicht los.
 var _will_hold := false
+## Schnappt gerade zu, um es wegzutragen, statt es anzustossen.
+var _snatches := false
+## Das hat es dem Kind schon gebracht; erst wenn das Kind es wieder in der Hand hatte, holt es das noch einmal.
+var _brought: LooseToy
 
 
 func _process(delta: float) -> void:
 	_clock += delta
+	if is_instance_valid(_brought) and _brought.in_hand:
+		_brought = null
 
 
 ## Das Kind bietet dieses Spielzeug an.
@@ -87,6 +94,8 @@ func run() -> void:
 			await _do("watch:1.5")
 			continue
 		_last = move.id
+		if _fetches(move):
+			play.will_fetch(toy)
 		_hit = false
 		_will_hold = Array(move.steps).any(func(step: String) -> bool: return step.begins_with("hold"))
 		var whole := true
@@ -124,7 +133,7 @@ func _choose() -> PlayMove:
 	var left := 0.0
 	for move in style().moves:
 		if not reachable and _needs_contact(move) or move.within > 0.0 and far > move.within or far < move.beyond \
-				or move.moving != 0 and (toy.pace > 0.35) != (move.moving > 0):
+				or move.moving != 0 and (toy.pace > 0.35) != (move.moving > 0) or _fetches(move) and (toy.in_hand or toy == _brought):
 			continue
 		fitting.append(move)
 		left += _weight(move)
@@ -140,9 +149,13 @@ func _weight(move: PlayMove) -> float:
 	return move.weight * (0.2 if move.id == _last else 1.0)
 
 
+func _fetches(move: PlayMove) -> bool:
+	return Array(move.steps).any(func(step: String) -> bool: return step.begins_with("fetch"))
+
+
 func _needs_contact(move: PlayMove) -> bool:
 	for step in move.steps:
-		if step.get_slice(":", 0) in ["strike", "creep", "dribble", "nudge", "hold"]:
+		if step.get_slice(":", 0) in ["strike", "creep", "dribble", "nudge", "hold", "fetch"]:
 			return true
 	return false
 
@@ -170,6 +183,8 @@ func _do(step: String) -> bool:
 			return await _swoop()
 		"strike":
 			return await _strike(STRIKES[StringName(how)])
+		"fetch":
+			return await _fetch(how)
 		"dribble":
 			await _dribble(int(how))
 		"nudge":
@@ -517,6 +532,12 @@ func _touches(what: Dictionary) -> bool:
 ## Was das Spielzeug dabei macht: Die Feder huepft weg, der Ball rollt davon, die Maus bleibt unter den Pfoten.
 func _react_of_toy(what: Dictionary) -> void:
 	var data := toy.item as ToyData
+	if _snatches:
+		if not toy.in_hand:
+			toy.held_by = home
+			toy.speed = Vector3.ZERO
+			_carry(toy)
+		return
 	var side := _forward().rotated(randf_range(-0.8, 0.8))
 	match data.kind:
 		ToyData.Kind.LURE:
@@ -620,3 +641,67 @@ func _hold(seconds: float) -> bool:
 	else:
 		await wait(minf(seconds, 1.5))
 	return not cancelled
+
+
+# --- bringen ----------------------------------------------------------------------------------------------------------
+
+## Rennt hinterher, schnappt es und bringt es dem Kind.
+func _fetch(strike: String) -> bool:
+	for i in 3:
+		if cancelled or not is_instance_valid(toy) or toy.in_hand:
+			return false
+		_snatches = true
+		_be_eager(EAGER)
+		# Was noch rollt, faengt es im Sprung; was liegt, hebt es auf
+		await _strike(STRIKES[StringName(strike if i == 0 and strike != "" else "pounce" if toy.pace > 0.5 else "pick")])
+		_snatches = false
+		if is_instance_valid(toy) and toy.held_by == home:
+			return await bring(toy, self)
+	return false
+
+
+## Traegt ein Spielzeug im Maul zum Kind und legt es davor. by = das Verhalten, das gerade laeuft.
+func bring(what: LooseToy, by: PetActivity) -> bool:
+	toy = what
+	if what.held_by != home:
+		what.held_by = home
+		_carry(what)
+	_be_eager(EAGER)
+	pet.walker.go(home.world.spot_near_player(), NAN, false, true)
+	var ok: bool = await pet.walker.finished
+	_be_eager(1.0)
+	if ok and not by.cancelled and is_instance_valid(what) and what.held_by == home:
+		await by.look_at_point(camera_spot())
+	if not is_instance_valid(what) or what.held_by != home:
+		return false
+	what.held_by = null
+	if what.in_hand:
+		return false
+	var ahead := (home.global_basis * Vector3(_forward().x, 0.0, _forward().y)).normalized()
+	what.push(ahead * 0.35)
+	if not ok or by.cancelled:
+		return false
+	_brought = what
+	play.has_brought(home, what)
+	_hit = true
+	return true
+
+
+## Solange es das Spielzeug haelt, ist das im Maul.
+func _carry(what: LooseToy) -> void:
+	var mouth := pet.life.get_node(^"Gesture") as AnimationPlayer
+	while is_instance_valid(what) and what.held_by == home:
+		if mouth.current_animation != "carry":
+			mouth.play(&"carry", 0.12)
+		elif mouth.current_animation_position > 10.0:
+			mouth.seek(2.0)
+		var tick: float = await brain.ticked
+		if not is_instance_valid(what) or what.held_by != home:
+			break
+		var ahead := Vector3(_forward().x, 0.0, _forward().y)
+		var there := home.to_global(pet.mouth_position() + ahead * what.radius() * 0.55 + Vector3.DOWN * 0.01)
+		what.position = what.position.lerp((what.get_parent() as Node3D).to_local(there), 1.0 - exp(-26.0 * tick))
+		what.rotation.y = lerp_angle(what.rotation.y, pet.model.global_rotation.y + (PI / 2 if not what.rolls() else 0.0), 1.0 - exp(-12.0 * tick))
+	if mouth.current_animation == "carry":
+		# Der Schluss des Clips macht das Maul wieder zu
+		mouth.seek(mouth.current_animation_length - 0.25)

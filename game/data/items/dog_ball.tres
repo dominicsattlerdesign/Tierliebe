@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ToyData" format=3]
+
+[ext_resource type="Script" path="res://game/data/toy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/items/dog_ball.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/dog_ball.png" id="3"]
+[ext_resource type="Resource" path="res://game/data/styles/ball_aussie.tres" id="s0"]
+[ext_resource type="Resource" path="res://game/data/styles/ball_arctic_fox.tres" id="s1"]
+[ext_resource type="Resource" path="res://game/data/styles/ball_cat.tres" id="s2"]
+[ext_resource type="Script" path="res://game/data/play_style.gd" id="s"]
+
+[resource]
+script = ExtResource("1")
+id = &"dog_ball"
+title = "Tennisball"
+description = "Zum Werfen. Dein Hund bringt ihn dir zurück!"
+category = 3
+price = 25
+model = ExtResource("2")
+icon = ExtResource("3")
+effects = Dictionary[StringName, float]({&"joy": 22.0, &"affection": 4.0})
+habitat = &"garden"
+made_for = &"dog_yard"
+kind = 1
+girth = 0.095
+notice = 6.5
+hint = "Tennisball – Zieh ihn über die Wiese und lass ihn im Schwung los. Dein Hund holt ihn!"
+rolls = true
+styles = Dictionary[StringName, ExtResource("s")]({&"aussie": ExtResource("s0"), &"arctic_fox": ExtResource("s1"), &"cat": ExtResource("s2")})

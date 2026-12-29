@@ -1,0 +1,342 @@
+[gd_resource type="Resource" script_class="AnimalData" format=3]
+
+[ext_resource type="Script" path="res://game/data/animal_data.gd" id="1"]
+[ext_resource type="Resource" path="res://game/data/habitats/dog_yard.tres" id="3"]
+[ext_resource type="Texture2D" path="res://game/icons/pet_aussie.png" id="4"]
+[ext_resource type="Script" path="res://game/data/look_data.gd" id="6"]
+[ext_resource type="Script" path="res://game/data/look_part.gd" id="7"]
+[ext_resource type="Script" path="res://game/data/coat_colors.gd" id="8"]
+[ext_resource type="Resource" path="res://game/data/tricks/sit.tres" id="t_sit"]
+[ext_resource type="Resource" path="res://game/data/tricks/paw.tres" id="t_paw"]
+[ext_resource type="Resource" path="res://game/data/tricks/speak.tres" id="t_speak"]
+[ext_resource type="Resource" path="res://game/data/tricks/pretty.tres" id="t_pretty"]
+[ext_resource type="Resource" path="res://game/data/tricks/roll.tres" id="t_roll"]
+[ext_resource type="Resource" path="res://game/data/tricks/dance.tres" id="t_dance"]
+[ext_resource type="Script" path="res://game/data/trick_data.gd" id="t"]
+
+[sub_resource type="Resource" id="blue_merle"]
+script = ExtResource("8")
+id = &"blue_merle"
+title = "Blue Merle"
+swatch = Array[Color]([Color(0.663, 0.694, 0.741, 1), Color(0.263, 0.251, 0.247, 1), Color(1.000, 0.984, 0.953, 1)])
+ground = Color(0.663, 0.694, 0.741, 1)
+spots = Color(0.263, 0.251, 0.247, 1)
+copper = Color(0.816, 0.541, 0.322, 1)
+white = Color(1.000, 0.984, 0.953, 1)
+
+[sub_resource type="Resource" id="red_merle"]
+script = ExtResource("8")
+id = &"red_merle"
+title = "Red Merle"
+swatch = Array[Color]([Color(0.902, 0.749, 0.616, 1), Color(0.604, 0.325, 0.204, 1), Color(1.000, 0.984, 0.953, 1)])
+ground = Color(0.902, 0.749, 0.616, 1)
+spots = Color(0.588, 0.314, 0.184, 1)
+copper = Color(0.851, 0.604, 0.388, 1)
+white = Color(1.000, 0.984, 0.953, 1)
+nose = Color(0.478, 0.267, 0.220, 1)
+
+[sub_resource type="Resource" id="black_tri"]
+script = ExtResource("8")
+id = &"black_tri"
+title = "Black Tricolor"
+swatch = Array[Color]([Color(0.263, 0.251, 0.247, 1), Color(0.816, 0.541, 0.322, 1), Color(1.000, 0.984, 0.953, 1)])
+ground = Color(0.263, 0.251, 0.247, 1)
+copper = Color(0.816, 0.541, 0.322, 1)
+white = Color(1.000, 0.984, 0.953, 1)
+
+[sub_resource type="Resource" id="red_tri"]
+script = ExtResource("8")
+id = &"red_tri"
+title = "Red Tricolor"
+swatch = Array[Color]([Color(0.576, 0.286, 0.173, 1), Color(0.875, 0.635, 0.408, 1), Color(1.000, 0.984, 0.953, 1)])
+ground = Color(0.576, 0.286, 0.173, 1)
+copper = Color(0.875, 0.635, 0.408, 1)
+white = Color(1.000, 0.984, 0.953, 1)
+nose = Color(0.478, 0.267, 0.220, 1)
+
+[sub_resource type="Resource" id="black_white"]
+script = ExtResource("8")
+id = &"black_white"
+title = "Black and White"
+swatch = Array[Color]([Color(0.263, 0.251, 0.247, 1), Color(1.000, 0.984, 0.953, 1)])
+ground = Color(0.263, 0.251, 0.247, 1)
+white = Color(1.000, 0.984, 0.953, 1)
+
+[sub_resource type="Resource" id="red_white"]
+script = ExtResource("8")
+id = &"red_white"
+title = "Red and White"
+swatch = Array[Color]([Color(0.639, 0.333, 0.184, 1), Color(1.000, 0.984, 0.953, 1)])
+ground = Color(0.639, 0.333, 0.184, 1)
+white = Color(1.000, 0.984, 0.953, 1)
+nose = Color(0.478, 0.267, 0.220, 1)
+
+[sub_resource type="Resource" id="solid_black"]
+script = ExtResource("8")
+id = &"solid_black"
+title = "Schwarz"
+swatch = Array[Color]([Color(0.263, 0.251, 0.247, 1)])
+ground = Color(0.263, 0.251, 0.247, 1)
+
+[sub_resource type="Resource" id="solid_brown"]
+script = ExtResource("8")
+id = &"solid_brown"
+title = "Braun"
+swatch = Array[Color]([Color(0.490, 0.290, 0.200, 1)])
+ground = Color(0.490, 0.290, 0.200, 1)
+nose = Color(0.478, 0.267, 0.220, 1)
+
+[sub_resource type="Resource" id="solid_red"]
+script = ExtResource("8")
+id = &"solid_red"
+title = "Rot"
+swatch = Array[Color]([Color(0.722, 0.388, 0.227, 1)])
+ground = Color(0.722, 0.388, 0.227, 1)
+nose = Color(0.478, 0.267, 0.220, 1)
+
+[sub_resource type="Resource" id="solid_gold"]
+script = ExtResource("8")
+id = &"solid_gold"
+title = "Gold"
+swatch = Array[Color]([Color(0.914, 0.714, 0.435, 1)])
+ground = Color(0.914, 0.714, 0.435, 1)
+
+[sub_resource type="Resource" id="solid_cream"]
+script = ExtResource("8")
+id = &"solid_cream"
+title = "Creme"
+swatch = Array[Color]([Color(0.965, 0.886, 0.753, 1)])
+ground = Color(0.965, 0.886, 0.753, 1)
+
+[sub_resource type="Resource" id="solid_grey"]
+script = ExtResource("8")
+id = &"solid_grey"
+title = "Grau"
+swatch = Array[Color]([Color(0.647, 0.671, 0.710, 1)])
+ground = Color(0.647, 0.671, 0.710, 1)
+
+[sub_resource type="Resource" id="solid_white"]
+script = ExtResource("8")
+id = &"solid_white"
+title = "Weiß"
+swatch = Array[Color]([Color(1.000, 0.984, 0.953, 1)])
+ground = Color(1.000, 0.984, 0.953, 1)
+
+[sub_resource type="Resource" id="part_coat"]
+script = ExtResource("7")
+id = &"coat"
+title = "Fell"
+choices = Array[ExtResource("6")]([SubResource("blue_merle"), SubResource("red_merle"), SubResource("black_tri"), SubResource("red_tri"), SubResource("black_white"), SubResource("red_white"), SubResource("solid_black"), SubResource("solid_brown"), SubResource("solid_red"), SubResource("solid_gold"), SubResource("solid_cream"), SubResource("solid_grey"), SubResource("solid_white")])
+
+[sub_resource type="Resource" id="spots_patches"]
+script = ExtResource("8")
+id = &"patches"
+title = "Wolken"
+swatch = Array[Color]([Color(0.663, 0.694, 0.741, 1), Color(0.263, 0.251, 0.247, 1)])
+layout = 0
+
+[sub_resource type="Resource" id="spots_speckles"]
+script = ExtResource("8")
+id = &"speckles"
+title = "Sprenkel"
+swatch = Array[Color]([Color(0.663, 0.694, 0.741, 1), Color(0.663, 0.694, 0.741, 1), Color(0.263, 0.251, 0.247, 1)])
+layout = 1
+
+[sub_resource type="Resource" id="spots_large"]
+script = ExtResource("8")
+id = &"large"
+title = "Große Flecken"
+swatch = Array[Color]([Color(0.663, 0.694, 0.741, 1), Color(0.263, 0.251, 0.247, 1)])
+layout = 2
+
+[sub_resource type="Resource" id="part_spots"]
+script = ExtResource("7")
+id = &"spots"
+title = "Merle-Flecken"
+choices = Array[ExtResource("6")]([SubResource("spots_patches"), SubResource("spots_speckles"), SubResource("spots_large")])
+
+[sub_resource type="Resource" id="area_same"]
+script = ExtResource("8")
+id = &"same"
+title = "wie das Fell"
+swatch = Array[Color]([Color(0.945, 0.894, 0.816, 1), Color(0.851, 0.769, 0.643, 1)])
+
+[sub_resource type="Resource" id="area_white"]
+script = ExtResource("8")
+id = &"white"
+title = "Weiß"
+swatch = Array[Color]([Color(1.000, 0.984, 0.953, 1)])
+ground = Color(1.000, 0.984, 0.953, 1)
+
+[sub_resource type="Resource" id="area_black"]
+script = ExtResource("8")
+id = &"black"
+title = "Schwarz"
+swatch = Array[Color]([Color(0.263, 0.251, 0.247, 1)])
+ground = Color(0.263, 0.251, 0.247, 1)
+
+[sub_resource type="Resource" id="area_brown"]
+script = ExtResource("8")
+id = &"brown"
+title = "Braun"
+swatch = Array[Color]([Color(0.490, 0.290, 0.200, 1)])
+ground = Color(0.490, 0.290, 0.200, 1)
+
+[sub_resource type="Resource" id="area_copper"]
+script = ExtResource("8")
+id = &"copper"
+title = "Kupfer"
+swatch = Array[Color]([Color(0.816, 0.541, 0.322, 1)])
+ground = Color(0.816, 0.541, 0.322, 1)
+
+[sub_resource type="Resource" id="area_gold"]
+script = ExtResource("8")
+id = &"gold"
+title = "Gold"
+swatch = Array[Color]([Color(0.914, 0.714, 0.435, 1)])
+ground = Color(0.914, 0.714, 0.435, 1)
+
+[sub_resource type="Resource" id="area_grey"]
+script = ExtResource("8")
+id = &"grey"
+title = "Grau"
+swatch = Array[Color]([Color(0.647, 0.671, 0.710, 1)])
+ground = Color(0.647, 0.671, 0.710, 1)
+
+[sub_resource type="Resource" id="area_blue_merle"]
+script = ExtResource("8")
+id = &"blue_merle"
+title = "Blue Merle"
+swatch = Array[Color]([Color(0.663, 0.694, 0.741, 1), Color(0.263, 0.251, 0.247, 1)])
+ground = Color(0.663, 0.694, 0.741, 1)
+spots = Color(0.263, 0.251, 0.247, 1)
+
+[sub_resource type="Resource" id="area_red_merle"]
+script = ExtResource("8")
+id = &"red_merle"
+title = "Red Merle"
+swatch = Array[Color]([Color(0.902, 0.749, 0.616, 1), Color(0.588, 0.314, 0.184, 1)])
+ground = Color(0.902, 0.749, 0.616, 1)
+spots = Color(0.588, 0.314, 0.184, 1)
+
+[sub_resource type="Resource" id="part_back"]
+script = ExtResource("7")
+id = &"back"
+surprise = 0.14
+title = "Rücken"
+choices = Array[ExtResource("6")]([SubResource("area_same"), SubResource("area_white"), SubResource("area_black"), SubResource("area_brown"), SubResource("area_copper"), SubResource("area_gold"), SubResource("area_grey"), SubResource("area_blue_merle"), SubResource("area_red_merle")])
+
+[sub_resource type="Resource" id="part_head"]
+script = ExtResource("7")
+id = &"head"
+surprise = 0.14
+title = "Kopf"
+choices = Array[ExtResource("6")]([SubResource("area_same"), SubResource("area_white"), SubResource("area_black"), SubResource("area_brown"), SubResource("area_copper"), SubResource("area_gold"), SubResource("area_grey"), SubResource("area_blue_merle"), SubResource("area_red_merle")])
+
+[sub_resource type="Resource" id="part_face"]
+script = ExtResource("7")
+id = &"face"
+surprise = 0.14
+title = "Gesicht"
+choices = Array[ExtResource("6")]([SubResource("area_same"), SubResource("area_white"), SubResource("area_black"), SubResource("area_brown"), SubResource("area_copper"), SubResource("area_gold"), SubResource("area_grey"), SubResource("area_blue_merle"), SubResource("area_red_merle")])
+
+[sub_resource type="Resource" id="part_chest"]
+script = ExtResource("7")
+id = &"chest"
+surprise = 0.14
+title = "Brust"
+choices = Array[ExtResource("6")]([SubResource("area_same"), SubResource("area_white"), SubResource("area_black"), SubResource("area_brown"), SubResource("area_copper"), SubResource("area_gold"), SubResource("area_grey"), SubResource("area_blue_merle"), SubResource("area_red_merle")])
+
+[sub_resource type="Resource" id="part_legs"]
+script = ExtResource("7")
+id = &"legs"
+surprise = 0.14
+title = "Beine"
+choices = Array[ExtResource("6")]([SubResource("area_same"), SubResource("area_white"), SubResource("area_black"), SubResource("area_brown"), SubResource("area_copper"), SubResource("area_gold"), SubResource("area_grey"), SubResource("area_blue_merle"), SubResource("area_red_merle")])
+
+[sub_resource type="Resource" id="part_paws"]
+script = ExtResource("7")
+id = &"paws"
+surprise = 0.14
+title = "Pfoten"
+choices = Array[ExtResource("6")]([SubResource("area_same"), SubResource("area_white"), SubResource("area_black"), SubResource("area_brown"), SubResource("area_copper"), SubResource("area_gold"), SubResource("area_grey"), SubResource("area_blue_merle"), SubResource("area_red_merle")])
+
+[sub_resource type="Resource" id="eye_brown"]
+script = ExtResource("6")
+id = &"brown"
+title = "Braun"
+swatch = Array[Color]([Color(0.659, 0.408, 0.227, 1), Color(0.290, 0.165, 0.102, 1)])
+
+[sub_resource type="Resource" id="eye_dark_brown"]
+script = ExtResource("6")
+id = &"dark_brown"
+title = "Dunkelbraun"
+swatch = Array[Color]([Color(0.420, 0.235, 0.145, 1), Color(0.165, 0.090, 0.071, 1)])
+texture_path = "res://animals/aussie/looks/eyes_dark_brown.png"
+
+[sub_resource type="Resource" id="eye_blue"]
+script = ExtResource("6")
+id = &"blue"
+title = "Blau"
+swatch = Array[Color]([Color(0.361, 0.671, 0.937, 1), Color(0.110, 0.271, 0.463, 1)])
+texture_path = "res://animals/aussie/looks/eyes_blue.png"
+
+[sub_resource type="Resource" id="eye_light_blue"]
+script = ExtResource("6")
+id = &"light_blue"
+title = "Hellblau"
+swatch = Array[Color]([Color(0.761, 0.925, 1.000, 1), Color(0.435, 0.616, 0.741, 1)])
+texture_path = "res://animals/aussie/looks/eyes_light_blue.png"
+
+[sub_resource type="Resource" id="eye_amber"]
+script = ExtResource("6")
+id = &"amber"
+title = "Bernstein"
+swatch = Array[Color]([Color(0.965, 0.733, 0.275, 1), Color(0.588, 0.333, 0.098, 1)])
+texture_path = "res://animals/aussie/looks/eyes_amber.png"
+
+[sub_resource type="Resource" id="eye_green"]
+script = ExtResource("6")
+id = &"green"
+title = "Grün"
+swatch = Array[Color]([Color(0.588, 0.784, 0.416, 1), Color(0.173, 0.353, 0.227, 1)])
+texture_path = "res://animals/aussie/looks/eyes_green.png"
+
+[sub_resource type="Resource" id="part_eye_left"]
+script = ExtResource("7")
+id = &"eye_left"
+title = "Auge links"
+choices = Array[ExtResource("6")]([SubResource("eye_brown"), SubResource("eye_dark_brown"), SubResource("eye_blue"), SubResource("eye_light_blue"), SubResource("eye_amber"), SubResource("eye_green")])
+
+[sub_resource type="Resource" id="part_eye_right"]
+script = ExtResource("7")
+id = &"eye_right"
+surprise = 0.35
+like = &"eye_left"
+title = "Auge rechts"
+choices = Array[ExtResource("6")]([SubResource("eye_brown"), SubResource("eye_dark_brown"), SubResource("eye_blue"), SubResource("eye_light_blue"), SubResource("eye_amber"), SubResource("eye_green")])
+
+[resource]
+script = ExtResource("1")
+id = &"aussie"
+title = "Australian Shepherd"
+nickname = "Balu"
+name_ideas = Array[String](["Balu", "Bonnie", "Sky", "Rocky", "Luna", "Buddy", "Maja"])
+habitat = ExtResource("3")
+portrait = ExtResource("4")
+interactions = Array[StringName]([&"feed", &"drink", &"pet", &"brush", &"play", &"tricks", &"agility", &"sleep"])
+scene_path = "res://animals/aussie/aussie.tscn"
+skeleton_path = NodePath("Model/aussie_rig/Skeleton3D")
+fur_path = NodePath("BodyFur")
+goes_out = true
+at_most = 3
+walk_radius = 0.44
+touch_zones = Dictionary[StringName, float]({&"head": 0.28, &"nod": 0.27, &"neck": 0.2, &"chest": 0.2, &"spine": 0.19, &"hips": 0.19, &"tail_02": 0.12, &"tail_03": 0.14, &"tail_04": 0.16, &"tail_05": 0.17, &"tail_06": 0.17})
+head_zones = Array[StringName]([&"head", &"nod"])
+asleep_pace = 0.0
+absence_pace = 0.0
+voice = &"woof"
+collar_bone = &""
+coat_path = NodePath("Coat")
+looks = Array[ExtResource("7")]([SubResource("part_coat"), SubResource("part_spots"), SubResource("part_eye_left"), SubResource("part_eye_right"), SubResource("part_back"), SubResource("part_head"), SubResource("part_face"), SubResource("part_chest"), SubResource("part_legs"), SubResource("part_paws")])
+tricks = Array[ExtResource("t")]([ExtResource("t_sit"), ExtResource("t_paw"), ExtResource("t_speak"), ExtResource("t_pretty"), ExtResource("t_roll"), ExtResource("t_dance")])

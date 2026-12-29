@@ -56,6 +56,11 @@ var _settle_from := Vector2.ZERO
 var _settle_yaw := 0.0
 
 
+## Dorthin ist es unterwegs.
+func goal() -> Vector2:
+	return _goal
+
+
 func is_busy() -> bool:
 	return _phase != Phase.IDLE
 

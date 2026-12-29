@@ -1,0 +1,134 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://animals/aussie/model/aussie.glb" id="1_model"]
+[ext_resource type="Script" path="res://animals/cat/dyed_fur.gd" id="2_fur"]
+[ext_resource type="Script" path="res://game/pet/coat_painter.gd" id="9_coat"]
+[ext_resource type="Script" path="res://shared/animation/idle_life.gd" id="3_idle"]
+
+[ext_resource type="Script" path="res://shared/animation/mood.gd" id="4_mood"]
+[ext_resource type="Script" path="res://shared/animation/mood_layer.gd" id="5_layer"]
+[ext_resource type="Script" path="res://shared/fur/fur_motion.gd" id="6_motion"]
+[ext_resource type="Script" path="res://shared/fur/fur_quality.gd" id="7_quality"]
+[ext_resource type="Script" path="res://shared/animation/curve_layer.gd" id="8_curve"]
+
+[ext_resource type="Texture2D" path="res://animals/aussie/looks/merle.png" id="10"]
+[ext_resource type="Texture2D" path="res://animals/aussie/looks/marks.png" id="11"]
+[ext_resource type="Texture2D" path="res://animals/aussie/looks/coat_areas.png" id="12"]
+[ext_resource type="Texture2D" path="res://animals/aussie/looks/leg_areas.png" id="13"]
+
+[sub_resource type="Resource" id="happy"]
+script = ExtResource("4_mood")
+name = &"happy"
+pose = &"mood_happy"
+shapes = Dictionary[StringName, float]({&"brow_raise": 0.5, &"mouth_smile": 1.0})
+wag_degrees = 16.0
+wag_speed = 2.6
+
+[sub_resource type="Resource" id="curious"]
+script = ExtResource("4_mood")
+name = &"curious"
+pose = &"mood_curious"
+shapes = Dictionary[StringName, float]({&"brow_raise": 1.0})
+wag_degrees = 8.0
+wag_speed = 1.8
+head_tilt = 20.0
+
+[sub_resource type="Resource" id="sad"]
+script = ExtResource("4_mood")
+name = &"sad"
+pose = &"mood_sad"
+shapes = Dictionary[StringName, float]({&"brow_worry": 1.0, &"mouth_frown": 1.0})
+
+[sub_resource type="Resource" id="tired"]
+script = ExtResource("4_mood")
+name = &"tired"
+pose = &"mood_tired"
+shapes = Dictionary[StringName, float]({&"brow_worry": 0.7, &"mouth_frown": 0.35})
+blend_time = 1.2
+doze = 13.0
+opening_gesture = &"yawn"
+
+[sub_resource type="Resource" id="startled"]
+script = ExtResource("4_mood")
+name = &"startled"
+pose = &"mood_startled"
+shapes = Dictionary[StringName, float]({&"brow_raise": 0.6, &"brow_worry": 1.0, &"mouth_frown": 1.0})
+blend_time = 0.12
+tremble = 0.5
+bristle = 1.0
+
+[sub_resource type="Resource" id="offended"]
+script = ExtResource("4_mood")
+name = &"offended"
+pose = &"mood_offended"
+shapes = Dictionary[StringName, float]({&"brow_worry": -0.45, &"mouth_frown": 0.8})
+wag_degrees = 0.0
+wag_speed = 1.0
+look_away = 40.0
+
+[node name="Aussie" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1_model")]
+
+[node name="BodyFur" type="Node" parent="." node_paths=PackedStringArray("target")]
+script = ExtResource("2_fur")
+target = NodePath("../Model/aussie_rig/Skeleton3D/aussie_body")
+
+[node name="EyelidFur" type="Node" parent="." node_paths=PackedStringArray("target")]
+script = ExtResource("2_fur")
+target = NodePath("../Model/aussie_rig/Skeleton3D/aussie_eyelids")
+layers = 8
+
+[node name="IdleLife" type="Node" parent="." node_paths=PackedStringArray("player", "body")]
+script = ExtResource("3_idle")
+player = NodePath("../Model/AnimationPlayer")
+body = NodePath("..")
+postures = Array[StringName]([&"run", &"walk", &"stand", &"sit", &"lie", &"sleep"])
+loops = Array[StringName]([&"run", &"walk", &"idle", &"sit", &"lie", &"sleep"])
+run_speed = 1.5
+walk_speed = 0.383
+transitions_down = Array[StringName]([&"run_stop", &"walk_stop", &"sit_down", &"lie_down", &"curl_up"])
+transitions_up = Array[StringName]([&"run_start", &"walk_start", &"stand_up", &"get_up", &"wake_up"])
+twitches = Array[StringName]([&"ear_twitch_L", &"ear_twitch_R"])
+random_gestures = Array[StringName]([&"pant", &"lick", &"yawn"])
+gesture_after_sleep = &"yawn"
+act_after_sleep = &"stretch"
+
+[node name="MoodLayer" type="Node" parent="." node_paths=PackedStringArray("life", "skeleton")]
+script = ExtResource("5_layer")
+life = NodePath("../IdleLife")
+skeleton = NodePath("../Model/aussie_rig/Skeleton3D")
+moods = Array[ExtResource("4_mood")]([SubResource("happy"), SubResource("curious"), SubResource("sad"), SubResource("tired"), SubResource("startled"), SubResource("offended")])
+tail_bones = PackedStringArray("tail_01", "tail_02", "tail_03", "tail_04", "tail_05", "tail_06")
+wag_in = Dictionary[StringName, float]({&"sit": 0.4, &"lie": 0.3, &"sleep": 0.0, &"walk": 0.5, &"run": 0.2})
+
+[node name="CurveLayer" type="Node" parent="." node_paths=PackedStringArray("life", "skeleton")]
+script = ExtResource("8_curve")
+life = NodePath("../IdleLife")
+skeleton = NodePath("../Model/aussie_rig/Skeleton3D")
+feet = PackedStringArray("front_paw_L", "front_paw_R", "hind_paw_L", "hind_paw_R")
+bends = Dictionary[StringName, float]({&"hips": -4.0, &"spine": 4.0, &"chest": 4.0})
+looks = Dictionary[StringName, float]({&"neck": 10.0, &"nod": 10.0})
+tail_bones = PackedStringArray("tail_01", "tail_02", "tail_03", "tail_04", "tail_05", "tail_06")
+
+[node name="FurMotion" type="Node" parent="." node_paths=PackedStringArray("skeleton", "meshes")]
+script = ExtResource("6_motion")
+skeleton = NodePath("../Model/aussie_rig/Skeleton3D")
+meshes = [NodePath("../Model/aussie_rig/Skeleton3D/aussie_body")]
+points = Dictionary[StringName, Vector4]({&"chest": Vector4(0, 0.34, 0.08, 0.14), &"head": Vector4(0, 0.6, 0.2, 0.2), &"hips": Vector4(0, 0.27, -0.2, 0.14), &"tail_02": Vector4(0, 0.29, -0.47, 0.12), &"tail_04": Vector4(0, 0.48, -0.65, 0.12), &"tail_06": Vector4(0, 0.74, -0.61, 0.13)})
+
+[node name="FurQuality" type="Node" parent="." node_paths=PackedStringArray("furs", "target")]
+script = ExtResource("7_quality")
+furs = [NodePath("../BodyFur"), NodePath("../EyelidFur")]
+target = NodePath("../Model/aussie_rig/Skeleton3D/aussie_body")
+
+[node name="Coat" type="Node" parent="." node_paths=PackedStringArray("body", "lids", "nose")]
+script = ExtResource("9_coat")
+body = NodePath("../BodyFur")
+lids = NodePath("../EyelidFur")
+nose = NodePath("../Model/aussie_rig/Skeleton3D/aussie_nose")
+eyes = Dictionary[StringName, NodePath]({&"eye_left": NodePath("../Model/aussie_rig/Skeleton3D/aussie_eye_L"), &"eye_right": NodePath("../Model/aussie_rig/Skeleton3D/aussie_eye_R")})
+merle = ExtResource("10")
+marks = ExtResource("11")
+areas_a = ExtResource("12")
+areas_b = ExtResource("13")

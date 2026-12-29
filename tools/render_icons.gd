@@ -8,11 +8,15 @@ const OUT := "res://game/icons"
 const COMBINED := {"bowl_dry": ["bowl_ceramic", "fill_dry"], "bowl_full": ["bowl_water", "water_fill"]}
 const SKIP := ["water_fill", "water_stream", "foam", "window", "picture", "picture_heart", "fill_dry", "fill_wet", "fill_fish", "fill_biscuit", "fill_premium", "cage", "pen", "cat_corner", "toy_feather_held", "toy_ribbon_held", "toy_hoop_held", "toy_bubbles_held", "garden_scene", "garden_house", "butterfly"]
 ## Blick von oben statt von schraeg vorn.
-const FROM_ABOVE := ["rug_round", "rug_long", "toy_feather", "toy_ribbon", "toy_hoop", "food_mat", "cat_deco_rug", "cat_scratch_board"]
+const FROM_ABOVE := ["rug_round", "rug_long", "toy_feather", "toy_ribbon", "toy_hoop", "food_mat", "cat_deco_rug", "cat_scratch_board", "dog_frisbee"]
 ## Portraets der Tiere.
 const PETS := {"pet_arctic_fox": "res://animals/arctic_fox/arctic_fox.tscn", "pet_hamster": "res://animals/hamster/hamster.tscn", "pet_goldfish": "res://animals/goldfish/goldfish.tscn", "pet_parrot": "res://animals/parrot/parrot.tscn",
 		"pet_guppy": "res://animals/guppy/guppy.tscn", "pet_betta": "res://animals/betta/betta.tscn", "pet_neon": "res://animals/neon/neon.tscn", "pet_platy": "res://animals/platy/platy.tscn",
-		"pet_cory": "res://animals/cory/cory.tscn", "pet_guinea_pig": "res://animals/guinea_pig/guinea_pig.tscn", "pet_cat": "res://animals/cat/cat.tscn"}
+		"pet_cory": "res://animals/cory/cory.tscn", "pet_guinea_pig": "res://animals/guinea_pig/guinea_pig.tscn", "pet_cat": "res://animals/cat/cat.tscn", "pet_aussie": "res://animals/aussie/aussie.tscn"}
+## Der Hund mitten im Kunststueck: Clip und Zeitpunkt.
+const TRICKS := {"trick_sit": [&"sit", 0.0], "trick_paw": [&"give_paw", 2.2], "trick_speak": [&"bark", 0.5], "trick_pretty": [&"sit_pretty", 2.2], "trick_roll": [&"roll", 1.9], "trick_dance": [&"joy", 0.9]}
+## Mit mehr Moeglichkeiten fotografiert das Spiel selbst (LookPortrait).
+const MOST_LOOKS := 60
 const FRONTAL := ["place_garden", "place_house", "heart", "friends", "star", "drop", "moon", "coin", "hand", "bag", "note", "free_flight", "tasks"]
 
 
@@ -60,7 +64,7 @@ func _initialize() -> void:
 	models["cat_corner"] = ["furniture/cat_corner.glb"]
 	for wheel: String in ["wheel_simple", "wheel_wood", "wheel_premium"]:
 		models[wheel] = []
-	for pet: String in PETS:
+	for pet: String in PETS.keys() + TRICKS.keys():
 		models[pet] = []
 	# Tiere, deren Farben man sich aussucht: ein Bild je Kombination, etwa looks/cat_red_blue
 	DirAccess.make_dir_recursive_absolute(OUT + "/looks")
@@ -69,7 +73,7 @@ func _initialize() -> void:
 		if animal == null:
 			quit(1)
 			return
-		if not animal.has_choice():
+		if not animal.has_choice() or animal.looks.reduce(func(count: int, part: LookPart) -> int: return count * part.choices.size(), 1) > MOST_LOOKS:
 			continue
 		var mixes: Array[Dictionary] = [{}]
 		for part in animal.looks:
@@ -93,7 +97,7 @@ func _initialize() -> void:
 			stage.add_child(PropLook.create(load("res://game/models/" + part)))
 		if icon.begins_with("wheel_"):
 			stage.add_child((load("res://game/data/items/%s.tres" % icon) as FurnitureData).build())
-		elif PETS.has(icon) or _looks.has(icon):
+		elif PETS.has(icon) or TRICKS.has(icon) or _looks.has(icon):
 			await _portrait(icon, view, stage, camera, environment.environment)
 			continue
 		var swatch: bool = models[icon].is_empty() and stage.get_child_count() == 0
@@ -144,10 +148,16 @@ func _is_part(file: String) -> bool:
 
 ## Kopf und Schultern des Tiers von schraeg vorn.
 func _portrait(icon: String, view: SubViewport, stage: Node3D, camera: Camera3D, look: Environment) -> void:
-	var pet: Node3D = load(PETS[icon]).instantiate() if PETS.has(icon) else _looks[icon][0].scene.instantiate()
+	var pet: Node3D = load(PETS["pet_aussie" if TRICKS.has(icon) else icon]).instantiate() if PETS.has(icon) or TRICKS.has(icon) else _looks[icon][0].scene.instantiate()
 	stage.add_child(pet)
 	if _looks.has(icon):
 		(pet.get_node(_looks[icon][0].coat_path) as PetLook).wear(_looks[icon][1])
+	if icon == "pet_aussie" or TRICKS.has(icon):
+		var worn: Dictionary[StringName, StringName] = {}
+		var coat := pet.get_node(^"Coat") as CoatPainter
+		coat.wear((load("res://game/data/animals/aussie.tres") as AnimalData).looks_of(worn))
+		while not coat.is_painted():
+			await process_frame
 	(pet.get_node(^"IdleLife") as IdleLife).blink_pause = Vector2(99, 99)
 	if pet.has_node(^"FurQuality"):
 		(pet.get_node(^"FurQuality") as FurQuality).level = FurQuality.Level.HIGH
@@ -166,6 +176,17 @@ func _portrait(icon: String, view: SubViewport, stage: Node3D, camera: Camera3D,
 	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	for i in 12:
 		await process_frame
+	if TRICKS.has(icon):
+		var life := pet.get_node(^"IdleLife") as IdleLife
+		life.process_mode = Node.PROCESS_MODE_DISABLED
+		for other in pet.find_children("*", "AnimationPlayer", true, false):
+			(other as AnimationPlayer).active = false
+		var player := life.player
+		player.active = true
+		player.play(TRICKS[icon][0])
+		player.seek(TRICKS[icon][1], true)
+		player.pause()
+		camera.look_at_from_position(Vector3(1.0, 0.8, 3.1), Vector3(0.0, 0.40, 0.0))
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	for i in 2:
 		await RenderingServer.frame_post_draw

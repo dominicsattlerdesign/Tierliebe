@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/garden/dog_house.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/dog_house.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"dog_house"
+title = "Blockhütte"
+description = "Gemütliche Hundehütte mit Veranda und blauem Dach."
+category = 7
+price = 180
+icon = ExtResource("3")
+habitat = &"garden"
+made_for = &"dog_yard"
+model = ExtResource("2")
+footprint = Vector2(1.86, 2.2)
+optional = true
+role = &"bed"
+entrance = 1.62
+surface_height = 0.08

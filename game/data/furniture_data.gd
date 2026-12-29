@@ -23,6 +23,8 @@ static var _heights: Dictionary[StringName, Vector2] = {}
 @export var hooks: Array[Vector3] = []
 ## Sitzplaetze fuer Voegel: Oberkante der Stange. Stangen laufen laengs X. Fuer Kletterer: der Weg hinauf, Stufe fuer Stufe.
 @export var perches: Array[Vector3] = []
+## Slalom: wo die Stangen laengs X stehen, in gleichem Abstand.
+@export var poles := PackedFloat32Array()
 ## Die Sitzplaetze sind flach (Brett, Sofalehne): Die Zehen greifen nicht, und der Schwanz haengt nicht herab.
 @export var perches_flat := false
 ## Feste Teile fuer Fliegende, etwa nur der Stamm eines Baums; leer = der ganze Umriss.

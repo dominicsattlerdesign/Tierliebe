@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://game/data/styles/plush_arctic_fox.tres" id="s0"]
 [ext_resource type="Resource" path="res://game/data/styles/plush_cat.tres" id="s1"]
 [ext_resource type="Script" path="res://game/data/play_style.gd" id="s"]
+[ext_resource type="Resource" path="res://game/data/styles/bone_aussie.tres" id="s_aussie"]
 
 [resource]
 script = ExtResource("1")
@@ -23,4 +24,4 @@ girth = 0.2
 hover = 0.0
 hint = "Seilknochen – Zieh ihn zu deinen Tieren."
 catch_text = ""
-styles = Dictionary[StringName, ExtResource("s")]({&"arctic_fox": ExtResource("s0"), &"cat": ExtResource("s1")})
+styles = Dictionary[StringName, ExtResource("s")]({&"arctic_fox": ExtResource("s0"), &"cat": ExtResource("s1"), &"aussie": ExtResource("s_aussie")})

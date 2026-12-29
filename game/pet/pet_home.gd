@@ -184,11 +184,20 @@ func surroundings() -> Furnishing:
 
 ## Im Wohnzimmer zu Hause oder in einem eigenen Gehege?
 func is_enclosure() -> bool:
-	return animal.habitat.scene_path != ""
+	return animal.habitat.scene_path != "" and not animal.habitat.lives_outside
+
+
+## Ist furnishing seine eigene Einrichtung oder die eines anderen?
+func has_own_furnishing() -> bool:
+	return host() == self
 
 
 func to_save() -> Dictionary:
-	return {"needs": needs.to_save(), "bond": bond.points, "furniture": furnishing.to_save(), "feeding": feeding.to_save()}
+	var out := {"needs": needs.to_save(), "bond": bond.points, "furniture": furnishing.to_save(), "feeding": feeding.to_save()}
+	var tricks := brain.get_node_or_null(^"Tricks") as PracticeTricks
+	if tricks != null:
+		out["tricks"] = tricks.to_save()
+	return out
 
 
 func from_save(saved: Dictionary) -> void:
@@ -196,4 +205,7 @@ func from_save(saved: Dictionary) -> void:
 		if saved.get(part[0]) is Dictionary:
 			part[1].from_save(saved[part[0]])
 	bond.points = maxf(float(saved.get("bond", 0.0)), 0.0)
+	var tricks := brain.get_node_or_null(^"Tricks") as PracticeTricks
+	if tricks != null and saved.get("tricks") is Dictionary:
+		tricks.from_save(saved.tricks)
 	feeding.rebuild()

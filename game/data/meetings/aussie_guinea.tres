@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="MeetingData" format=3]
+
+[ext_resource type="Script" path="res://game/data/meeting_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"aussie_guinea"
+animal_a = &"aussie"
+animal_b = &"guinea_pig"
+from_value = 0.0
+to_value = 100.0
+outdoors_only = false
+weight = 1.0
+gain = 4.0
+steps_a = Array[String](["go", "look", "meet", "mood:curious", "sit", "clip:tilt", "wait:3"])
+steps_b = Array[String](["go", "look", "meet", "mood:curious", "clip:peek", "wait:1.5", "clip:wheek"])
+tells = "%a wacht über %b, ganz leise und mit Abstand."

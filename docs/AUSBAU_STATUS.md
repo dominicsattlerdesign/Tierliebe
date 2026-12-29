@@ -234,6 +234,29 @@ Geprüft mit `tests/test_world.gd`, `tests/test_cat_home.gd` (fünfter Teil) und
 
 Geprüft mit `tests/test_garden.gd` (fünf Teile) und allen früheren Prüfungen. Auf dem Handy nicht gemessen.
 
+### Phase 3: Australian Shepherd (Prototyp 40)
+
+![Australian Shepherd im Garten](bilder/aussie.png)
+
+![Aussehen aussuchen](bilder/aussie_aussehen.png)
+
+![Parcours, Apportieren und Tricks](bilder/aussie_parcours.png)
+
+- **Eigenes Modell** aus der Werkstatt des Polarfuchses: dichtes Fell, buschige Rute, Klappohren, 69 Bewegungen
+- **Aussehen vor dem Kauf:** 13 Fellfarben, darunter Blue Merle, Red Merle und Tricolor, drei Arten von Merle-Flecken, sechs Bereiche
+  einzeln färbbar, sechs Augenfarben, links und rechts getrennt. Später änderbar, je Hund gespeichert
+- **Wohnt im Garten:** Blockhütte, Kuschelbett, Näpfe, Spielzeugkorb, Hürde und Slalom bringt er mit; Sprungreifen, Tunnel, Podest,
+  Wurfscheibe und Futter gibt es im Shop unter „Hund“. Bis zu drei Hunde teilen sich den Garten
+- **Apportieren:** Er rennt dem geworfenen Ball oder der Wurfscheibe nach und bringt sie im Maul zurück. Manchmal holt er selbst ein
+  Spielzeug aus dem Korb
+- **Parcours:** Er läuft alles ab, was auf der Wiese steht
+- **Tricks:** Sitz, Pfote, Gib Laut, Männchen, Rolle, Tanzen. Sie brauchen Übung und bleiben dann für immer
+- **Wesen:** hütet Fuchs und Katze in weitem Bogen, dreht Runden am Zaun, bellt, hechelt, legt den Kopf schief. Elf eigene
+  Begegnungen mit den anderen Tieren, drei neue Tagesaufgaben
+- **Unverändert:** alle anderen Tiermodelle und Animationen
+
+Geprüft mit `tests/test_aussie.gd`, `tests/test_aussie_home.gd` (sechs Teile) und allen früheren Prüfungen. Auf dem Handy nicht gemessen.
+
 ## Architektur in Kürze
 
 | Teil | Wie es weitergeht |
@@ -249,5 +272,8 @@ Geprüft mit `tests/test_garden.gd` (fünf Teile) und allen früheren Prüfungen
 | `LookPart`, `PetLook`, `LookEditor` | Aussehen: was man aussuchen kann, wie es ans Modell kommt, das Fenster dazu |
 | `WorldMap`, `Doorway` | mehrere Bereiche mit Türen; für die Tiere eine gewöhnliche `RoomMap` |
 | `Outdoors`, `Outing`, `Garden` | welcher Bereich zu sehen ist; wie ein Tier hinausgeht (`AnimalData.goes_out`); Landschaft und Einrichtung |
+| `GardenHome` | Tiere, die im Garten wohnen (`HabitatData.lives_outside`) |
+| `CoatPainter`, `LookPortrait` | Fell aus Masken und Farben gemalt; Bild für den Knopf fotografiert |
+| `RunCourse`, `PracticeTricks`, `TrickData` | Parcours aus beliebigen Stationen; Tricks üben |
 | `OutdoorActivity` | was Tiere im Garten tun, für jede Tierart dasselbe |
 | `Deeds`, `CoinBook`, `DailyTasks` | was geschah, was es wert ist (einzige Stelle, die Münzen verdienen lässt), Tagesaufgaben |

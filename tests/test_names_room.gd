@@ -257,6 +257,10 @@ func _test_big_room() -> void:
 	for home in room.homes:
 		room.visit(home)
 		await _seconds(1.6)
+		# In den Garten und zurueck faehrt die Kamera laenger
+		while rig.is_gliding():
+			await process_frame
+		await _seconds(0.5)
 		var at := rig.camera.unproject_position(home.pet.model.global_position)
 		_check(root.get_visible_rect().has_point(at), "%s ist beim Besuch im Bild" % home.pet_name)
 	room.visit(room.home)

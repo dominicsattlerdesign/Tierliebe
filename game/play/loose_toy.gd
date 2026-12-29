@@ -86,7 +86,10 @@ func _process(delta: float) -> void:
 func _fly(delta: float) -> void:
 	if ground.is_water():
 		speed = Vector3(speed.x, maxf(speed.y + GRAVITY_INSIDE * delta - 4.0 * delta, -SINKS), speed.z)
-	speed.y -= (GRAVITY if nest() == null else GRAVITY_INSIDE) * delta
+	var glides: float = item.glides if item is ToyData and position.y > ground.base_at(spot()) + 0.05 else 0.0
+	speed.y -= (GRAVITY if nest() == null else GRAVITY_INSIDE) * (1.0 - glides) * delta
+	if glides > 0.0:
+		_model.rotate_y(speed.length() * 4.0 * delta)
 	var next := position + speed * delta
 	var bottom := position.y - rest_height()
 	# An Moebeln und Waenden abprallen, jede Achse fuer sich

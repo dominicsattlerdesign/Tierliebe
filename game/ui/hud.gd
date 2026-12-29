@@ -10,6 +10,7 @@ signal visit_wanted(home: PetHome)
 const CARE_BUTTONS: Dictionary[StringName, Array] = {
 	&"feed": ["bowl_dry", "Füttern"], &"drink": ["drop", "Trinken"], &"pet": ["hand", "Streicheln"], &"brush": ["brush", "Pflegen"],
 	&"play": ["toy_ball", "Spielen"], &"toys": ["toy_busy", "Allein spielen"], &"wheel": ["wheel_wood", "Laufrad"], &"hay": ["pig_hay_rack", "Heu"],
+	&"tricks": ["trick_paw", "Tricks"], &"agility": ["dog_hurdle", "Parcours"],
 	&"scratch": ["cat_scratch_post", "Kratzen"], &"climb": ["cat_tree_big", "Klettern"],
 	&"swing": ["swing_bird", "Schaukeln"], &"talk": ["note", "Plappern"], &"fly": ["free_flight", "Freiflug"],
 	&"bedding": ["litter_paper", "Einstreu"], &"watch": ["pet_goldfish", "Zuschauen"], &"clean": ["sponge", "Putzen"],
@@ -31,13 +32,15 @@ const ASKING: Dictionary[StringName, String] = {
 ## Kleine Bildrate unten links, nur zum Testen auf dem Handy.
 var show_frame_rate := false
 
-## Dafuer muss ein Vogel, der gerade frei fliegt, erst nach Hause.
-const AT_HOME: Array[StringName] = [&"feed", &"drink", &"toys", &"swing", &"sleep"]
+## Dafuer muss ein Vogel, der gerade frei fliegt, erst nach Hause, und wer im Garten wohnt, hinaus.
+const AT_HOME: Array[StringName] = [&"feed", &"drink", &"toys", &"swing", &"sleep", &"agility"]
 
 var home: PetHome
 var care: Care
 var outdoors: Outdoors
 var tray := ItemTray.new()
+## Was ein Tier vorfuehren kann.
+var tricks := TrickTray.new()
 var panel := ItemPanel.new()
 var friends := FriendsPanel.new()
 var names := NameDialog.new()
@@ -140,6 +143,14 @@ func add_home(new_home: PetHome) -> void:
 			_show_bond())
 	new_home.bond.level_up.connect(func(level: int) -> void: say("%s und du: Herz-Stufe %d!" % [new_home.pet_name, level], 5.0))
 	new_home.care.said.connect(say)
+	var practice := new_home.brain.get_node_or_null(^"Tricks") as PracticeTricks
+	if practice != null:
+		practice.tried.connect(func(trick: TrickData, worked: bool) -> void:
+			say(trick.tells % new_home.pet_name if worked else "%s überlegt noch. Probiert es gleich noch einmal!" % new_home.pet_name, 3.0)
+			tricks.refresh())
+		practice.learned.connect(func(trick: TrickData) -> void:
+			say("%s kann jetzt „%s“!" % [new_home.pet_name, trick.title], 5.0)
+			tricks.refresh())
 	new_home.brain.find(^"Beg").asking.connect(func(need: StringName) -> void:
 		# Ein ganzer Schwarm soll nicht durcheinanderrufen: Mitbewohner melden sich nur, wenn man bei ihnen ist
 		if new_home.host() == new_home or home.host() == new_home.host():
@@ -206,9 +217,12 @@ func use_home(new_home: PetHome) -> void:
 	_show_pets()
 
 
-## Was man hier aufstellt und kauft: im Garten alles fuer den Garten, sonst das Zuhause des Tiers.
+## Was man hier aufstellt und kauft: im Garten alles fuer den Garten, sonst das Zuhause des Tiers. Wer draussen wohnt,
+## ist im Haus nur zu Besuch.
 func habitat() -> HabitatData:
-	return Garden.HABITAT if outdoors != null and outdoors.is_shown else home.animal.habitat
+	if outdoors != null and outdoors.is_shown:
+		return Garden.HABITAT
+	return (_homes[0] if home.animal.habitat.lives_outside else home).animal.habitat
 
 
 ## Verbindet den Knopf zwischen Haus und Garten.
@@ -433,6 +447,12 @@ func _build_bottom() -> void:
 		_close_tray()
 		panel.open(true, category, tray.habitat))
 	bottom.add_child(tray)
+	tricks.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	tricks.wanted.connect(func(trick: TrickData) -> void:
+		# Weg damit, sonst sieht man das Kunststueck nicht
+		_close_tray()
+		care.show_trick(trick))
+	bottom.add_child(tricks)
 	_care_bar = HBoxContainer.new()
 	_care_bar.add_theme_constant_override("separation", 10)
 	bottom.add_child(_care_bar)
@@ -602,7 +622,14 @@ func _care_pressed(what: StringName) -> void:
 	if outdoors != null and home.outing != null:
 		if not outdoors.is_with(home) and not home.outing.is_on_its_way():
 			outdoors.look_for(home)
-		if home.outing.is_on_its_way() and what in AT_HOME or what == &"feed" and home.is_outside() and not home.outing.feeding.has_bowl():
+		if home.outing.lives_outside:
+			if what in AT_HOME and not home.is_outside():
+				_close_tray()
+				_after_home = what
+				if not home.outing.wants_out:
+					outdoors.go(true)
+				return
+		elif home.outing.is_on_its_way() and what in AT_HOME or what == &"feed" and home.is_outside() and not home.outing.feeding.has_bowl():
 			_close_tray()
 			if care.is_fast_asleep():
 				say("Psst, %s schläft noch." % home.pet_name)
@@ -652,6 +679,14 @@ func _care_pressed(what: StringName) -> void:
 		&"toys":
 			_close_tray()
 			care.use_toys()
+		&"tricks":
+			var was_open := tricks.visible
+			_close_tray()
+			if not was_open:
+				tricks.open(home)
+		&"agility":
+			_close_tray()
+			care.run_course()
 		&"scratch":
 			_close_tray()
 			care.scratch()
@@ -683,6 +718,7 @@ func _open_tray(what: StringName) -> void:
 
 func _close_tray() -> void:
 	tray.visible = false
+	tricks.visible = false
 	hand.hold(null)
 
 

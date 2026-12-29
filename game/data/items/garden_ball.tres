@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://game/data/styles/ball_arctic_fox.tres" id="s0"]
 [ext_resource type="Resource" path="res://game/data/styles/ball_cat.tres" id="s1"]
 [ext_resource type="Script" path="res://game/data/play_style.gd" id="s"]
+[ext_resource type="Resource" path="res://game/data/styles/ball_aussie.tres" id="s_aussie"]
 
 [resource]
 script = ExtResource("1")
@@ -24,4 +25,4 @@ girth = 0.17
 hover = 0.0
 hint = "Gartenball – Zieh ihn über die Wiese. Lass ihn im Schwung los, dann rollt er davon."
 catch_text = ""
-styles = Dictionary[StringName, ExtResource("s")]({&"arctic_fox": ExtResource("s0"), &"cat": ExtResource("s1")})
+styles = Dictionary[StringName, ExtResource("s")]({&"arctic_fox": ExtResource("s0"), &"cat": ExtResource("s1"), &"aussie": ExtResource("s_aussie")})

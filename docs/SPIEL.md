@@ -26,6 +26,7 @@ tools/render_icons.gd   rendert die Symbole aus den 3D-Modellen
 tools/make_sounds.py   erzeugt alle Töne und die Musik (nur numpy)
 tests/test_game.gd   prüft die Spielregeln, tests/test_hamster_home.gd alles rund um den Hamster,
                      tests/test_guinea_home.gd alles rund um das Meerschweinchen,
+                     tests/test_aussie_home.gd alles rund um den Hund (Teile 1 bis 6 auch gleichzeitig),
                      tests/test_cat_home.gd alles rund um die Katze (Teile 1 bis 5 auch gleichzeitig),
                      tests/test_goldfish_home.gd alles rund um den Goldfisch, tests/test_parrot_home.gd um den Papagei,
                      tests/test_friends.gd die Freundschaften der Tiere, tests/test_names_room.gd Namen, Zimmergröße und Umzug,
@@ -83,6 +84,9 @@ Wen man gerade nicht besucht, dessen Werte sinken halb so schnell.
 Das stillt nur den kleinen Hunger, satt wird es am Napf. Wohnt nebenan ein Hamster, läuft es an die Seite zu ihm, reckt sich und
 schaut ihm zu (`WatchNeighbour`); Töne des Hamsters machen es neugierig, ein schlafender Hamster hat seine Ruhe. Beide bleiben
 immer in ihren eigenen Gehegen, ihre Sachen passen nicht ins jeweils andere.
+
+**Australian Shepherd:** gibt es im Tier-Shop für 560 Münzen, bis zu drei. Er wohnt im Garten. „Tricks“ öffnet die Leiste mit seinen
+Kunststücken, „Parcours“ schickt ihn über alles, was auf der Wiese steht. Ball oder Wurfscheibe im Schwung loslassen: Er bringt sie zurück.
 
 **Katze:** gibt es im Tier-Shop für 420 Münzen, zusammen mit der Katzenecke. „Kratzen“ schickt sie an Säule, Brett oder Stamm
 (`Scratch`), „Klettern“ hinauf auf ein Möbel (`Climb`); wie sie hinaufkommt, regelt `PetClimber`. Ans Spielzeug schleicht sie sich an
