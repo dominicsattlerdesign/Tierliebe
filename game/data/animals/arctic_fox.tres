@@ -1,7 +1,6 @@
 [gd_resource type="Resource" script_class="AnimalData" format=3]
 
 [ext_resource type="Script" path="res://game/data/animal_data.gd" id="1"]
-[ext_resource type="PackedScene" path="res://animals/arctic_fox/arctic_fox.tscn" id="2"]
 [ext_resource type="Resource" path="res://game/data/habitats/living_room.tres" id="3"]
 [ext_resource type="Texture2D" path="res://game/icons/pet_arctic_fox.png" id="4"]
 
@@ -13,7 +12,7 @@ nickname = "Flocke"
 name_ideas = Array[String](["Flocke", "Schneeball", "Nuri", "Polar", "Luna", "Milo", "Fluffy"])
 habitat = ExtResource("3")
 portrait = ExtResource("4")
-scene = ExtResource("2")
+scene_path = "res://animals/arctic_fox/arctic_fox.tscn"
 skeleton_path = NodePath("Model/fox_rig/Skeleton3D")
 fur_path = NodePath("BodyFur")
 touch_zones = Dictionary[StringName, float]({&"head": 0.24, &"nod": 0.22, &"neck": 0.2, &"chest": 0.2, &"spine": 0.19, &"hips": 0.19, &"tail_02": 0.12, &"tail_03": 0.14, &"tail_04": 0.16, &"tail_05": 0.17, &"tail_06": 0.17})

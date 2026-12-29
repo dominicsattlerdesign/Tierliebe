@@ -1,7 +1,6 @@
 [gd_resource type="Resource" script_class="AnimalData" format=3]
 
 [ext_resource type="Script" path="res://game/data/animal_data.gd" id="1"]
-[ext_resource type="PackedScene" path="res://animals/platy/platy.tscn" id="2"]
 [ext_resource type="Resource" path="res://game/data/habitats/aquarium.tres" id="3"]
 [ext_resource type="Texture2D" path="res://game/icons/pet_platy.png" id="4"]
 [ext_resource type="Texture2D" path="res://game/icons/fish_food_flakes.png" id="5"]
@@ -17,7 +16,7 @@ habitat = ExtResource("3")
 portrait = ExtResource("4")
 button_icons = Dictionary[StringName, Texture2D]({&"feed": ExtResource("5"), &"watch": ExtResource("4")})
 interactions = Array[StringName]([&"feed", &"watch", &"clean", &"water", &"gravel", &"light", &"sleep"])
-scene = ExtResource("2")
+scene_path = "res://animals/platy/platy.tscn"
 skeleton_path = NodePath("Model/platy_rig/Skeleton3D")
 swims = true
 body_box = AABB(-0.3, -0.35, -0.56, 0.6, 0.74, 0.98)

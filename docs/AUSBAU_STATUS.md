@@ -86,6 +86,16 @@ Becken auf dem Handy läuft.
 Geprüft mit `tests/test_guinea_pig.gd`, `tests/test_guinea_home.gd` und allen früheren Prüfungen. Nicht gemessen: Bilder pro
 Sekunde auf dem Handy.
 
+### Zwischenschritt: schneller Einzug (Prototyp 32)
+
+- **Ursache:** Der Tier-Shop fragte für jede Karte nach Platz und lud dafür jedes Tiermodell; das Fenster baute sich je Kauf elfmal
+  neu auf. Ein Tippen auf „Kaufen“ dauerte auf dem Entwicklungsrechner 6,5 Sekunden, jetzt 0,2
+- **Modelle** stehen in `AnimalData.scene_path` und laden erst beim Einzug, im Hintergrund (`pet_loader.gd`)
+- **Anzeige** „… zieht gleich ein“ (`moving_in.gd`), bis das Gehege fertig gezeichnet ist; bezahlt wird erst danach
+- **Fische** kreisen nicht mehr endlos um ein Ziel, das zu dicht neben ihnen liegt (`pet_swimmer.gd`)
+
+Geprüft mit `tests/test_loading.gd`. Auf dem Handy nicht gemessen.
+
 ## Architektur in Kürze
 
 | Teil | Wie es weitergeht |

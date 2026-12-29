@@ -20,7 +20,7 @@ var enclosure: Enclosure
 
 ## Moebel -> [Deckkraft, eigene Materialien]. Nur, solange es nicht ganz deckend ist.
 var _fading: Dictionary[Furnishing.Placed, Array] = {}
-var _depth: StandardMaterial3D
+static var _depth: StandardMaterial3D
 ## Moebel -> so lange bleibt es noch blass (nur Aquarium).
 var _linger: Dictionary[Furnishing.Placed, float] = {}
 ## Netz -> seine Dreiecke, um genau zu treffen statt nur den Quader.
@@ -43,7 +43,7 @@ func _process(delta: float) -> void:
 			blocks = _linger[piece] > 0.0
 		var goal := (FADED_IN_WATER if swims else FADED) if blocks else 1.0
 		if goal < 1.0 and not _fading.has(piece):
-			_fading[piece] = [1.0, _own_materials(piece)]
+			_fading[piece] = [1.0, fade_materials(piece.node)]
 		if not _fading.has(piece):
 			continue
 		var alpha := move_toward(float(_fading[piece][0]), goal, delta / (SECONDS_IN_WATER if swims else SECONDS))
@@ -129,11 +129,15 @@ func _body_points(width: float) -> Array[Vector3]:
 	return [pet.to_global(pet.head_position()), middle + up * 0.05, middle + side, middle - side]
 
 
-func _own_materials(piece: Furnishing.Placed) -> Array:
+## Gibt einem Modell eigene, durchscheinende Materialien und liefert sie.
+static func fade_materials(node: Node3D) -> Array:
 	var out := {}
-	for mesh in PropLook.meshes(piece.node):
+	for mesh in PropLook.meshes(node):
 		for i in mesh.mesh.get_surface_count():
 			var shared := mesh.get_surface_override_material(i)
+			# Blaetter haben ein eigenes Material und bleiben, wie sie sind
+			if not shared is StandardMaterial3D:
+				continue
 			if not out.has(shared):
 				var own := shared.duplicate() as StandardMaterial3D
 				own.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -148,7 +152,7 @@ func _own_materials(piece: Furnishing.Placed) -> Array:
 
 ## Unsichtbarer Durchgang, der vor der Farbe nur die Tiefe schreibt: So sieht man allein die Vorderseite des
 ## Moebels, nicht sein Innenleben. Kommt nach allem anderen Durchscheinenden, damit dahinter nichts verschwindet.
-func _front_only() -> StandardMaterial3D:
+static func _front_only() -> StandardMaterial3D:
 	if _depth == null:
 		_depth = StandardMaterial3D.new()
 		_depth.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -162,4 +166,6 @@ func _front_only() -> StandardMaterial3D:
 func _restore(piece: Furnishing.Placed) -> void:
 	for mesh in PropLook.meshes(piece.node):
 		for i in mesh.mesh.get_surface_count():
-			mesh.set_surface_override_material(i, mesh.get_surface_override_material(i).get_meta("shared"))
+			var own := mesh.get_surface_override_material(i)
+			if own != null and own.has_meta("shared"):
+				mesh.set_surface_override_material(i, own.get_meta("shared"))

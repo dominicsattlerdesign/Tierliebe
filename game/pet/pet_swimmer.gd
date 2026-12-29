@@ -8,6 +8,8 @@ const STEEPEST := deg_to_rad(38.0)
 ## Mehr Hoehe als das gleicht das Ankommen nicht aus.
 const LEVEL_ENOUGH := 0.35
 const LIFT_AT_ONCE := 1.5
+## Kommt er so lange (Sekunden) nicht naeher, dreht er sich auf der Stelle zum Ziel.
+const PATIENCE := 1.5
 
 var _way: PackedVector3Array = []
 var _target := Vector3.ZERO
@@ -21,6 +23,9 @@ var _settle_pitch := 0.0
 var _nose_up := 0.0
 var _skeleton: Skeleton3D
 var _body_bone := -1
+## Kuerzester Restweg bisher und wie lange er schon nicht kuerzer wird.
+var _closest := INF
+var _no_nearer := 0.0
 
 var water: WaterMap:
 	get: return room as WaterMap
@@ -78,6 +83,8 @@ func _set_out() -> void:
 		_begin_lift()
 		return
 	_phase = Phase.GO
+	_closest = INF
+	_no_nearer = 0.0
 	life.go_to(&"run" if _wants_run(_left()) else &"walk")
 
 
@@ -139,6 +146,7 @@ func _go_on(delta: float) -> void:
 			_go_up_or_down(delta)
 		Phase.GO:
 			_steer()
+			_mind_progress(delta)
 		Phase.STOP:
 			if life.posture == &"stand" and life.heading_for() == &"stand":
 				_fit = 1.0
@@ -221,6 +229,26 @@ func _steer() -> void:
 	var brake := 0.5 * life.walk_speed * life.player.get_animation(&"walk_stop").length
 	if _way.size() == 1 and life.posture == &"walk" and life.heading_for() == &"walk" and flat <= brake + 0.03:
 		life.steer = 0.0
+		life.go_to(&"stand")
+		_phase = Phase.STOP
+
+
+## Liegt das Ziel enger neben ihm, als er wenden kann, kreiste er sonst endlos darum oder schwoemme gegen die Scheibe.
+func _mind_progress(delta: float) -> void:
+	var left := _left()
+	if left < _closest - 0.02:
+		_closest = left
+		_no_nearer = 0.0
+	else:
+		_no_nearer += delta
+	if _no_nearer < PATIENCE or _phase != Phase.GO or not life.posture in [&"walk", &"run"]:
+		return
+	_no_nearer = 0.0
+	life.steer = 0.0
+	var error := _error3()
+	if absf(error) > 0.4:
+		_begin_turn(error, Phase.TURN)
+	elif _way.size() == 1 and _flat(_way[0]) < 0.6:
 		life.go_to(&"stand")
 		_phase = Phase.STOP
 

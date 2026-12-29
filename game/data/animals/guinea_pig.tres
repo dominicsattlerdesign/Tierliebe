@@ -1,7 +1,6 @@
 [gd_resource type="Resource" script_class="AnimalData" format=3]
 
 [ext_resource type="Script" path="res://game/data/animal_data.gd" id="1"]
-[ext_resource type="PackedScene" path="res://animals/guinea_pig/guinea_pig.tscn" id="2"]
 [ext_resource type="Resource" path="res://game/data/habitats/guinea_pen.tres" id="3"]
 [ext_resource type="Texture2D" path="res://game/icons/pet_guinea_pig.png" id="4"]
 
@@ -14,7 +13,7 @@ name_ideas = Array[String](["Momo", "Fussel", "Karamell", "Wuschel", "Peppi", "Z
 habitat = ExtResource("3")
 portrait = ExtResource("4")
 interactions = Array[StringName]([&"feed", &"drink", &"pet", &"brush", &"hay", &"toys", &"bedding", &"sleep"])
-scene = ExtResource("2")
+scene_path = "res://animals/guinea_pig/guinea_pig.tscn"
 skeleton_path = NodePath("Model/guinea_pig_rig/Skeleton3D")
 fur_path = NodePath("BodyFur")
 walk_radius = 0.48

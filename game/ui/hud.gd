@@ -39,6 +39,7 @@ var tray := ItemTray.new()
 var panel := ItemPanel.new()
 var friends := FriendsPanel.new()
 var names := NameDialog.new()
+var moving_in := MovingIn.new()
 var tags := NameTags.new()
 
 var _root := MarginContainer.new()
@@ -86,6 +87,7 @@ func _ready() -> void:
 	friends.relationships = meetings.relationships
 	friends.homes = _homes
 	base.add_child(friends)
+	base.add_child(moving_in)
 	names.book = state.book
 	base.add_child(names)
 	friends.rename_wanted.connect(rename)

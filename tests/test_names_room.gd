@@ -132,7 +132,9 @@ func _test_new_game() -> void:
 	_check(not names.visible and room.pet.profile.name == "Nuri" and "Nuri" in room.hud._hint.text, "die Begruessung nennt ihn beim Namen")
 	room.state.inventory.earn(3000)
 	room.hud.panel.open(true, ItemData.Category.PET, ItemPanel.PETS)
-	room.hud.panel._buy(Catalog.find(&"pet_hamster"))
+	await room.hud.panel._buy(Catalog.find(&"pet_hamster"))
+	while room.hud.moving_in.visible:
+		await process_frame
 	_check(names.visible and names._kind.text == "Hamster" and not names._close.visible, "beim Kauf erscheint die Namensfrage")
 	names._field.text = "Krümel"
 	names._confirm()

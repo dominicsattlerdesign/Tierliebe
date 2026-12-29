@@ -21,6 +21,8 @@ var shop: Shop
 var book: PetBook
 ## Wie viele Stueck davon irgendwo stehen; setzt der Raum.
 var count_placed: Callable = func(_item: ItemData) -> int: return 0
+## Laedt ein neues Tier im Hintergrund, bevor es gekauft wird; false = gerade nicht. Setzt der Raum.
+var fetch: Callable = func(_item: PetItemData) -> bool: return true
 var habitats: Array[HabitatData] = []
 ## true = einkaufen, false = eigene Sachen ansehen.
 var selling := true
@@ -35,6 +37,7 @@ var _tabs := HBoxContainer.new()
 var _grid := GridContainer.new()
 var _scroll := ScrollContainer.new()
 var _empty: Label
+var _refreshing := false
 
 
 func _ready() -> void:
@@ -95,9 +98,9 @@ func _ready() -> void:
 	margin.add_child(_grid)
 	_empty = UiLook.label("Hier ist noch nichts. Schau doch mal im Shop vorbei!", 24, UiLook.SOFT_BROWN)
 	margin.add_child(_empty)
-	inventory.changed.connect(refresh)
-	inventory.equipped_changed.connect(refresh.unbind(2))
-	inventory.coins_changed.connect(refresh.unbind(1))
+	inventory.changed.connect(refresh_soon)
+	inventory.equipped_changed.connect(refresh_soon.unbind(2))
+	inventory.coins_changed.connect(refresh_soon.unbind(1))
 	visible = false
 
 
@@ -115,7 +118,15 @@ func close() -> void:
 	closed.emit()
 
 
+## Ein Kauf meldet viele Aenderungen auf einmal; das Fenster baut sich danach nur einmal neu auf.
+func refresh_soon() -> void:
+	if visible and not _refreshing:
+		_refreshing = true
+		refresh.call_deferred()
+
+
 func refresh() -> void:
+	_refreshing = false
 	if not visible:
 		return
 	_title.text = "Shop" if selling else "Meine Sachen"
@@ -240,11 +251,13 @@ func _buy_button(button: Button, item: ItemData) -> void:
 
 
 func _buy(item: ItemData) -> void:
+	if item is PetItemData and shop.check(item) == Shop.Result.OK:
+		close()
+		if not await fetch.call(item):
+			return
 	match shop.buy(item):
 		Shop.Result.OK:
 			said.emit("%s gehört jetzt dir!" % item.title)
-			if item is PetItemData:
-				close()
 			if item is SurfaceData:
 				_decorate(item)
 		Shop.Result.TOO_EXPENSIVE:

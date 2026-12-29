@@ -153,7 +153,7 @@ läuft, solange das Tier schläft.
 
 **Tier:** eigene `AnimalData` in `game/data/animals/` mit Szene, Berührungszonen und Halsband-Sitz. Die Tierszene braucht
 `IdleLife` und `MoodLayer` wie der Fuchs. Dazu eine `HabitatData` (Kategorien im Shop, Startausstattung, Kameraansicht, Szene des
-Geheges) und eine `PetItemData` als Ware im Tier-Shop. `hamster.tres`, `habitats/hamster_cage.tres`, `pet_hamster.tres` und
+Geheges) und eine `PetItemData` als Ware im Tier-Shop. Das Modell steht als Pfad in `scene_path`, damit Shop und Regeln es nicht laden. `hamster.tres`, `habitats/hamster_cage.tres`, `pet_hamster.tres` und
 `hamster_cage.tscn` sind die Vorlage; am Wohnzimmer selbst ändert sich nur die Liste `habitats`.
 
 **Namen:** `PetBook` führt je Tier ID, Tierart und Name getrennt. Alles merkt sich nur die ID (`PetHome.id`), angezeigt wird

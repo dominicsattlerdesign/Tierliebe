@@ -15,7 +15,10 @@ extends Resource
 ## Eigene Bilder fuer einzelne Knoepfe.
 @export var button_icons: Dictionary[StringName, Texture2D] = {}
 @export var interactions: Array[StringName] = [&"feed", &"drink", &"pet", &"brush", &"play", &"sleep"]
-@export var scene: PackedScene
+## Als Pfad: Shop und Regeln fragen staendig nach den Tieren, das grosse Modell braucht es erst beim Einzug.
+@export_file("*.tscn") var scene_path := ""
+var scene: PackedScene:
+	get: return load(scene_path)
 @export_group("Knoten in der Tierszene")
 @export var life_path: NodePath = ^"IdleLife"
 @export var moods_path: NodePath = ^"MoodLayer"

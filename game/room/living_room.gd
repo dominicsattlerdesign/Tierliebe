@@ -35,6 +35,7 @@ const START_ROOM := [
 ## Alle Tiere, die da sind; das erste wohnt im Wohnzimmer.
 var homes: Array[PetHome] = []
 var current: PetHome
+var loader := PetLoader.new()
 
 # Kurze Wege zu den Teilen des Wohnzimmers
 var world: PetWorld:
@@ -65,6 +66,8 @@ func _ready() -> void:
 	state.homes.append(home)
 	state.parts.merge({"furniture": furnishing, "feeding": feeding, "toys": toys, "sounds": sounds, "friends": friends.relationships})
 	state.shop.hindrance = _hindrance
+	add_child(loader)
+	hud.panel.fetch = _fetch
 	hud.panel.habitats = habitats
 	hud.panel.count_placed = _count_placed
 	hud.decorator.count_placed = _count_placed
@@ -283,6 +286,13 @@ func _space_for(habitat: HabitatData) -> Array:
 	return []
 
 
+## Meist ist der vorgesehene Platz frei; nur sonst lohnt die gruendliche Suche.
+func _has_space(habitat: HabitatData) -> bool:
+	var piece: FurnitureData = Catalog.find(habitat.piece)
+	var turn := deg_to_rad(habitat.piece_turn)
+	return furnishing.fits(piece, furnishing.clamp_to_room(piece, habitat.piece_near, turn), turn) or not _space_for(habitat).is_empty()
+
+
 ## Was einem Kauf im Weg steht, als Satz fuer das Kind.
 func _hindrance(item: ItemData) -> String:
 	if item is PetItemData:
@@ -291,7 +301,7 @@ func _hindrance(item: ItemData) -> String:
 		if animal.joins != &"":
 			var aquarium := home_of(animal.joins) as Aquarium
 			return aquarium.objection(animal) if aquarium != null else "Zuerst braucht es ein Aquarium. Das bringt der Goldfisch mit."
-		if habitat.find_piece(furnishing) == null and _space_for(habitat).is_empty():
+		if habitat.find_piece(furnishing) == null and not _has_space(habitat):
 			return habitat.word(&"no_space")
 	elif not homes.any(func(other: PetHome) -> bool: return item.fits_habitat(other.animal.habitat.id)):
 		return "Dafür brauchst du erst das passende Tier aus dem Tier-Shop."
@@ -310,13 +320,30 @@ func _hindrance(item: ItemData) -> String:
 	return ""
 
 
+## Ein neues Tier laedt im Hintergrund, solange die Anzeige zu sehen ist.
+## false = es ist schon eins unterwegs.
+func _fetch(item: PetItemData) -> bool:
+	if hud.moving_in.visible:
+		return false
+	if home_of(item.animal().id) == null:
+		hud.moving_in.open(item)
+		await loader.fetch(item)
+	return true
+
+
 func _on_bought(item: ItemData) -> void:
 	if item is PetItemData:
 		var new_home := _unlock(item, state.inventory.count(item.id) - 1 if item.several else 0)
+		loader.release()
 		visit(new_home)
 		new_home.pet.react(&"curious", 5.0)
 		new_home.effects.sparkle(&"heart", new_home.pet.head_position() + Vector3.UP * 0.3, 6)
 		state.save_now()
+		if hud.moving_in.visible:
+			# Erst aufdecken, wenn das Gehege fluessig zu sehen ist
+			rig.snap()
+			await loader.settle()
+			hud.moving_in.close()
 		var welcome := func() -> void:
 			hud.say("Das ist %s. Willkommen im neuen Zuhause!" % new_home.pet_name, 6.0)
 			_advise(new_home)
