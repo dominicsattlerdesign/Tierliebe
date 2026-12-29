@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ToyData" format=3]
+
+[ext_resource type="Script" path="res://game/data/toy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/hamster/toy_nut.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/toy_nut.png" id="3"]
+[ext_resource type="Resource" path="res://game/data/styles/nut_hamster.tres" id="s0"]
+[ext_resource type="Script" path="res://game/data/play_style.gd" id="s"]
+
+[resource]
+script = ExtResource("1")
+id = &"toy_nut"
+title = "Nuss am Band"
+description = "Zieh sie durch den Käfig. Der Hamster flitzt hinterher."
+category = 3
+price = 25
+model = ExtResource("2")
+icon = ExtResource("3")
+effects = Dictionary[StringName, float]({&"joy": 22.0, &"affection": 4.0})
+habitat = &"hamster_cage"
+kind = 2
+girth = 0.2
+hover = 0.0
+hint = "Nuss am Band – Zieh sie durch die Einstreu, mal schnell und mal langsam."
+catch_text = "%s hat die Nuss erwischt!"
+styles = Dictionary[StringName, ExtResource("s")]({&"hamster": ExtResource("s0")})
+coins_catch = 3

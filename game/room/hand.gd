@@ -74,7 +74,11 @@ func hold(item: ItemData, carrying := false) -> void:
 	if item is ToyData:
 		rig.set_close(false)
 		if guide.item() != item:
-			guide.take(item, _in_view())
+			if not guide.go_where(item) or not guide.take(item, _in_view()):
+				tool = null
+				_carrying = false
+				tool_changed.emit(null)
+				return
 		tool_changed.emit(item)
 		return
 	if guide != null:
@@ -118,13 +122,14 @@ func _take_toy() -> bool:
 	if guide.is_holding():
 		return true
 	var ray := _ray_to(guide)
-	var found := guide.toy_under(ray[0], ray[1])
+	var found := guide.toy_under(ray[0], ray[1], home)
 	if found == null:
 		return false
 	if found == guide.toy:
 		guide.grab_again()
 	else:
-		guide.take(found.item, found.spot())
+		if not guide.take(found.item, found.spot()):
+			return false
 		tool = found.item
 		tool_changed.emit(tool)
 	return true

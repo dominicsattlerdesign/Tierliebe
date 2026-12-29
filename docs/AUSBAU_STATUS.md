@@ -159,7 +159,26 @@ Geprüft mit `tests/test_cat_home.gd` (Teil 5) und allen früheren Prüfungen. A
   (`pet_walker.gd`). Beim Spielen konnte es dadurch hängen bleiben
 - **Unverändert:** alle Tiermodelle und Animationen. Alte Spielstände behalten Münzen und Spielzeug
 
-Geprüft mit `tests/test_toys.gd` (sechs Teile) und allen früheren Prüfungen. Auf dem Handy nicht gemessen.
+Geprüft mit `tests/test_toys.gd` (sechs Teile) und allen früheren Prüfungen. Läuft auf dem Handy laut Test flüssig.
+
+## Kleine Tiere spielen mit (Prototyp 36)
+
+![Der Hamster fängt die Nuss am Band](bilder/spielen_hamster_nuss.png)
+
+![Der Papagei fliegt durch die Bänder](bilder/spielen_papagei_band.png)
+
+- **Eigenes Spielzeug im Käfig:** Nuss am Band (25 Münzen, die erste kommt mit neuen Hamstern) und Rollkugel (30). Zu „Hamster“ gehen, „Spielen“,
+  führen wie im Zimmer. Er flitzt hinterher, greift zu und nagt daran, rollt und stupst die Kugel
+- **Eigenes Spielzeug in der Voliere:** Bänderangel (45, die erste kommt mit neuen Papageien) und Klapperkugel (35). Die Bänder folgen dem Finger auch
+  nach oben. Er fliegt hindurch, zieht vom Sitzplatz aus daran und trägt sie ein Stück im Schnabel
+- **Es bleibt drin:** Spielzeug und Tier verlassen Käfig und Voliere nicht; es geht um Haus, Rad und Stangen herum. Der Fuchs jagt es nicht.
+  Fliegt der Papagei frei im Zimmer, sagt das Spiel, dass er erst heimkommen muss. Ein dösender Hamster wird dafür wach
+- **Münzen, Lust, Speichern:** dieselben Regeln wie bei allem Spielzeug; drei neue Tagesaufgaben (jetzt 22)
+- **Behoben:** Zwischen einem hohen Möbel und der Wand konnte geführtes Spielzeug ins Möbel rutschen, auch im Zimmer. Schnuppern und
+  Stupsen gaben bisher keine Freude
+- **Unverändert:** alle Tiermodelle und Animationen
+
+Geprüft mit `tests/test_toys.gd` (siebter Teil) und allen früheren Prüfungen. Auf dem Handy nicht gemessen.
 
 ## Architektur in Kürze
 

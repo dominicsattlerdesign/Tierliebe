@@ -508,6 +508,57 @@ def bird_mister():
 
 
 ROOM = [aviary_small, aviary_large, aviary_premium]
-INSIDE = [perch_wood, perch_branch, perch_climb, perch_color, swing_bird, toy_bell, toy_rope, toy_hanging, toy_nibble, nest_cozy, bird_bowl, bird_bowl_water, bird_water,
+def _jingle(z=0., r=.075):
+    return [ball((2 * r, 2 * r, 1.8 * r), mat("metal_bell", GOLD), (0, 0, z), n=(18, 12)), tube([(np.cos(a) * r * 1.02, np.sin(a) * r * 1.02, z) for a in np.linspace(0, 2 * np.pi, 16, False)], .010, mat("metal_bellrim", "D99F35"), True)]
+
+
+def _ribbons(base, spread, length, lying=False):
+    parts = []
+    for k, c in enumerate((RED, YELLOW, BLUE, GREEN, PINK)):
+        q = np.radians(k * 72 if not lying else 150 + k * 15)
+        d = np.array([np.cos(q), np.sin(q), 0])
+        n = 7
+        pts = [np.array(base) + (d * length * u + np.array([-d[1], d[0], 0]) * .035 * np.sin(u * 7 + k) + np.array([0, 0, .015 + .012 * np.sin(u * 9 + k)]) if lying else d * spread * u ** 1.4 + np.array([-d[1], d[0], 0]) * .03 * np.sin(u * 7 + k) + np.array([0, 0, -length * u * (1 - .06 * k)])) for u in np.linspace(0, 1, n)]
+        parts.append(tube([tuple(p) for p in pts], [.030, .042, .046, .046, .046, .042, .026], mat("fabric_band%d" % k, c), flat=.25, n=10))
+    return parts
+
+
+def toy_ribbon():
+    """Baenderangel mit Gloeckchen; liegt auf dem Boden."""
+    return [tube([(-.62, .16, .035), (0, .14, .038), (.58, .12, .03)], [.028, .024, .016], mat("wood_stick", "C08A54")), ball(.075, mat("plain_knob", CORAL), (-.63, .16, .035), n=(14, 10)),
+            tube([(.58, .12, .03), (.66, -.04, .012), (.46, -.18, .012), (.30, -.16, .03)], .008, mat("fabric_string", SAND))] + [_shift(p, (.24, -.16, .068)) for p in _jingle()] + _ribbons((.18, -.16, .02), 0, .62, True)
+
+
+def _shift(part, by):
+    from mathutils import Matrix
+    part.data.transform(Matrix.Translation(by))
+    return part
+
+
+def toy_ribbon_held():
+    """Die Baenderangel in der Hand, aufgebaut wie toy_feather_held."""
+    lure = _jingle(-.08, .10) + _ribbons((0, 0, -.14), .30, .66)
+    rod = [tube([(0, 0, 0), (0, .02, .9), (0, .03, 1.9), (0, .03, 2.9)], [.010, .016, .022, .028], mat("wood_stick", "C08A54"), n=10),
+           tube([(0, .03, 2.4), (0, .03, 2.9)], .040, mat("fabric_grip", TEAL), n=12, k=1), ball(.09, mat("plain_knob", CORAL), (0, .03, 2.94), n=(14, 10)), ball(.04, mat("metal_gold", GOLD), (0, 0, 0), n=(10, 8))]
+    return {"lure": lure, "rod": rod}
+
+
+def toy_rattle():
+    """Klapperkugel aus Ringen mit einem Gloeckchen darin; Mittelpunkt im Ursprung."""
+    r = .2
+    parts = [ball(.18, mat("metal_bell", GOLD), n=(18, 12))]
+    for k, (turn, c) in enumerate((((0, 0), RED), ((90, 0), BLUE), ((90, 90), YELLOW), ((55, 45), GREEN), ((55, 135), PINK))):
+        a, b = np.radians(turn)
+        pts = []
+        for t in np.linspace(0, 2 * np.pi, 28, False):
+            x, y, z = np.cos(t) * r, np.sin(t) * r, 0
+            y, z = y * np.cos(a) - z * np.sin(a), y * np.sin(a) + z * np.cos(a)
+            x, y = x * np.cos(b) - y * np.sin(b), x * np.sin(b) + y * np.cos(b)
+            pts.append((x, y, z))
+        parts.append(tube(pts, .021, mat("plain_ring%d" % k, c), True, n=10))
+    return parts
+
+
+INSIDE = [perch_wood, perch_branch, perch_climb, perch_color, swing_bird, toy_bell, toy_rope, toy_hanging, toy_nibble, toy_ribbon, toy_ribbon_held, toy_rattle, nest_cozy, bird_bowl, bird_bowl_water, bird_water,
           bird_fill_seeds, bird_fill_fruit, bird_fill_veg, bird_fill_treat, bird_food_seeds, bird_food_fruit, bird_food_veg, bird_food_treat,
           plant_palm, plant_flowers, deco_mirror, deco_garland, bird_mister]

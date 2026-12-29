@@ -2,6 +2,7 @@ class_name ToyGround
 extends RefCounted
 ## Der Boden, wie ihn ein Spielzeug sieht: das Zimmer, die oben offenen Gehege als Stufen und alle Moebel als Kloetze.
 ## Alle Orte in den Koordinaten des Wohnzimmers. Hand (ToyGuide) und rollendes Spielzeug (LooseToy) fragen beide hier.
+## Geschlossene Zuhause (Hamsterkaefig, Voliere) haben einen eigenen, in ihren eigenen Metern (read_home).
 
 ## Darueber hebt die Hand das Spielzeug hinweg; um Hoeheres muss es herum.
 const LIFT_OVER := 0.95
@@ -15,6 +16,8 @@ class Block:
 	var half := Vector2.ZERO
 	var yaw := 0.0
 	var top := 0.0
+	## Haengt es, beginnt es erst hier.
+	var bottom := 0.0
 	## Podest eines offenen Geheges: Darauf darf Spielzeug liegen.
 	var is_floor := false
 	var home: Enclosure
@@ -39,6 +42,12 @@ class Block:
 
 var size := Vector2(15.0, 11.0)
 var blocks: Array[Block] = []
+## Was ueber dem Boden haengt; nur wichtig, wo Spielzeug durch die Luft gefuehrt wird.
+var hanging: Array[Block] = []
+## Das geschlossene Zuhause, dessen Boden das ist; null = das Zimmer.
+var home: Enclosure
+## So hoch darf Spielzeug an der Schnur steigen; 0 = es bleibt dicht ueber dem Boden.
+var air := 0.0
 
 ## Wege um alles, was zu hoch zum Hinwegheben ist.
 var _around: RoomMap
@@ -63,6 +72,37 @@ func read(furnishing: Furnishing, enclosures: Array[Enclosure]) -> void:
 		_add_enclosure(piece, home, tall)
 	_around = RoomMap.new(size, 0.2)
 	_around.set_obstacles(tall)
+
+
+## Der Boden in einem geschlossenen Zuhause, in dessen eigenen Metern.
+func read_home(new_home: Enclosure) -> void:
+	home = new_home
+	size = home.size
+	air = (home as Aviary).height - 0.75 if home is Aviary else 0.0
+	blocks.clear()
+	hanging.clear()
+	var tall := []
+	for piece in home.furnishing.placed:
+		if piece.data.flat:
+			continue
+		var is_up := piece.data.is_up()
+		var block := _add(piece.spot, piece.data.footprint, piece.yaw, piece.bounds.end.y)
+		if is_up:
+			block.bottom = piece.bounds.position.y
+			blocks.erase(block)
+			hanging.append(block)
+		elif block.top > LIFT_OVER:
+			tall.append([block.center, block.half * 2.0, block.yaw])
+	_around = RoomMap.new(size, 0.2)
+	_around.set_obstacles(tall)
+
+
+## Was der Hand in dieser Hoehe im Weg ist und nicht ueberflogen werden kann.
+func too_high(y: float) -> Array[Block]:
+	if air <= 0.0:
+		return blocks.filter(func(block: Block) -> bool: return block.top > LIFT_OVER)
+	return blocks.filter(func(block: Block) -> bool: return block.top > LIFT_OVER and block.top > y) \
+			+ hanging.filter(func(block: Block) -> bool: return block.top > y and block.bottom < y + 0.7)
 
 
 func _add_enclosure(piece: Furnishing.Placed, home: Enclosure, tall: Array) -> void:
@@ -96,11 +136,37 @@ func keep_inside(at: Vector2) -> Vector2:
 	return at.clamp(-limit, limit)
 
 
+## Steckt dieser Ort in einem der Kloetze? Etwas Spiel, damit Anliegen nicht zaehlt.
+func is_within(at: Vector2, girth: float, of: Array[Block]) -> bool:
+	return of.any(func(block: Block) -> bool: return block.apart(at) < girth - 0.02)
+
+
+## Der naechste Ort neben diesen Kloetzen. Ist neben einem die Wand zu nah, geht es zu einer anderen Seite hinaus.
+func clear_of(at: Vector2, girth: float, of: Array[Block]) -> Vector2:
+	at = keep_inside(at)
+	if not is_within(at, girth, of):
+		return at
+	var best := at
+	var least := INF
+	for block in of:
+		if block.apart(at) >= girth:
+			continue
+		var local := (at - block.center).rotated(block.yaw)
+		var edge := block.half + Vector2.ONE * girth
+		for side: Vector2 in [Vector2(edge.x, local.y), Vector2(-edge.x, local.y), Vector2(local.x, edge.y), Vector2(local.x, -edge.y)]:
+			var there := keep_inside(block.center + side.rotated(-block.yaw))
+			if there.distance_to(at) < least and not is_within(there, girth, of):
+				least = there.distance_to(at)
+				best = there
+	return best if least < INF else nearest_free(at, girth)
+
+
 ## Hoehe unter einem Spielzeug dieser Dicke: Boden, Podest oder Moebel.
-func height_at(at: Vector2, girth := 0.0) -> float:
+## Hoeheres als most zaehlt nicht mit.
+func height_at(at: Vector2, girth := 0.0, most := INF) -> float:
 	var height := 0.0
 	for block in blocks:
-		if block.top > height and block.apart(at) <= (0.0 if block.is_floor else girth):
+		if block.top > height and block.top <= most and block.apart(at) <= (0.0 if block.is_floor else girth):
 			height = block.top
 	return height
 
@@ -176,6 +242,21 @@ func aim(from: Vector3, direction: Vector3, girth: float) -> Vector2:
 		if not block.is_floor and (point.y < block.top - 0.01 or block.top > LIFT_OVER):
 			at = block.push_out(at, girth + 0.01)
 	return keep_inside(at)
+
+
+## Wie aim(), nur wird durch die Luft gefuehrt: Der Ort liegt auf einer senkrechten Flaeche quer zum Blick, etwas vor der
+## Mitte. So folgt es dem Finger auch nach oben. z = Hoehe steht in y.
+func aim_in_air(from: Vector3, direction: Vector3, girth: float) -> Vector3:
+	var toward := Vector2(from.x, from.z).normalized()
+	if direction.y < -0.75 or toward == Vector2.ZERO:
+		var below := aim(from, direction, girth)
+		return Vector3(below.x, 0.0, below.y)
+	var depth := minf(size.x, size.y) * 0.22
+	var away := Vector2(direction.x, direction.z).dot(toward)
+	var far := (depth - Vector2(from.x, from.z).dot(toward)) / minf(away, -0.05)
+	var at := from + direction * maxf(far, 0.0)
+	var inside := keep_inside(Vector2(at.x, at.z))
+	return Vector3(inside.x, clampf(at.y, 0.0, air), inside.y)
 
 
 ## Der naechste Schritt zum Ziel, wenn etwas Hohes den geraden Weg versperrt.

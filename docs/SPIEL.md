@@ -190,6 +190,10 @@ und einen Eintrag in `GameState.parts`. Gekauftes wird sofort gespeichert; Gegen
 2. je Tierart eine `PlayStyle` in `game/data/styles`: Spielzüge mit Schritten wie `chase:1.4`, `creep`, `strike:pounce`, `hold:2`, `clip:joy`.
    Welche Schritte es gibt, steht in `chase_toy.gd` (`_do`). `special` macht einen Zug zur Entdeckung
 
+**Nur für Käfig oder Voliere:** `habitat` auf `hamster_cage` oder `aviary` setzen. Dann liegt es in der Einrichtung dieses Zuhauses und
+alles rechnet in dessen eigenen Metern (`ToyGround.read_home`, `ToyBox.ground_for`). Eine `LURE` lässt sich in der Voliere auch nach oben
+führen; der Schritt `swoop` lässt einen Vogel hindurchfliegen. `is_low` an `FeatherWand` legt den Stab schräg durchs Gitter.
+
 ### Tagesaufgabe
 
 Eine `.tres` in `game/data/tasks` mit Skript `task_data.gd`: welche Tat zählt (`deeds.gd`), wie oft, mit welchem Tier oder Gegenstand.

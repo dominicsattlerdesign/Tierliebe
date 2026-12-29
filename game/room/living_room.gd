@@ -90,6 +90,10 @@ func _ready() -> void:
 	play.is_quiet = func() -> bool: return hud.decorator.active
 	add_child(play)
 	hud.use_play(play)
+	guide.chosen.connect(func(item: ToyData) -> void:
+		# Wer gerade doest, wird fuer sein eigenes Spielzeug wach
+		if item != null and guide.toy.nest() != null and guide.toy.nest().care.is_asleep():
+			guide.toy.nest().care.wake())
 	_keep_score()
 	furnishing.changed.connect(_read_ground)
 	toys.changed.connect(state.save_soon)
@@ -248,6 +252,9 @@ func _read_ground() -> void:
 		if other is Enclosure:
 			enclosures.append(other)
 	toys.ground.read(furnishing, enclosures)
+	for enclosure in enclosures:
+		if not enclosure.open_above and not enclosure is Aquarium:
+			toys.read_home(enclosure)
 	toys.look_again()
 
 

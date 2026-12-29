@@ -32,4 +32,7 @@ static func in_category(category: ItemData.Category, habitat: StringName = &"liv
 	if category == ItemData.Category.SURFACE:
 		# Erst alle Tapeten, dann alle Boeden
 		return found.filter(func(item: ItemData) -> bool: return item.slot == &"wallpaper") + found.filter(func(item: ItemData) -> bool: return item.slot != &"wallpaper")
+	if category == ItemData.Category.TOY:
+		# Was eigens fuer dieses Zuhause gemacht ist, zuerst
+		return found.filter(func(item: ItemData) -> bool: return item.habitat != ItemData.ANYWHERE) + found.filter(func(item: ItemData) -> bool: return item.habitat == ItemData.ANYWHERE)
 	return found

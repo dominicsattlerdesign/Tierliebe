@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ToyData" format=3]
+
+[ext_resource type="Script" path="res://game/data/toy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/aviary/toy_ribbon.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/toy_ribbon.png" id="3"]
+[ext_resource type="Resource" path="res://game/data/styles/ribbon_parrot.tres" id="s0"]
+[ext_resource type="Script" path="res://game/data/play_style.gd" id="s"]
+[ext_resource type="PackedScene" path="res://game/models/aviary/toy_ribbon_held.glb" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"toy_ribbon"
+title = "Bänderangel"
+description = "Bunte Bänder mit Glöckchen. Der Papagei fliegt mitten hindurch."
+category = 3
+price = 45
+model = ExtResource("2")
+icon = ExtResource("3")
+effects = Dictionary[StringName, float]({&"joy": 22.0, &"affection": 4.0})
+habitat = &"aviary"
+kind = 0
+girth = 0.18
+hover = 0.78
+hint = "Bänderangel – Führ die Bänder durch die Voliere, auch nach oben."
+catch_text = "%s hat ein Band erwischt!"
+held_model = ExtResource("4")
+styles = Dictionary[StringName, ExtResource("s")]({&"parrot": ExtResource("s0")})
+coins_catch = 3

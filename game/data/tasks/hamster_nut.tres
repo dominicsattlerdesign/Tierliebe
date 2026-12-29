@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TaskData" format=3]
+
+[ext_resource type="Script" path="res://game/data/task_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/toy_nut.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"hamster_nut"
+title = "Nussjagd"
+description = "Lass den Hamster die Nuss am Band zweimal erwischen."
+icon = ExtResource("2")
+size = 1
+group = &"play2"
+deed = &"caught"
+species = &"hamster"
+item = &"toy_nut"
+target = 2.0

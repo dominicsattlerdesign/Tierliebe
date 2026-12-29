@@ -7,6 +7,8 @@ signal landed
 signal bounced(speed: float)
 
 const GRAVITY := 7.0
+## In den kleinen Metern eines Kaefigs faellt es sonst wie in Zeitlupe.
+const GRAVITY_INSIDE := 15.0
 
 var item: ItemData
 var ground: ToyGround
@@ -28,6 +30,11 @@ func _init(new_item: ItemData, new_ground: ToyGround) -> void:
 	ground = new_ground
 	_model = PropLook.create(item.model)
 	add_child(_model)
+
+
+## Das Tier, in dessen geschlossenem Zuhause es liegt; null = im Zimmer.
+func nest() -> Enclosure:
+	return ground.home
 
 
 func radius() -> float:
@@ -75,7 +82,7 @@ func _process(delta: float) -> void:
 
 
 func _fly(delta: float) -> void:
-	speed.y -= GRAVITY * delta
+	speed.y -= (GRAVITY if nest() == null else GRAVITY_INSIDE) * delta
 	var next := position + speed * delta
 	var bottom := position.y - rest_height()
 	# An Moebeln und Waenden abprallen, jede Achse fuer sich

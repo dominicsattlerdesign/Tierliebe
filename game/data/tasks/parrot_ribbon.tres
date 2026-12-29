@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TaskData" format=3]
+
+[ext_resource type="Script" path="res://game/data/task_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/toy_ribbon.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"parrot_ribbon"
+title = "Bänderflug"
+description = "Spiel zwei Runden mit dem Papagei und der Bänderangel."
+icon = ExtResource("2")
+size = 1
+group = &"play2"
+deed = &"round"
+species = &"parrot"
+item = &"toy_ribbon"
+target = 2.0

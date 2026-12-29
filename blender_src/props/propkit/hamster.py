@@ -428,7 +428,32 @@ def litter_premium():
 
 
 ROOM = [cage]
+def toy_nut():
+    """Walnuss am Band zum Hinterherziehen, Nase nach vorn (-Y), Band nach hinten."""
+    shell, seam = mat("wood_nut", "C08A54"), mat("wood_nutseam", "9A6A3E")
+    parts = [ball((.25, .29, .24), shell, (0, 0, .12), n=(28, 18)), tube([(0, np.sin(a) * .150, .12 + np.cos(a) * .125) for a in np.linspace(0, 2 * np.pi, 20, False)], .011, seam, True)]
+    for x in (-1, 1):
+        for k in (.035, .08):
+            parts.append(tube([(x * (k + .012 * np.sin(6 * a)), np.sin(a) * .148 * np.sqrt(1 - (k / .13) ** 2), .12 + np.cos(a) * .122 * np.sqrt(1 - (k / .13) ** 2)) for a in np.linspace(-2.6, 2.6, 18)], .007, seam, n=8))
+    parts += [tube([(0, .14, .14), (.05, .24, .06), (-.04, .36, .02), (.03, .48, .02)], .016, mat("fabric_ribbon", CORAL)), ball(.07, mat("plain_bead", TEAL), (.03, .50, .035), n=(14, 10))]
+    for s in (-1, 1):
+        parts.append(pillow((.13, .07, .035), mat("fabric_ribbon", CORAL), (s * .065, .135, .20), (0, s * 14, s * 20), (.8, .8)))
+    from mathutils import Matrix
+    for part in parts:
+        part.data.transform(Matrix.Scale(1.28, 4))
+    return parts
+
+
+def toy_marble():
+    """Holzkugel mit bunten Streifen; Mittelpunkt im Ursprung."""
+    r = .19
+    parts = [ball(2 * r, mat("wood_ball", LIGHT), n=(32, 20))]
+    for z0, z1, c, n in ((-.16, .16, TEAL, "a"), (.42, .60, CORAL, "b"), (-.60, -.42, GOLD, "c")):
+        parts.append(lathe([(np.cos(q) * r * 1.018, np.sin(q) * r * 1.018) for q in np.linspace(np.arcsin(z0), np.arcsin(z1), 6)], mat("plain_marble" + n, c), n=40, k=1))
+    return parts
+
+
 CAGE = [house_wood, house_cozy, house_ceramic, wheel_simple, wheel_simple_rotor, wheel_wood, wheel_wood_rotor, wheel_premium, wheel_premium_rotor,
         tunnel_wood, tunnel_cork, tunnel_pipes, ham_bowl_ceramic, ham_bowl_wood, ham_bowl_premium, ham_fill_mix, ham_fill_veg, ham_fill_sunflower,
-        ham_food_mix, ham_food_veg, ham_food_sunflower, ham_bottle, ham_bottle_water, toy_chew, toy_busy, toy_forage,
+        ham_food_mix, ham_food_veg, ham_food_sunflower, ham_bottle, ham_bottle_water, toy_chew, toy_busy, toy_forage, toy_nut, toy_marble,
         bedding_paper, bedding_natural, bedding_premium, litter_paper, litter_natural, litter_premium]

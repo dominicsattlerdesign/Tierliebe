@@ -100,11 +100,14 @@ func offered() -> LooseToy:
 
 ## Der Punkt, um den es geht, in den Koordinaten eines Zuhauses.
 func bait_in(home: PetHome, toy: LooseToy) -> Vector3:
-	return home.to_local(toys.to_global(guide.bait(toy)))
+	return home.to_local(guide.bait_in_world(toy))
 
 
 ## Kann das Tier ganz an das Spielzeug heran? Jedes bleibt in seinem Zuhause.
 func can_reach(home: PetHome, toy: LooseToy) -> bool:
+	if toy.nest() != null:
+		# An der Schnur kommt er ueberall heran; auf einem Moebel liegt es unerreichbar
+		return toy.nest() == home and not home.is_away() and (toy.ground.air > 0.0 or toy.ground.height_at(toy.spot(), toy.radius()) < 0.05)
 	var there: PetHome = toys.ground.enclosure_at(toy.spot())
 	if home.is_away():
 		return there == null and toy.position.y < 0.3
@@ -118,6 +121,8 @@ func _notices(player: Player, toy: LooseToy) -> bool:
 	var data := toy.item as ToyData
 	if data == null or not data.styles.has(home.animal.id):
 		return false
+	if toy.nest() != null:
+		return toy.nest() == home
 	var far := toys.to_local(home.pet.model.global_position).distance_to(toy.position)
 	return far < data.notice * (1.7 if home.is_visited else 1.0) or can_reach(home, toy) and home.is_enclosure()
 
@@ -198,6 +203,7 @@ func struck(home: PetHome, toy: LooseToy, hit: bool, tiring: float) -> void:
 func took_part(home: PetHome, toy: LooseToy) -> void:
 	if is_instance_valid(toy) and toy == offered():
 		_players[home].strikes += 1
+		home.needs.add(&"joy", 1.5)
 
 
 func has_shown(home: PetHome, toy: LooseToy, move: PlayMove) -> void:

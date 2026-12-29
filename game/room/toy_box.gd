@@ -1,13 +1,14 @@
 class_name ToyBox
 extends Node3D
-## Alles Spielzeug, das gerade lose im Zimmer liegt. Von jedem gibt es hoechstens eins.
+## Alles Spielzeug, das gerade lose im Zimmer oder in einem geschlossenen Zuhause liegt. Von jedem gibt es hoechstens eins.
+## Was fuer Kaefig oder Voliere gemacht ist (ItemData.habitat), haengt dort in der Einrichtung und rechnet in deren Metern.
 
 signal landed
 signal bounced(speed: float)
 ## Etwas kam dazu, wurde weggeraeumt oder ist zur Ruhe gekommen.
 signal changed
 
-## So viele duerfen herumliegen; kommt noch eins dazu, wird das aelteste weggeraeumt.
+## So viele duerfen je Zuhause herumliegen; kommt noch eins dazu, wird das aelteste weggeraeumt.
 const MOST := 5
 
 var map: RoomMap
@@ -17,14 +18,37 @@ var lying: Array[LooseToy] = []
 var latest: LooseToy:
 	get:
 		for i in range(lying.size() - 1, -1, -1):
-			if not lying[i].in_hand and ground.enclosure_at(lying[i].spot()) == null:
+			if not lying[i].in_hand and lying[i].nest() == null and ground.enclosure_at(lying[i].spot()) == null:
 				return lying[i]
 		return null
 var item: ItemData:
 	get: return latest.item if latest != null else null
 
+## Lebensraum -> Boden dort.
+var _inside: Dictionary[StringName, ToyGround] = {}
+## Aus dem Spielstand, aber das Zuhause dazu steht noch nicht.
+var _waiting: Array[Dictionary] = []
 var _nudge_in := -1.0
 var _nudge_to := Vector3.ZERO
+
+
+## Ein geschlossenes Zuhause ist da oder wurde umgeraeumt.
+func read_home(home: Enclosure) -> void:
+	var which := home.animal.habitat.id
+	if not _inside.has(which):
+		_inside[which] = ToyGround.new()
+	_inside[which].read_home(home)
+	var stored := _waiting.filter(func(entry: Dictionary) -> bool: return ground_for(Catalog.find(StringName(str(entry.id)))) != null)
+	for entry: Dictionary in stored:
+		_waiting.erase(entry)
+		_put_back(entry)
+
+
+## Wo dieses Spielzeug hingehoert; null = das Tier dazu gibt es (noch) nicht.
+func ground_for(which: ItemData) -> ToyGround:
+	if which == null or not which is ToyData or which.habitat in [ItemData.ANYWHERE, &"living_room"]:
+		return ground
+	return _inside.get(which.habitat)
 
 
 func has_toy() -> bool:
@@ -46,18 +70,22 @@ func find(which: ItemData) -> LooseToy:
 func bring(which: ItemData, at: Vector3) -> LooseToy:
 	var toy := find(which)
 	if toy == null:
-		toy = LooseToy.new(which, ground)
+		toy = LooseToy.new(which, ground_for(which))
 		toy.landed.connect(func() -> void:
 			landed.emit()
 			changed.emit())
 		toy.bounced.connect(bounced.emit)
-		add_child(toy)
+		if toy.nest() == null:
+			add_child(toy)
+		else:
+			toy.nest().furnishing.add_child(toy)
 		toy.position = at
 		toy.rotation.y = randf_range(-0.6, 0.6)
 	lying.erase(toy)
 	lying.append(toy)
-	if lying.size() > MOST:
-		put_away(lying[0])
+	var beside := lying.filter(func(other: LooseToy) -> bool: return other.ground == toy.ground)
+	if beside.size() > MOST:
+		put_away(beside[0])
 	changed.emit()
 	return toy
 
@@ -89,9 +117,10 @@ func nudge_after(seconds: float, direction: Vector3) -> void:
 ## Das Zimmer hat sich veraendert: Was jetzt unter einem Moebel laege, rueckt daneben.
 func look_again() -> void:
 	for toy in lying:
-		if toy.is_resting() and (not ground.is_free(toy.spot(), toy.radius()) or absf(ground.height_at(toy.spot()) + toy.rest_height() - toy.position.y) > 0.01):
-			var free := ground.nearest_free(toy.spot(), toy.radius())
-			toy.position = Vector3(free.x, ground.height_at(free) + toy.rest_height(), free.y)
+		var under := toy.ground
+		if toy.is_resting() and (not under.is_free(toy.spot(), toy.radius()) or absf(under.height_at(toy.spot()) + toy.rest_height() - toy.position.y) > 0.01):
+			var free := under.nearest_free(toy.spot(), toy.radius())
+			toy.position = Vector3(free.x, under.height_at(free) + toy.rest_height(), free.y)
 
 
 func _process(delta: float) -> void:
@@ -104,7 +133,7 @@ func _process(delta: float) -> void:
 
 
 func to_save() -> Dictionary:
-	return {"lying": lying.map(func(toy: LooseToy) -> Dictionary:
+	return {"lying": _waiting + lying.map(func(toy: LooseToy) -> Dictionary:
 		return {"id": String(toy.item.id), "x": snappedf(toy.position.x, 0.001), "z": snappedf(toy.position.z, 0.001), "yaw": snappedf(rad_to_deg(toy.rotation.y), 0.1)})}
 
 
@@ -117,6 +146,13 @@ func from_save(saved: Dictionary) -> void:
 		var stored := Catalog.find(StringName(str(entry.get("id", "")))) if entry is Dictionary else null
 		if stored == null or stored.category != ItemData.Category.TOY or stored is FurnitureData:
 			continue
-		var toy := bring(stored, Vector3.ZERO)
-		toy.rotation.y = deg_to_rad(float(entry.get("yaw", 0.0)))
-		toy.position = Vector3(float(entry.get("x", 0.0)), toy.rest_height(), float(entry.get("z", 0.0)))
+		if ground_for(stored) == null:
+			_waiting.append(entry)
+		else:
+			_put_back(entry)
+
+
+func _put_back(entry: Dictionary) -> void:
+	var toy := bring(Catalog.find(StringName(str(entry.id))), Vector3.ZERO)
+	toy.rotation.y = deg_to_rad(float(entry.get("yaw", 0.0)))
+	toy.position = Vector3(float(entry.get("x", 0.0)), toy.rest_height(), float(entry.get("z", 0.0)))

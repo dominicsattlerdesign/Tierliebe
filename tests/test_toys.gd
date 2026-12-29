@@ -12,7 +12,7 @@ var _save := "user://test_t%d.json" % OS.get_process_id()
 
 
 func _initialize() -> void:
-	var parts: Array[Callable] = [_test_hand, _test_ground, _test_reactions, _test_moods, _test_coins, _test_tasks]
+	var parts: Array[Callable] = [_test_hand, _test_ground, _test_reactions, _test_moods, _test_coins, _test_tasks, _test_small_homes]
 	var wanted := OS.get_cmdline_user_args()
 	for i in parts.size():
 		if wanted.is_empty() or str(i + 1) in wanted:
@@ -138,7 +138,7 @@ func _test_hand() -> void:
 	_check("Federangel" in tiles and "Spielball" in tiles and "Spielzeugmaus" in tiles, "Inventar zeigt das Spielzeug (%s)" % ", ".join(tiles))
 	for habitat: StringName in [&"living_room", &"cat_corner", &"guinea_pen", &"hamster_cage", &"aviary", &"aquarium"]:
 		var sold := Catalog.in_category(ItemData.Category.TOY, habitat).filter(func(item: ItemData) -> bool: return item is ToyData)
-		_check(sold.size() == (0 if habitat == &"aquarium" else 5), "%s: %d Spielzeuge zum Selberfuehren im Shop" % [habitat, sold.size()])
+		_check(sold.size() == (0 if habitat == &"aquarium" else 7 if habitat in [&"hamster_cage", &"aviary"] else 5), "%s: %d Spielzeuge zum Selberfuehren im Shop" % [habitat, sold.size()])
 	room.rig.set_view(0, 40, 9)
 	await _wait(3.0)
 	for data: ToyData in [Catalog.find(FEATHER), Catalog.find(MOUSE), Catalog.find(BALL)]:
@@ -414,9 +414,10 @@ func _play(room: LivingRoom, home: PetHome, id: StringName, seconds: float) -> D
 	return out
 
 
+## Beim Umdrehen vor dem eigenen Tunnel ragt die Mitte bis 3 cm hinein; das zaehlt nicht.
 func _is_in_furniture(room: LivingRoom, home: PetHome) -> bool:
 	var at := room.to_local(home.pet.model.global_position)
-	return room.toys.ground.blocks.any(func(block: ToyGround.Block) -> bool: return block.top > at.y + 0.2 and block.apart(Vector2(at.x, at.z)) <= 0.0)
+	return room.toys.ground.blocks.any(func(block: ToyGround.Block) -> bool: return block.top > at.y + 0.2 and block.apart(Vector2(at.x, at.z)) <= 0.0 and room.toys.ground._inset(block, Vector2(at.x, at.z)) > 0.05)
 
 
 ## Bekommt es im Laufen ein Ziel direkt vor den Fuessen, bleibt es stehen, statt ewig weiterzulaufen.
@@ -762,3 +763,129 @@ func _test_tasks() -> void:
 	room = await _open_room()
 	_check(room.state.inventory.coins == coins and not room.tasks.tasks.is_empty(), "ein beschaedigter bringt nichts durcheinander")
 	await _close_room(room)
+
+
+# --- 7: Kaefig und Voliere -------------------------------------------------------------------------------------------
+
+const INSIDE := {&"hamster": [&"toy_nut", &"toy_marble"], &"parrot": [&"toy_ribbon", &"toy_rattle"]}
+
+
+func _test_small_homes() -> void:
+	print("Hamster und Papagei spielen mit")
+	var room := await _open_room([&"hamster", &"parrot"])
+	_check(room.state.inventory.owns(&"toy_nut") and room.state.inventory.owns(&"toy_ribbon"), "jeder bringt ein eigenes Spielzeug mit")
+	room.home_of(&"hamster").world.hour = func() -> float: return 20.0
+	for species: StringName in INSIDE:
+		var home := room.home_of(species) as Enclosure
+		room.visit(home)
+		for id: StringName in INSIDE[species]:
+			room.state.shop.buy(Catalog.find(id))
+			_check(room.hud.tray.inventory.owned(ItemData.Category.TOY, home.animal.habitat.id)[0].habitat == home.animal.habitat.id, "%s: das eigene Spielzeug steht vorn" % id)
+			await _play_inside(room, home, id)
+	# Der Vogel ist draussen: Dann geht es nicht
+	var bird := room.home_of(&"parrot") as Aviary
+	bird.is_out = true
+	room.hand().hold(Catalog.find(&"toy_ribbon"))
+	_check(room.guide.toy == null and room.hand().tool == null and room.hud._hint.text.contains("draußen"), "ist er draussen, sagt es das Spiel (%s)" % room.hud._hint.text)
+	bird.is_out = false
+	# Wer doest, wird wach
+	var hamster := room.home_of(&"hamster")
+	hamster.world.hour = func() -> float: return 12.0
+	hamster.needs.set_value(&"energy", 80.0)
+	hamster.care.send_to_bed()
+	_check(await _until(40.0, func() -> bool: return hamster.pet.life.posture == &"sleep"), "der Hamster doest")
+	room.visit(hamster)
+	room.hand().hold(Catalog.find(&"toy_nut"))
+	_check(await _until(20.0, func() -> bool: return not hamster.care.is_asleep()), "und wird fuer die Nuss wach")
+	room.guide._goal = Vector2(-1.0, 0.6)
+	await _wait(1.5)
+	_check(room.guide.lay_down(), "ablegen im Kaefig")
+	var nut := room.toys.find(Catalog.find(&"toy_nut"))
+	await _until(4.0, func() -> bool: return nut.is_resting())
+	_check(room.toys.latest == null or room.toys.latest.nest() == null, "der Fuchs sucht es nicht im Zimmer")
+	# Der Kaefig zieht um: Das Spielzeug auch
+	var piece := (hamster as Enclosure).piece_in_room()
+	var before := nut.position
+	var world_before := nut.global_position
+	room.furnishing.move(piece, piece.spot + Vector2(0.3, 0.0), piece.yaw) if room.furnishing.has_method("move") else null
+	await _wait(0.3)
+	_check(nut.position.distance_to(before) < 0.01, "steht der Kaefig woanders, liegt es darin noch am selben Platz (bewegt %.2f)" % nut.global_position.distance_to(world_before))
+	# Von aussen nicht zu greifen
+	room.visit(room.home)
+	var from := room.guide.to_local(nut.global_position + Vector3(0, 1, 0.5))
+	var way := (room.guide.to_local(nut.global_position) - from).normalized()
+	_check(room.guide.toy_under(from, way, room.home) == null and room.guide.toy_under(from, way, hamster) == nut, "nur wer beim Hamster ist, kann es nehmen")
+	var spot := nut.spot()
+	await _close_room(room)
+	room = await _open_room()
+	await _until(10.0, func() -> bool: return room.toys.find(Catalog.find(&"toy_nut")) != null)
+	nut = room.toys.find(Catalog.find(&"toy_nut"))
+	_check(nut != null and nut.nest() == room.home_of(&"hamster") and nut.spot().distance_to(spot) < 0.02, "liegt nach dem Neustart noch im Kaefig")
+	await _close_room(room)
+
+
+func _play_inside(room: LivingRoom, home: Enclosure, id: StringName) -> void:
+	var data := Catalog.find(id) as ToyData
+	var player := room.play.player_of(home)
+	player.interest = 1.0
+	player.is_bored = false
+	home.needs.set_value(&"energy", 90.0)
+	home.needs.set_value(&"joy", 50.0)
+	for need: StringName in [&"hunger", &"thirst"]:
+		home.needs.set_value(need, 90.0)
+	var got := {"rounds": 0, "catches": 0, "moves": {}}
+	var on_round := func(who: PetHome, _toy: ToyData, _hit: bool) -> void: got.rounds += int(who == home)
+	var on_catch := func(who: PetHome, _toy: ToyData) -> void: got.catches += int(who == home)
+	room.play.round_done.connect(on_round)
+	room.play.caught.connect(on_catch)
+	room.hand().hold(data)
+	var toy := room.guide.toy
+	_check(toy != null and toy.nest() == home, "%s: liegt in der Hand, im Zuhause von %s" % [id, home.pet_name])
+	var coins := room.state.inventory.coins
+	var chase := home.brain.find(^"ChaseToy") as ChaseToy
+	var outside := 0
+	var inside_things := 0
+	var strays := 0
+	var top := 0.0
+	var i := 0
+	# Mindestens eine Minute; ein Zug nach einem bewegten Ding geht auch mal daneben
+	while i < 60 * 30 or i < 150 * 30 and (got.catches == 0 or got.rounds == 0):
+		i += 1
+		var t := i / 30.0
+		var phase := fmod(t, 8.0)
+		if room.guide.toy == null:
+			room.hand().hold(data)
+		if data.kind == ToyData.Kind.BALL:
+			if not room.guide.is_holding() and phase > 7.0:
+				room.guide.grab_again()
+			elif phase > 4.0 and phase < 4.05:
+				room.guide.let_go()
+		if phase < 5.0 and room.guide.is_holding():
+			# Gezeigt wird wie mit dem Finger, auch weit ueber den Rand hinaus
+			var target := Vector3(cos(t * 0.9) * home.size.x * 0.55, 0.9 + sin(t * 0.6) * 1.2 if data.kind == ToyData.Kind.LURE else 0.0, sin(t * 0.7) * home.size.y * 0.55)
+			var from := Vector3(1.0, 4.0, 11.0)
+			room.guide.point_at(from, (target - from).normalized())
+		await process_frame
+		if home.brain.current == chase and chase._last != &"":
+			got.moves[chase._last] = true
+		if room.guide.toy == null:
+			continue
+		var at := toy.position
+		if toy.in_hand:
+			top = maxf(top, at.y)
+		outside += int(absf(at.x) > home.size.x / 2.0 or absf(at.z) > home.size.y / 2.0 or at.y < -0.02)
+		inside_things += int(toy.in_hand and toy.held_by == null and toy.ground.blocks.any(func(block: ToyGround.Block) -> bool: return block.apart(toy.spot()) <= 0.0 and at.y < block.top - 0.08))
+		strays += int(absf(home.pet.spot().x) > home.size.x / 2.0 or absf(home.pet.spot().y) > home.size.y / 2.0)
+	room.play.round_done.disconnect(on_round)
+	room.play.caught.disconnect(on_catch)
+	room.guide.put_away()
+	_check(outside == 0 and strays == 0, "%s: Spielzeug und Tier bleiben im Zuhause" % id)
+	_check(inside_things == 0, "%s: geht durch keine Einrichtung (%d)" % [id, inside_things])
+	# Eine Kugel wird oefter gerollt und gestupst als gefangen
+	var moved_it: bool = got.catches >= 1 or data.kind == ToyData.Kind.BALL and (got.moves.has(&"dribble") or got.moves.has(&"nudge"))
+	_check(got.moves.size() >= 3 and got.rounds >= 1 and moved_it, "%s: %d Spielzuege, %d Runden, %d gefangen" % [id, got.moves.size(), got.rounds, got.catches])
+	_check(room.state.inventory.coins > coins and home.needs.value(&"joy") > 52.0, "%s: Muenzen (+%d) und Freude (%.0f)" % [id, room.state.inventory.coins - coins, home.needs.value(&"joy")])
+	if data.kind == ToyData.Kind.LURE:
+		_check(top > 1.0, "%s: geht auch nach oben (%.1f)" % [id, top])
+	else:
+		_check(top < ToyGround.LIFT_OVER + data.girth + 0.05, "%s: bleibt am Boden (%.1f)" % [id, top])

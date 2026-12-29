@@ -8,6 +8,8 @@ const SEGMENTS := 6
 const STIFF := 46.0
 const DAMPING := 6.5
 
+## In der Voliere: Der Stab kommt von vorn durchs Gitter statt von oben.
+var is_low := false
 ## Wo die Feder ist.
 var lure := Vector3.ZERO
 
@@ -95,6 +97,8 @@ func _place(toward_child: Vector3) -> void:
 	_feather.basis = Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, _clock * 0.6)
 	# Der Stab zeigt schraeg nach oben zur rechten Hand des Kindes
 	var along := (toward_child * 0.35 + toward_child.cross(Vector3.UP) * -0.42 + Vector3.UP * 0.8).normalized()
+	if is_low:
+		along = (toward_child * 0.85 + toward_child.cross(Vector3.UP) * -0.3 + Vector3.UP * 0.4).normalized()
 	_rod.transform = Transform3D(Basis(Quaternion(Vector3.UP, along)), _tip)
 	var slack := maxf(STRING - _tip.distance_to(lure), 0.0)
 	var from := _tip

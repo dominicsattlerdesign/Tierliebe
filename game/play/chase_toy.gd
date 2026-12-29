@@ -12,6 +12,8 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 	&"leap": {"clip": &"play", "from": 1.85, "air": [2.27, 2.80], "high": 0.24, "hits": [2.52, 2.72], "reach": 0.55, "wide": 0.5, "up": 1.5, "lunge": 1.0},
 	&"invite": {"clip": &"play", "from": 0.0, "air": [2.27, 2.76], "high": 0.0, "hits": [2.74], "reach": 0.60, "wide": 0.48, "up": 0.95, "lunge": 1.1},
 	&"swipe": {"clip": &"bat", "from": 0.0, "air": [0.0, 0.0], "high": 0.0, "hits": [0.71, 1.26, 1.83], "reach": 0.50, "wide": 0.45, "up": 1.0, "lunge": 0.0},
+	&"paw": {"clip": &"play", "from": 0.0, "air": [0.2, 1.4], "high": 0.0, "hits": [0.8, 1.2, 1.7, 2.3], "reach": 0.6, "wide": 0.48, "up": 0.7, "lunge": 1.0},
+	&"peck": {"clip": &"nibble", "from": 0.0, "air": [0.0, 0.0], "high": 0.0, "hits": [0.7, 1.5, 2.3], "reach": 0.42, "wide": 0.62, "up": 1.5, "lunge": 0.0},
 	&"jump": {"clip": &"jump_up", "from": 0.08, "air": [0.42, 0.84], "high": 0.42, "hits": [0.60, 0.74], "reach": 0.42, "wide": 0.5, "up": 1.6, "lunge": 0.8},
 }
 const Stalk := preload("res://game/pet/activities/stalk.gd")
@@ -72,7 +74,7 @@ func run() -> void:
 	if toy == null:
 		return
 	_last = &""
-	gaze.watch_thing(func() -> Vector3: return play.toys.to_global(play.guide.bait(toy)) if is_instance_valid(toy) else pet.model.global_position)
+	gaze.watch_thing(func() -> Vector3: return play.guide.bait_in_world(toy) if is_instance_valid(toy) else pet.model.global_position)
 	pet.react(&"curious", 5.0)
 	if pet.life.posture == &"sit" and not alone:
 		# Erst einmal nur mit den Augen
@@ -164,6 +166,8 @@ func _do(step: String) -> bool:
 			await _step_back()
 		"creep":
 			return await _creep()
+		"swoop":
+			return await _swoop()
 		"strike":
 			return await _strike(STRIKES[StringName(how)])
 		"dribble":
@@ -238,6 +242,9 @@ func _watch(seconds: float) -> void:
 ## Laeuft hin und dem Spielzeug nach, bis es so nah ist; hurry = rennt.
 func _get_near(close: float, hurry: bool) -> void:
 	if pet.walker is PetFlyer:
+		if play.can_reach(home, toy) and toy.nest() != null:
+			await _perch_beside()
+			return
 		# Er schaut von einer Stange aus zu oder landet daneben
 		if play.can_reach(home, toy):
 			var beside := _spot() + (pet.spot() - _spot()).normalized() * close
@@ -280,6 +287,90 @@ func _get_near(close: float, hurry: bool) -> void:
 	if not cancelled and is_instance_valid(toy) and _aside() > (0.7 if hurry else 0.35):
 		await look_at_point(_spot())
 	_be_eager(1.0)
+
+
+## In der Voliere: auf die Stange, von der er am besten heran kommt, oder auf den Boden daneben.
+func _perch_beside() -> void:
+	var flyer := pet.walker as PetFlyer
+	if _in_beak_reach(pet.model.position):
+		await look_at_point(_spot())
+		return
+	var at := _bait()
+	var best: PetFlyer.Seat
+	var least := INF
+	for seat: PetFlyer.Seat in flyer.seats.call():
+		var pose := seat.pose().origin
+		var way := pose - at
+		var far := Vector2(way.x, way.z).length() + 0.7 * absf(way.y + 0.55)
+		if far < least and not seat.piece.node is HangingPiece:
+			least = far
+			best = seat
+	if best != null and (_in_beak_reach(best.pose().origin) or at.y > 1.6):
+		flyer.fly_to(best, _spot())
+	else:
+		var away := pet.spot() - _spot()
+		var beside := _spot() + (away.normalized() if away.length() > 0.05 else Vector2.DOWN) * 0.5
+		flyer.go(_map().nearest_free(_map().keep_inside(beside)))
+	if await flyer.finished and not cancelled and is_instance_valid(toy):
+		await look_at_point(_spot())
+
+
+func _in_beak_reach(from: Vector3) -> bool:
+	var way := _bait() - from
+	return Vector2(way.x, way.z).length() < 0.9 and way.y > -0.35 and way.y < 1.4
+
+
+## Fliegt durch das Band hindurch auf die andere Seite und nimmt es dabei ein Stueck mit.
+func _swoop() -> bool:
+	var flyer := pet.walker as PetFlyer
+	if flyer == null or toy.nest() == null or flyer.is_airborne() or not play.can_reach(home, toy):
+		return false
+	var there := _spot()
+	var across: PetFlyer.Seat
+	var most := 0.4
+	for seat: PetFlyer.Seat in flyer.seats.call():
+		var pose := seat.pose().origin
+		var spot := Vector2(pose.x, pose.z)
+		var far := (spot - pet.spot()).normalized().dot((there - pet.spot()).normalized()) + 0.2 * spot.distance_to(pet.spot())
+		if far > most and not seat.piece.node is HangingPiece and spot.distance_to(pet.spot()) > 0.8:
+			most = far
+			across = seat
+	flyer.via = _bait()
+	if across != null:
+		flyer.fly_to(across, there)
+	else:
+		flyer.go(_map().nearest_free(_map().keep_inside(there + (there - pet.spot()).normalized() * 1.0)))
+	var struck := false
+	var patience := 12.0
+	while patience > 0.0 and not cancelled and flyer.is_busy():
+		patience -= await brain.ticked
+		if not is_instance_valid(toy):
+			break
+		if struck or not flyer.is_airborne():
+			continue
+		flyer.via = _bait()
+		if flyer.body.position.distance_to(_bait()) < 0.75:
+			struck = true
+			flyer.via = Vector3.INF
+			var way := Vector3(flyer._speed.x, 0.6, flyer._speed.z)
+			if _will_hold:
+				# Er nimmt es im Schnabel mit bis zur Landung
+				_grab(3.5)
+			else:
+				play.guide.flick(way * 1.4)
+			play.struck(home, toy, true, _tiring())
+			home.effects.sparkle(&"star", _bait(), 3)
+	flyer.via = Vector3.INF
+	_hit = struck
+	if is_instance_valid(toy):
+		if not struck:
+			play.struck(home, toy, false, _tiring())
+		for need in toy.item.effects:
+			needs.add(need, toy.item.effects[need] * SHARE * (1.0 if struck else 0.5))
+	needs.add(&"energy", -ENERGY)
+	if struck:
+		pet.react(&"happy", 5.0)
+	return not cancelled
 
 
 ## So viel flinker als sonst laeuft und dreht es sich.
@@ -331,6 +422,9 @@ func _strike(what: Dictionary) -> bool:
 		await _get_near(maxf(what.reach + what.lunge * 0.7, 0.6), true)
 	if cancelled or not is_instance_valid(toy):
 		return false
+	if pet.walker is PetFlyer and toy.nest() != null and (toy.item as ToyData).kind == ToyData.Kind.LURE and not _in_beak_reach(pet.model.position):
+		# Es ist schon weitergezogen: hinterher, statt ins Leere zu schnappen
+		return await _swoop()
 	if _aside() > 0.75:
 		_be_eager(EAGER)
 		var ok := await look_at_point(_spot())
@@ -415,6 +509,10 @@ func _begin(clip: StringName) -> bool:
 ## Sind Pfoten oder Schnauze jetzt dort, wo das Spielzeug ist?
 func _touches(what: Dictionary) -> bool:
 	var at := _bait()
+	if pet.walker is PetFlyer:
+		# Er sitzt vielleicht oben auf einer Stange
+		var level := at.y - pet.model.position.y
+		return _distance() < what.reach + what.wide and level > -0.45 and level < what.up and play.can_reach(home, toy)
 	return (pet.spot() + _forward() * what.reach).distance_to(Vector2(at.x, at.z)) < what.wide and at.y < what.up and play.can_reach(home, toy)
 
 
@@ -425,7 +523,7 @@ func _react_of_toy(what: Dictionary) -> void:
 	match data.kind:
 		ToyData.Kind.LURE:
 			play.guide.flick(Vector3(side.x, 1.2, side.y) * 1.6)
-			if what.clip == &"play":
+			if what.clip == &"play" or pet.walker is PetFlyer:
 				_grab(2.2 if _will_hold else 0.8)
 		ToyData.Kind.BALL:
 			_nudge(2.0)
@@ -448,7 +546,11 @@ func _nudge(strength: float) -> void:
 		play.guide.flick(way * strength)
 	else:
 		# Kleine Tiere stupsen schwaecher
-		strength *= lerpf(0.7, 1.0, home.global_basis.x.length())
+		strength *= lerpf(0.7, 1.0, home.global_basis.x.length()) if toy.nest() == null else 1.0
+		if toy.nest() != null:
+			# Im Kaefig ist die Wand nah
+			way = (toy.get_parent() as Node3D).global_basis.inverse().orthonormalized() * way
+			strength *= 1.15
 		toy.push(way * strength + Vector3.UP * strength * 0.4)
 
 
@@ -479,9 +581,13 @@ func _keep_under_paws() -> void:
 		_holding -= tick
 		if not is_instance_valid(toy) or toy.held_by != home:
 			break
-		var at := pet.spot() + _forward() * 0.52
-		var there := play.toys.to_local(home.to_global(Vector3(at.x, 0.0, at.y)))
-		var ground := play.toys.ground
+		var at := pet.spot() + _forward() * (0.52 if toy.nest() == null else 0.66)
+		if pet.walker is PetFlyer and toy.nest() != null and (toy.item as ToyData).kind == ToyData.Kind.LURE:
+			# Im Schnabel
+			toy.position = toy.position.lerp(pet.model.position + Vector3(_forward().x * 0.42, 0.62, _forward().y * 0.42), 1.0 - exp(-16.0 * tick))
+			continue
+		var there := (toy.get_parent() as Node3D).to_local(home.to_global(Vector3(at.x, 0.0, at.y)))
+		var ground := toy.ground
 		if not ground.is_free(Vector2(there.x, there.z), toy.radius() * 0.6):
 			# Dort steht etwas: Es bleibt liegen, wo es ist
 			there = toy.position
@@ -506,6 +612,10 @@ func _hold(seconds: float) -> bool:
 	_grab(seconds)
 	if pet.life.player.has_animation(&"knead"):
 		await perform(&"knead")
+	elif toy.nest() != null and pet.life.player.has_animation(&"gnaw"):
+		await perform(&"gnaw")
+	elif toy.nest() != null and pet.life.player.has_animation(&"nibble"):
+		await perform(&"nibble")
 	elif (toy.item as ToyData).kind != ToyData.Kind.BALL and pet.life.player.has_animation(&"chew"):
 		pet.life.gesture(&"chew")
 		await wait(minf(seconds, 2.0))

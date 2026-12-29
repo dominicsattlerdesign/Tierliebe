@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="PlayStyle" format=3]
+
+[ext_resource type="Script" path="res://game/data/play_style.gd" id="1"]
+[ext_resource type="Script" path="res://game/data/play_move.gd" id="2"]
+
+[sub_resource type="Resource" id="watch"]
+script = ExtResource("2")
+id = &"watch"
+steps = PackedStringArray("near:0.6", "watch:1.0")
+weight = 0.5
+
+[sub_resource type="Resource" id="talk"]
+script = ExtResource("2")
+id = &"talk"
+steps = PackedStringArray("clip:talk")
+weight = 0.3
+
+[sub_resource type="Resource" id="peck"]
+script = ExtResource("2")
+id = &"peck"
+steps = PackedStringArray("near:0.5", "strike:peck")
+weight = 1.4
+
+[sub_resource type="Resource" id="dribble"]
+script = ExtResource("2")
+id = &"dribble"
+steps = PackedStringArray("dribble:2")
+weight = 1.1
+special = "%s rollt die Klapperkugel vor sich her!"
+
+[sub_resource type="Resource" id="nudge"]
+script = ExtResource("2")
+id = &"nudge"
+steps = PackedStringArray("near:0.5", "nudge", "watch:0.8")
+weight = 0.9
+
+[sub_resource type="Resource" id="joy"]
+script = ExtResource("2")
+id = &"joy"
+steps = PackedStringArray("clip:joy")
+weight = 0.4
+
+[resource]
+script = ExtResource("1")
+keen = 0.8
+alone = true
+notices = "%s hört es klappern und wird neugierig."
+moves = Array[ExtResource("2")]([SubResource("watch"), SubResource("talk"), SubResource("peck"), SubResource("dribble"), SubResource("nudge"), SubResource("joy")])

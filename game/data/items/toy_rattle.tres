@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ToyData" format=3]
+
+[ext_resource type="Script" path="res://game/data/toy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/aviary/toy_rattle.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/toy_rattle.png" id="3"]
+[ext_resource type="Resource" path="res://game/data/styles/rattle_parrot.tres" id="s0"]
+[ext_resource type="Script" path="res://game/data/play_style.gd" id="s"]
+
+[resource]
+script = ExtResource("1")
+id = &"toy_rattle"
+title = "Klapperkugel"
+description = "Bunte Ringe mit einem Glöckchen darin."
+category = 3
+price = 35
+model = ExtResource("2")
+icon = ExtResource("3")
+effects = Dictionary[StringName, float]({&"joy": 20.0})
+habitat = &"aviary"
+rolls = true
+kind = 1
+girth = 0.21
+hover = 0.0
+hint = "Klapperkugel – Zieh sie und lass im Schwung los, dann rollt sie."
+catch_text = ""
+styles = Dictionary[StringName, ExtResource("s")]({&"parrot": ExtResource("s0")})
+coins_catch = 0

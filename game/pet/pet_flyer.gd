@@ -47,7 +47,12 @@ var seat: Seat
 ## Alle Sitzplaetze, die es gibt.
 var seats: Callable = func() -> Array[Seat]: return [] as Array[Seat]
 
+## Durch diesen Punkt fliegt er auf dem Weg zum Ziel, etwa durch ein Band; INF = geradewegs.
+var via := Vector3.INF
+
 var _air := Air.NONE
+## Welcher Punkt des Weges via ist; -1 = keiner oder schon vorbei.
+var _via_at := -1
 var _seat_goal: Seat
 var _ground_goal := Vector3.ZERO
 var _way: PackedVector3Array = []
@@ -193,6 +198,13 @@ func _goal_now() -> Vector3:
 func _plan() -> void:
 	var goal := _goal_now()
 	_way = _map.air.find_way(body.position, _map.air.contain(goal + Vector3.UP * ABOVE))
+	_via_at = -1
+	if via != Vector3.INF:
+		var there := _map.air.contain(via)
+		var first := _map.air.find_way(body.position, there)
+		first[first.size() - 1] = there
+		_via_at = first.size() - 1
+		_way = first + _map.air.find_way(there, _map.air.contain(goal + Vector3.UP * ABOVE))
 	_way[_way.size() - 1] = goal + Vector3.UP * ABOVE
 
 
@@ -260,9 +272,12 @@ func _take_off(delta: float) -> void:
 func _cruise(delta: float) -> void:
 	var goal := _goal_now() + Vector3.UP * ABOVE
 	_way[_way.size() - 1] = goal
+	if _via_at >= 0 and via != Vector3.INF:
+		_way[_via_at] = _map.air.contain(via)
 	# Schnell fliegt er die Kurven weiter aus
 	while _way.size() > 1 and body.position.distance_to(_way[0]) < 0.45 + 0.12 * maxf(_speed.length() - TOP_SPEED, 0.0):
 		_way.remove_at(0)
+		_via_at -= 1
 	var left := body.position.distance_to(_way[0])
 	for i in range(1, _way.size()):
 		left += _way[i - 1].distance_to(_way[i])
