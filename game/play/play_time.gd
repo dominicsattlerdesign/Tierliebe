@@ -113,6 +113,9 @@ func can_reach(home: PetHome, toy: LooseToy) -> bool:
 	if (toy.ground == toys.garden) != home.is_outside():
 		return false
 	if home.is_outside():
+		# Was hinter dem Weidezaun liegt, gehoert den anderen
+		if not home.outing.covers(toy.global_position):
+			return false
 		return toy.ground.height_at(toy.spot(), toy.radius()) < toy.ground.base_at(toy.spot()) + 0.05
 	var there: PetHome = toys.ground.enclosure_at(toy.spot())
 	if home.is_away():
@@ -129,7 +132,7 @@ func _notices(player: Player, toy: LooseToy) -> bool:
 		return false
 	if toy.nest() != null:
 		return toy.nest() == home.host()
-	if (toy.ground == toys.garden) != home.is_outside():
+	if (toy.ground == toys.garden) != home.is_outside() or home.is_outside() and not home.outing.covers(toy.global_position):
 		return false
 	var far := toys.to_local(home.pet.model.global_position).distance_to(toy.position)
 	return far < data.notice * (1.7 if home.is_visited else 1.0) or can_reach(home, toy) and home.is_enclosure()

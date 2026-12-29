@@ -7,7 +7,7 @@ Reihenfolge und Entscheidungen für das Garten-Update. Nach jeder Phase wird get
 | 1 | Analyse, Aussehen-System, Bereiche und Türen | fertig |
 | 2 | Garten, Einrichtung, Polarfuchs und Katze draußen | fertig |
 | 3 | Australian Shepherd | fertig |
-| 4 | Pony mit Weide und Führleine | offen |
+| 4 | Pony mit Weide und Führleine | fertig |
 | 5 | Schlange mit Terrarium | offen |
 | 6 | Alles zusammen prüfen | offen |
 
@@ -49,10 +49,18 @@ gehört.
 `HabitatData.lives_outside = true` und eine Szene mit `GardenHome` (`game/world/garden_home.gd`). Das Tier zieht direkt auf die Wiese,
 `start_layout` stellt seine Sachen in den Garten. Im Haus ist es nur zu Besuch und benutzt die Möbel des Wohnzimmers. Sachen für ein
 bestimmtes Tier tragen `habitat = &"garden"` und `made_for = &"dog_yard"`; Betten und Näpfe lassen die anderen Tiere dann stehen. Das Pony
-kann denselben Weg nehmen, dazu kommt nur die Grenze seiner Weide.
+macht es genauso, dazu kommt die Grenze seiner Weide (siehe unten).
 
 **Parcours:** Jedes Möbel mit der Rolle `hurdle`, `slalom`, `tunnel` oder `podium` ist eine Station. **Tricks:** je eine `.tres` in
 `game/data/tricks`. **Apportieren:** der Schritt `fetch` in einem Spielzug.
+
+## Die Ponyweide (seit Phase 4)
+
+`GardenLayout.PADDOCK` ist ein eigener Teil des Gartens mit eigenem Zaun. Wessen Zuhause `pony_paddock` ist, der bleibt darauf; alle anderen
+Tiere bleiben draußen. Getroffen wird sich über den Zaun (`Meetings`), an Stellen, die `GardenLayout.FENCE_VIEWS` nennt.
+
+**Führen:** `Lead` legt den Rundweg `GardenLayout.LEAD` um die Möbel herum zu einem `WalkPath`. Das Pony folgt der Stelle auf dem Weg, zu der
+die Hand zieht, und kommt am Ende immer nach Hause. Ein Reiter könnte denselben Weg benutzen und nur etwas anderes ziehen lassen.
 
 ## Bekannte Fehler von früher, noch offen
 

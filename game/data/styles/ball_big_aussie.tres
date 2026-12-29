@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="PlayStyle" format=3]
+
+[ext_resource type="Script" path="res://game/data/play_style.gd" id="1"]
+[ext_resource type="Script" path="res://game/data/play_move.gd" id="2"]
+
+[sub_resource type="Resource" id="push"]
+script = ExtResource("2")
+id = &"push"
+steps = PackedStringArray("near:0.8", "dribble:4")
+weight = 4.0
+special = "%s treibt den großen Ball über die Wiese!"
+
+[sub_resource type="Resource" id="hunt"]
+script = ExtResource("2")
+id = &"hunt"
+steps = PackedStringArray("chase:1.2", "strike:pounce")
+weight = 1.2
+moving = 1
+
+[sub_resource type="Resource" id="herd"]
+script = ExtResource("2")
+id = &"herd"
+steps = PackedStringArray("circle", "watch:0.6")
+weight = 0.8
+within = 2.6
+
+[sub_resource type="Resource" id="ask"]
+script = ExtResource("2")
+id = &"ask"
+steps = PackedStringArray("near:1.0", "clip:bark")
+weight = 0.4
+
+[sub_resource type="Resource" id="happy"]
+script = ExtResource("2")
+id = &"happy"
+steps = PackedStringArray("clip:joy")
+weight = 0.35
+
+[resource]
+script = ExtResource("1")
+keen = 0.9
+alone = true
+notices = "%s will den großen Ball treiben!"
+moves = Array[ExtResource("2")]([SubResource("push"), SubResource("hunt"), SubResource("herd"), SubResource("ask"), SubResource("happy")])

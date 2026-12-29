@@ -3,6 +3,9 @@ extends PetActivity
 
 @export var likes := 0.17
 @export var pause := 45.0
+## So sitzt oder steht es dabei, und das macht es zwischendurch.
+@export var pose: StringName = &"sit"
+@export var clip: StringName = &"tilt"
 
 var _quiet_until := 12.0
 var _clock := 0.0
@@ -23,6 +26,6 @@ func run() -> void:
 		return
 	gaze.watch_thing(func() -> Vector3: return world.camera.global_position)
 	pet.react(&"happy", 9.0)
-	if await posture(&"sit") and await wait(randf_range(2.0, 4.0)) and await perform(&"tilt"):
+	if await posture(pose) and await wait(randf_range(2.0, 4.0)) and await perform(clip):
 		await wait(randf_range(1.5, 4.0))
 	gaze.rest()

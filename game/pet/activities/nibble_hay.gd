@@ -6,6 +6,9 @@ signal nibbled
 ## Mehr als so satt wird es vom Heu allein nicht.
 const FULL := 75.0
 
+## Damit zupft es.
+@export var clip: StringName = &"browse"
+
 var _asked := false
 var _quiet_until := 15.0
 var _clock := 0.0
@@ -37,7 +40,7 @@ func run() -> void:
 	if not await walk_to(spot, PetWalker.yaw_to(spot, rack.spot), true, asked):
 		return
 	for i in 3 if asked else 2:
-		if not await perform(&"browse"):
+		if not await perform(clip):
 			return
 		for need in rack.data.effects:
 			var gain: float = rack.data.effects[need] / 2.0

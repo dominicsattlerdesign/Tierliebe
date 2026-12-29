@@ -173,6 +173,28 @@ def dog():
     save("pant", mix(3.9, [(.35 + i * .3125, noise(.17, 700, 3200) * np.sin(np.pi * t_(.17) / .17) ** 1.3 * (1 if i % 2 else .7)) for i in range(11)]), .07)
 
 
+def pony():
+    # Pony: helles, weiches Wiehern, das zitternd abfaellt; Schnauben, Hufe im Gras
+    def neigh(f, s, shake=.07, rate=11., v=1.):
+        t = t_(s)
+        g = np.interp(t, np.linspace(0, s, len(f)), f) * (1 + shake * np.sin(2 * np.pi * rate * t) * np.clip(t / (s * .3), 0, 1))
+        ph = 2 * np.pi * np.cumsum(g) / SR
+        x = sum(a * np.sin(n * ph) for n, a in ((1, 1), (2, .62), (3, .40), (4, .20), (5, .10)))
+        return (x + .10 * noise(s, 900, 3600)) * np.sin(np.pi * np.clip(t / s, 0, 1)) ** .6 * (1 - .22 * np.sin(2 * np.pi * rate * t) ** 2) * v
+    def puff(s, v=1.):
+        t = t_(s)
+        return noise(s, 180, 1500) * np.sin(np.pi * t / s) ** .7 * (.62 + .38 * np.sin(2 * np.pi * 27 * t)) * v
+    save("neigh_happy_1", neigh((520, 760, 690, 560), .55, .06, 12), .20)
+    save("neigh_happy_2", mix(.60, [(0, neigh((420, 560, 500), .22, .03, 9, .8)), (.24, neigh((560, 800, 620), .34, .06, 12))]), .20)
+    save("neigh_happy_3", mix(.62, [(i * .15, neigh((330, 420, 350), .15, .03, 9, .9 - .1 * i)) for i in range(4)]), .18)
+    save("neigh_sad", mix(1.2, [(0, neigh((560, 620, 430), .55, .03, 7)), (.60, neigh((470, 510, 340), .55, .03, 6, .8))]), .15)
+    save("neigh_yawn", mix(1.3, [(0, puff(1.2, .5)), (0, neigh((230, 380, 420, 260), 1.2, .01, 5, .5))]), .12)
+    # Passt zum Clip whinny (Maul offen ab .45)
+    save("neigh_call", mix(2.2, [(.42, neigh((480, 900, 980, 860, 640, 470, 400), 1.55, .085, 10.5))]), .22)
+    save("snort", mix(1.0, [(.38, puff(.42)), (.40, noise(.30, 60, 240) * env(t_(.30), .02, .10) * .5)]), .17)
+    save("hoof", mix(.16, [(0, noise(.08, 90, 520) * env(t_(.08), .002, .022)), (.004, np.sin(2 * np.pi * 95 * t_(.10)) * env(t_(.10), .003, .024) * .7)]), .13)
+
+
 def goldfish():
     # Goldfisch: blubbernde, runde Laute; dazu Blasen, Tropfen und das Wischen auf der Scheibe
     def blub(f0, f1, s, v=1.):
@@ -333,3 +355,4 @@ parrot()
 guinea_pig()
 cat()
 dog()
+pony()

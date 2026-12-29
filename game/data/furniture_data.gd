@@ -49,6 +49,8 @@ static var _heights: Dictionary[StringName, Vector2] = {}
 @export_group("Beschaeftigung")
 ## Auftritt des Tiers davor, etwa gnaw.
 @export var play_clip: StringName = &""
+## Hohe Troege: auf welcher Hoehe Futter oder Wasser liegt und wie gross es dort ist; (0, 0) = ein flacher Napf.
+@export var fill := Vector2.ZERO
 ## Beweglicher Teil wie das Rad im Laufrad; heisst im aufgebauten Moebel "Part".
 @export var part_model: PackedScene
 @export var part_height := 0.0

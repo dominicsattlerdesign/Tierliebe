@@ -1,0 +1,346 @@
+[gd_resource type="Resource" script_class="AnimalData" format=3]
+
+[ext_resource type="Script" path="res://game/data/animal_data.gd" id="1"]
+[ext_resource type="Resource" path="res://game/data/habitats/pony_paddock.tres" id="3"]
+[ext_resource type="Texture2D" path="res://game/icons/pet_pony.png" id="4"]
+[ext_resource type="Script" path="res://game/data/look_data.gd" id="6"]
+[ext_resource type="Script" path="res://game/data/look_part.gd" id="7"]
+[ext_resource type="Script" path="res://game/data/coat_colors.gd" id="8"]
+
+[sub_resource type="Resource" id="chestnut"]
+script = ExtResource("8")
+id = &"chestnut"
+title = "Fuchs"
+swatch = Array[Color]([Color(0.735, 0.400, 0.235, 1), Color(0.955, 0.775, 0.520, 1)])
+ground = Color(0.735, 0.400, 0.235, 1)
+hair = Color(0.955, 0.775, 0.520, 1)
+
+[sub_resource type="Resource" id="light_brown"]
+script = ExtResource("8")
+id = &"light_brown"
+title = "Hellbraun"
+swatch = Array[Color]([Color(0.690, 0.465, 0.305, 1), Color(0.255, 0.240, 0.238, 1)])
+ground = Color(0.690, 0.465, 0.305, 1)
+copper = Color(0.310, 0.235, 0.205, 1)
+hair = Color(0.285, 0.225, 0.205, 1)
+
+[sub_resource type="Resource" id="dark_brown"]
+script = ExtResource("8")
+id = &"dark_brown"
+title = "Dunkelbraun"
+swatch = Array[Color]([Color(0.385, 0.230, 0.165, 1), Color(0.255, 0.240, 0.238, 1)])
+ground = Color(0.385, 0.230, 0.165, 1)
+copper = Color(0.250, 0.190, 0.175, 1)
+hair = Color(0.235, 0.195, 0.185, 1)
+
+[sub_resource type="Resource" id="black"]
+script = ExtResource("8")
+id = &"black"
+title = "Schwarz"
+swatch = Array[Color]([Color(0.255, 0.240, 0.238, 1)])
+ground = Color(0.255, 0.240, 0.238, 1)
+hair = Color(0.225, 0.212, 0.215, 1)
+
+[sub_resource type="Resource" id="palomino"]
+script = ExtResource("8")
+id = &"palomino"
+title = "Palomino"
+swatch = Array[Color]([Color(0.914, 0.714, 0.435, 1), Color(1.000, 0.984, 0.953, 1)])
+ground = Color(0.914, 0.714, 0.435, 1)
+hair = Color(1.000, 0.965, 0.875, 1)
+
+[sub_resource type="Resource" id="cream"]
+script = ExtResource("8")
+id = &"cream"
+title = "Creme"
+swatch = Array[Color]([Color(0.965, 0.886, 0.753, 1), Color(1.000, 0.984, 0.953, 1)])
+ground = Color(0.965, 0.886, 0.753, 1)
+hair = Color(1.000, 0.975, 0.930, 1)
+
+[sub_resource type="Resource" id="white"]
+script = ExtResource("8")
+id = &"white"
+title = "Weiß"
+swatch = Array[Color]([Color(1.000, 0.984, 0.953, 1)])
+ground = Color(1.000, 0.984, 0.953, 1)
+hair = Color(1.000, 0.984, 0.953, 1)
+
+[sub_resource type="Resource" id="grey"]
+script = ExtResource("8")
+id = &"grey"
+title = "Grau"
+swatch = Array[Color]([Color(0.640, 0.655, 0.685, 1), Color(0.880, 0.890, 0.905, 1)])
+ground = Color(0.640, 0.655, 0.685, 1)
+spots = Color(0.800, 0.812, 0.835, 1)
+hair = Color(0.880, 0.890, 0.905, 1)
+layout = 1
+
+[sub_resource type="Resource" id="pinto_brown"]
+script = ExtResource("8")
+id = &"pinto_brown"
+title = "Schecke braun"
+swatch = Array[Color]([Color(1.000, 0.984, 0.953, 1), Color(0.610, 0.345, 0.215, 1)])
+ground = Color(1.000, 0.984, 0.953, 1)
+spots = Color(0.610, 0.345, 0.215, 1)
+hair = Color(0.970, 0.930, 0.870, 1)
+
+[sub_resource type="Resource" id="pinto_black"]
+script = ExtResource("8")
+id = &"pinto_black"
+title = "Schecke schwarz"
+swatch = Array[Color]([Color(1.000, 0.984, 0.953, 1), Color(0.255, 0.240, 0.238, 1)])
+ground = Color(1.000, 0.984, 0.953, 1)
+spots = Color(0.255, 0.240, 0.238, 1)
+hair = Color(0.270, 0.255, 0.255, 1)
+
+[sub_resource type="Resource" id="part_coat"]
+script = ExtResource("7")
+id = &"coat"
+title = "Fell"
+choices = Array[ExtResource("6")]([SubResource("chestnut"), SubResource("light_brown"), SubResource("dark_brown"), SubResource("black"), SubResource("palomino"), SubResource("cream"), SubResource("white"), SubResource("grey"), SubResource("pinto_brown"), SubResource("pinto_black")])
+
+[sub_resource type="Resource" id="mane__same"]
+script = ExtResource("8")
+id = &"same"
+title = "passend zum Fell"
+swatch = Array[Color]([Color(0.930, 0.880, 0.800, 1), Color(0.800, 0.700, 0.580, 1)])
+
+[sub_resource type="Resource" id="mane__white"]
+script = ExtResource("8")
+id = &"white"
+title = "Weiß"
+swatch = Array[Color]([Color(1.000, 0.984, 0.953, 1)])
+ground = Color(1.000, 0.984, 0.953, 1)
+
+[sub_resource type="Resource" id="mane__blond"]
+script = ExtResource("8")
+id = &"blond"
+title = "Blond"
+swatch = Array[Color]([Color(0.955, 0.775, 0.520, 1)])
+ground = Color(0.955, 0.775, 0.520, 1)
+
+[sub_resource type="Resource" id="mane__gold"]
+script = ExtResource("8")
+id = &"gold"
+title = "Gold"
+swatch = Array[Color]([Color(0.900, 0.660, 0.360, 1)])
+ground = Color(0.900, 0.660, 0.360, 1)
+
+[sub_resource type="Resource" id="mane__chestnut"]
+script = ExtResource("8")
+id = &"chestnut"
+title = "Fuchsrot"
+swatch = Array[Color]([Color(0.735, 0.400, 0.235, 1)])
+ground = Color(0.735, 0.400, 0.235, 1)
+
+[sub_resource type="Resource" id="mane__brown"]
+script = ExtResource("8")
+id = &"brown"
+title = "Braun"
+swatch = Array[Color]([Color(0.430, 0.265, 0.190, 1)])
+ground = Color(0.430, 0.265, 0.190, 1)
+
+[sub_resource type="Resource" id="mane__black"]
+script = ExtResource("8")
+id = &"black"
+title = "Schwarz"
+swatch = Array[Color]([Color(0.225, 0.212, 0.215, 1)])
+ground = Color(0.225, 0.212, 0.215, 1)
+
+[sub_resource type="Resource" id="mane__silver"]
+script = ExtResource("8")
+id = &"silver"
+title = "Silber"
+swatch = Array[Color]([Color(0.760, 0.775, 0.805, 1)])
+ground = Color(0.760, 0.775, 0.805, 1)
+
+[sub_resource type="Resource" id="part_mane"]
+script = ExtResource("7")
+id = &"mane"
+title = "Mähne"
+choices = Array[ExtResource("6")]([SubResource("mane__same"), SubResource("mane__white"), SubResource("mane__blond"), SubResource("mane__gold"), SubResource("mane__chestnut"), SubResource("mane__brown"), SubResource("mane__black"), SubResource("mane__silver")])
+surprise = 0.3
+
+[sub_resource type="Resource" id="tail__same"]
+script = ExtResource("8")
+id = &"same"
+title = "passend zum Fell"
+swatch = Array[Color]([Color(0.930, 0.880, 0.800, 1), Color(0.800, 0.700, 0.580, 1)])
+
+[sub_resource type="Resource" id="tail__white"]
+script = ExtResource("8")
+id = &"white"
+title = "Weiß"
+swatch = Array[Color]([Color(1.000, 0.984, 0.953, 1)])
+ground = Color(1.000, 0.984, 0.953, 1)
+
+[sub_resource type="Resource" id="tail__blond"]
+script = ExtResource("8")
+id = &"blond"
+title = "Blond"
+swatch = Array[Color]([Color(0.955, 0.775, 0.520, 1)])
+ground = Color(0.955, 0.775, 0.520, 1)
+
+[sub_resource type="Resource" id="tail__gold"]
+script = ExtResource("8")
+id = &"gold"
+title = "Gold"
+swatch = Array[Color]([Color(0.900, 0.660, 0.360, 1)])
+ground = Color(0.900, 0.660, 0.360, 1)
+
+[sub_resource type="Resource" id="tail__chestnut"]
+script = ExtResource("8")
+id = &"chestnut"
+title = "Fuchsrot"
+swatch = Array[Color]([Color(0.735, 0.400, 0.235, 1)])
+ground = Color(0.735, 0.400, 0.235, 1)
+
+[sub_resource type="Resource" id="tail__brown"]
+script = ExtResource("8")
+id = &"brown"
+title = "Braun"
+swatch = Array[Color]([Color(0.430, 0.265, 0.190, 1)])
+ground = Color(0.430, 0.265, 0.190, 1)
+
+[sub_resource type="Resource" id="tail__black"]
+script = ExtResource("8")
+id = &"black"
+title = "Schwarz"
+swatch = Array[Color]([Color(0.225, 0.212, 0.215, 1)])
+ground = Color(0.225, 0.212, 0.215, 1)
+
+[sub_resource type="Resource" id="tail__silver"]
+script = ExtResource("8")
+id = &"silver"
+title = "Silber"
+swatch = Array[Color]([Color(0.760, 0.775, 0.805, 1)])
+ground = Color(0.760, 0.775, 0.805, 1)
+
+[sub_resource type="Resource" id="part_tail"]
+script = ExtResource("7")
+id = &"tail"
+title = "Schweif"
+choices = Array[ExtResource("6")]([SubResource("tail__same"), SubResource("tail__white"), SubResource("tail__blond"), SubResource("tail__gold"), SubResource("tail__chestnut"), SubResource("tail__brown"), SubResource("tail__black"), SubResource("tail__silver")])
+surprise = 0.1
+like = &"mane"
+
+[sub_resource type="Resource" id="face__none"]
+script = ExtResource("8")
+id = &"none"
+title = "keins"
+swatch = Array[Color]([Color(0.800, 0.700, 0.580, 1)])
+
+[sub_resource type="Resource" id="face__star"]
+script = ExtResource("8")
+id = &"star"
+title = "Stern"
+swatch = Array[Color]([Color(0.800, 0.700, 0.580, 1), Color(1.000, 0.984, 0.953, 1), Color(0.800, 0.700, 0.580, 1)])
+ground = Color(1.000, 0.984, 0.953, 1)
+
+[sub_resource type="Resource" id="face__blaze"]
+script = ExtResource("8")
+id = &"blaze"
+title = "Blesse"
+swatch = Array[Color]([Color(0.800, 0.700, 0.580, 1), Color(1.000, 0.984, 0.953, 1)])
+ground = Color(1.000, 0.984, 0.953, 1)
+
+[sub_resource type="Resource" id="part_face"]
+script = ExtResource("7")
+id = &"face"
+title = "Abzeichen"
+choices = Array[ExtResource("6")]([SubResource("face__none"), SubResource("face__star"), SubResource("face__blaze")])
+surprise = 0.6
+
+[sub_resource type="Resource" id="socks__none"]
+script = ExtResource("8")
+id = &"none"
+title = "keine"
+swatch = Array[Color]([Color(0.800, 0.700, 0.580, 1)])
+
+[sub_resource type="Resource" id="socks__white"]
+script = ExtResource("8")
+id = &"white"
+title = "weiße Strümpfe"
+swatch = Array[Color]([Color(0.800, 0.700, 0.580, 1), Color(1.000, 0.984, 0.953, 1)])
+ground = Color(1.000, 0.984, 0.953, 1)
+
+[sub_resource type="Resource" id="part_socks"]
+script = ExtResource("7")
+id = &"socks"
+title = "Strümpfe"
+choices = Array[ExtResource("6")]([SubResource("socks__none"), SubResource("socks__white")])
+surprise = 0.4
+
+[sub_resource type="Resource" id="eye_brown"]
+script = ExtResource("6")
+id = &"brown"
+title = "Braun"
+swatch = Array[Color]([Color(0.659, 0.408, 0.227, 1), Color(0.290, 0.165, 0.102, 1)])
+
+[sub_resource type="Resource" id="eye_dark_brown"]
+script = ExtResource("6")
+id = &"dark_brown"
+title = "Dunkelbraun"
+swatch = Array[Color]([Color(0.420, 0.235, 0.145, 1), Color(0.165, 0.090, 0.071, 1)])
+texture_path = "res://animals/pony/looks/eyes_dark_brown.png"
+
+[sub_resource type="Resource" id="eye_blue"]
+script = ExtResource("6")
+id = &"blue"
+title = "Blau"
+swatch = Array[Color]([Color(0.361, 0.671, 0.937, 1), Color(0.110, 0.271, 0.463, 1)])
+texture_path = "res://animals/pony/looks/eyes_blue.png"
+
+[sub_resource type="Resource" id="eye_light_blue"]
+script = ExtResource("6")
+id = &"light_blue"
+title = "Hellblau"
+swatch = Array[Color]([Color(0.761, 0.925, 1.000, 1), Color(0.435, 0.616, 0.741, 1)])
+texture_path = "res://animals/pony/looks/eyes_light_blue.png"
+
+[sub_resource type="Resource" id="eye_amber"]
+script = ExtResource("6")
+id = &"amber"
+title = "Bernstein"
+swatch = Array[Color]([Color(0.965, 0.733, 0.275, 1), Color(0.588, 0.333, 0.098, 1)])
+texture_path = "res://animals/pony/looks/eyes_amber.png"
+
+[sub_resource type="Resource" id="eye_green"]
+script = ExtResource("6")
+id = &"green"
+title = "Grün"
+swatch = Array[Color]([Color(0.588, 0.784, 0.416, 1), Color(0.173, 0.353, 0.227, 1)])
+texture_path = "res://animals/pony/looks/eyes_green.png"
+
+[sub_resource type="Resource" id="part_eyes"]
+script = ExtResource("7")
+id = &"eyes"
+title = "Augen"
+choices = Array[ExtResource("6")]([SubResource("eye_brown"), SubResource("eye_dark_brown"), SubResource("eye_blue"), SubResource("eye_light_blue"), SubResource("eye_amber"), SubResource("eye_green")])
+surprise = 0.5
+
+[resource]
+script = ExtResource("1")
+id = &"pony"
+title = "Pony"
+nickname = "Flöckchen"
+name_ideas = Array[String](["Flöckchen", "Krümel", "Rosalie", "Sternchen", "Max", "Polly", "Merlin"])
+habitat = ExtResource("3")
+portrait = ExtResource("4")
+interactions = Array[StringName]([&"feed", &"drink", &"pet", &"brush", &"play", &"lead", &"sleep"])
+scene_path = "res://animals/pony/pony.tscn"
+skeleton_path = NodePath("Model/pony_rig/Skeleton3D")
+fur_path = NodePath("BodyFur")
+goes_out = true
+at_most = 3
+walk_radius = 0.5
+eat_reach = 0.62
+drink_reach = 0.62
+touch_zones = Dictionary[StringName, float]({&"head": 0.29, &"nod": 0.27, &"neck": 0.22, &"chest": 0.23, &"spine": 0.23, &"hips": 0.24, &"tail_03": 0.12, &"tail_05": 0.12})
+head_zones = Array[StringName]([&"head", &"nod"])
+asleep_pace = 0.0
+absence_pace = 0.0
+voice = &"neigh"
+collar_bone = &""
+coat_path = NodePath("Coat")
+looks = Array[ExtResource("7")]([SubResource("part_coat"), SubResource("part_mane"), SubResource("part_tail"), SubResource("part_face"), SubResource("part_socks"), SubResource("part_eyes")])

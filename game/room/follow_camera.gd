@@ -108,12 +108,12 @@ func change_place(place: Node3D, new_view: CameraView, through: Array) -> void:
 
 
 ## Zeigt zwei Orte zugleich, bis reset_view() kommt.
-func show_both(one: Vector3, two: Vector3) -> void:
+func show_both(one: Vector3, two: Vector3, yaw := NAN) -> void:
 	set_close(false)
 	var middle := (one + two) / 2.0
 	var around := center.global_position if center != null else Vector3.ZERO
 	_focus = Vector3(clampf(middle.x, around.x - view.pan_limit.x, around.x + view.pan_limit.x), middle.y, clampf(middle.z, around.z - view.pan_limit.y, around.z + view.pan_limit.y))
-	set_view(_near_turn(_start_yaw()), 15.0, maxf(one.distance_to(two) * 1.15 + 2.4, 3.6))
+	set_view(_near_turn(_start_yaw() if is_nan(yaw) else yaw), 15.0, maxf(one.distance_to(two) * 1.15 + 2.4, 3.6))
 	free = true
 	_start_glide()
 

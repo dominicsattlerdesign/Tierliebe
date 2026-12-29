@@ -16,6 +16,8 @@ const HAPPY := ["_happy_1", "_happy_2", "_happy_3"]
 const TOYS: Dictionary[StringName, String] = {&"toy_bell": "jingle", &"toy_hanging": "rattle", &"toy_nibble": "gnaw", &"pig_toy_ball": "jingle", &"cat_toy_ball": "jingle"}
 const VOICES := 8
 const FADE_SECONDS := 3.0
+## Wer Hufe hat, den hoert man gehen: Schleife -> Anteile, bei denen ein Huf aufsetzt.
+const HOOVES: Dictionary[StringName, Array] = {&"walk": [0.0, 0.25, 0.5, 0.75], &"run": [0.0, 0.5], &"gallop": [0.0, 0.22, 0.44]}
 
 @export var shop: Shop
 @export var decorator: Decorator
@@ -36,6 +38,7 @@ var _players: Array[AudioStreamPlayer] = []
 ## Toene, die sich nicht ueberschlagen sollen: Name -> frueheste naechste Zeit.
 var _quiet_until: Dictionary[String, float] = {}
 var _clock := 0.0
+var _hoof_share := -1.0
 ## In diesem Zuhause dreht sich gerade ein Laufrad.
 var _wheel_home: PetHome
 
@@ -173,10 +176,12 @@ func _on_animation(clip: StringName, home: PetHome) -> void:
 			play("scratch", 0.0, _distance_db(home))
 		&"jump_down":
 			play("place", 0.0, _distance_db(home) - 8.0)
-		&"browse":
+		&"browse", &"hay", &"graze":
 			play("hay", 0.0, _distance_db(home))
-		&"wheek", &"meow", &"bark":
+		&"wheek", &"meow", &"bark", &"whinny":
 			_say(home, "_call")
+		&"snort":
+			play("snort", 0.0, _distance_db(home))
 		&"take_off", &"flap":
 			play("flutter", 0.0, _distance_db(home))
 		&"chirp":
@@ -210,6 +215,8 @@ func _process(delta: float) -> void:
 		play("breath", 4.0)
 	if visited != null and visited.pet.walker is PetFlyer and visited.pet.life.player.current_animation == &"fly":
 		play("flutter", 0.34, -4.0)
+	if visited != null and visited.pet.life is PonyLife:
+		_trot(visited.pet.life)
 	if _wheel_home != null:
 		if _wheel_home.pet.life.player.current_animation == &"wheel":
 			play("wheel", 0.42, _distance_db(_wheel_home) * 1.5)
@@ -217,6 +224,18 @@ func _process(delta: float) -> void:
 			_wheel_home = null
 	_drowsy = move_toward(_drowsy, 1.0 if asleep else 0.0, delta / FADE_SECONDS)
 	_mix_music()
+
+
+## Leises Hufgetrappel im Takt der Beine.
+func _trot(life: IdleLife) -> void:
+	var clip := StringName(life.player.current_animation)
+	var share := life.player.current_animation_position / life.player.current_animation_length if HOOVES.has(clip) else -1.0
+	if share >= 0.0 and _hoof_share >= 0.0:
+		for beat: float in HOOVES[clip]:
+			if share >= beat and _hoof_share < beat or share < _hoof_share and beat == 0.0:
+				play("hoof", 0.0, -5.0)
+				break
+	_hoof_share = share
 
 
 func _mix_music() -> void:

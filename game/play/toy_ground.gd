@@ -8,6 +8,8 @@ extends RefCounted
 const LIFT_OVER := 0.95
 ## Darueber rollt nichts hinauf.
 const STEP := 0.04
+## Hoehe des Zauns zwischen Garten und Weide; die Hand hebt Spielzeug darueber.
+const FENCE := 0.9
 ## Abstand zu den Waenden.
 const WALL := 0.3
 
@@ -83,17 +85,21 @@ func read(furnishing: Furnishing, enclosures: Array[Enclosure]) -> void:
 
 ## Der Garten: eine offene Wiese mit Huegel. Seine Einrichtung rechnet von seiner Mitte aus.
 func read_garden(furnishing: Furnishing, middle: Vector2, height: Callable) -> void:
-	size = furnishing.room_size
-	origin = middle
+	# Die Weide gehoert dazu; der Zaun dazwischen haelt nur auf, was rollt
+	var all: Rect2 = furnishing.areas.values().reduce(func(sum: Rect2, area: Rect2) -> Rect2: return sum.merge(area), Rect2(-furnishing.room_size / 2.0, furnishing.room_size))
+	size = all.size
+	origin = middle + all.get_center()
 	base = height
 	margin = Vector2.ONE * 0.5
 	blocks.clear()
 	var tall := []
 	for piece in furnishing.placed:
 		if not piece.data.flat and not piece.data.is_up():
-			_add(piece.spot + origin, piece.data.footprint, piece.yaw, piece.bounds.end.y + base_at(piece.spot + origin))
+			_add(piece.spot + middle, piece.data.footprint, piece.yaw, piece.bounds.end.y + base_at(piece.spot + middle))
 	for fixed: Array in furnishing.reserved:
-		_add(fixed[0] + origin, fixed[1], fixed[2], fixed[3])
+		_add(fixed[0] + middle, fixed[1], fixed[2], fixed[3])
+	for area: Rect2 in furnishing.areas.values():
+		_add(middle + Vector2(area.get_center().x, area.end.y + 0.12), Vector2(area.size.x + 1.0, 0.14), 0.0, FENCE)
 	for block in blocks:
 		if block.top > LIFT_OVER:
 			tall.append([block.center, block.half * 2.0, block.yaw])

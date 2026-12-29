@@ -127,7 +127,25 @@ func show_trick(trick: TrickData) -> void:
 
 ## Schickt es durch den Parcours.
 func run_course() -> void:
-	_ask_to(^"Agility", "Stell erst Hürden oder einen Slalom auf die Wiese.")
+	_ask_to(^"Agility", "Stell erst etwas zum Springen auf.")
+
+
+## Nimmt es an den Fuehrstrick.
+func lead() -> void:
+	var walk := brain.find(^"Lead") as Lead
+	if walk.is_on():
+		return
+	if is_asleep():
+		said.emit("Psst, %s schläft gerade." % pet_name)
+	elif needs.is_low(&"energy"):
+		said.emit("%s ist zu müde für einen Spaziergang." % pet_name)
+	elif needs.is_low(&"hunger") or needs.is_low(&"thirst"):
+		said.emit("%s möchte vorher etwas fressen und trinken." % pet_name)
+	elif walk.hindrance() != "":
+		said.emit(walk.hindrance())
+	else:
+		walk.ask()
+		brain.request(^"Lead")
 
 
 ## Setzt es auf die Schaukel.

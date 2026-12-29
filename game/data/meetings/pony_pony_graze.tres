@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="MeetingData" format=3]
+
+[ext_resource type="Script" path="res://game/data/meeting_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pony_pony_graze"
+animal_a = &"pony"
+animal_b = &"pony"
+from_value = 30.0
+to_value = 100.0
+outdoors_only = false
+weight = 1.0
+gain = 4.0
+steps_a = Array[String](["go", "look", "meet", "mood:happy", "clip:whinny", "clip:graze"])
+steps_b = Array[String](["go", "look", "meet", "mood:happy", "clip:snort", "clip:graze"])
+tells = "%a und %b grasen Seite an Seite."

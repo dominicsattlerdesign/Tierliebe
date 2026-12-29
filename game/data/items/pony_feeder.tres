@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/garden/pony_feeder.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/pony_feeder.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"pony_feeder"
+title = "Blumentrog"
+description = "Futtertrog mit bunten Blümchen."
+category = 0
+price = 95
+icon = ExtResource("3")
+habitat = &"garden"
+made_for = &"pony_paddock"
+model = ExtResource("2")
+footprint = Vector2(0.76, 0.76)
+optional = true
+role = &"food_bowl"
+fill = Vector2(0.29, 1.0)
+effects = Dictionary[StringName, float]({&"joy": 6.0})

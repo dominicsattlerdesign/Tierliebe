@@ -12,11 +12,12 @@ const STATIONS: Array[StringName] = [&"hurdle", &"slalom", &"tunnel", &"podium"]
 ## Clip jump_up: Absprung und Landung (blender_src/arctic_fox/foxbuild).
 const LIFT_OFF := 0.42
 const LANDING := 0.86
-## So weit vor und hinter der Huerde.
-const RUN_UP := 0.72
-const HIGH := 0.42
 ## So weit schwingt es um die Stangen aus.
 const SWING := 0.31
+
+## So weit vor und hinter der Huerde, und so hoch springt es.
+@export var run_up := 0.72
+@export var high := 0.42
 
 var _asked := false
 ## Mitten in einer Station; die bringt es erst zu Ende.
@@ -103,7 +104,7 @@ func _ends(piece: Furnishing.Placed, off: Vector2) -> Array[Vector2]:
 
 
 func _over(piece: Furnishing.Placed) -> bool:
-	var ends := _ends(piece, Vector2(0, piece.data.footprint.y / 2.0 + RUN_UP))
+	var ends := _ends(piece, Vector2(0, piece.data.footprint.y / 2.0 + run_up))
 	if ends.is_empty() or not await walk_to(ends[0], PetWalker.yaw_to(ends[0], ends[1]), true, true):
 		return false
 	_is_busy = true
@@ -117,7 +118,7 @@ func _over(piece: Furnishing.Placed) -> bool:
 			var at := ends[0].lerp(ends[1], clampf(t, 0.0, 1.0))
 			pet.model.position.x = at.x
 			pet.model.position.z = at.y
-			pet.walker.hop = HIGH * 4.0 * maxf(t * (1.0 - t), 0.0) if t < 1.0 else 0.0
+			pet.walker.hop = high * 4.0 * maxf(t * (1.0 - t), 0.0) if t < 1.0 else 0.0
 		await brain.ticked
 	return patience > 0.0
 

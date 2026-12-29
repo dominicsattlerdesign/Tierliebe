@@ -25,9 +25,14 @@ func _init(from: Furnishing, new_zoom: float, new_user: StringName = &"") -> voi
 func read(at: Vector3) -> void:
 	var before := placed.duplicate()
 	placed.clear()
-	room_size = source.room_size / zoom
-	center = Vector2(at.x, at.z) / zoom
+	var middle := Vector2(at.x, at.z) / zoom
+	var area: Rect2 = source.areas.get(user, Rect2(-source.room_size / 2.0, source.room_size))
+	room_size = area.size / zoom
+	center = middle + area.get_center() / zoom
 	for real in source.placed:
+		# Jeder kennt nur, was auf seiner Seite des Zauns steht
+		if source.area_of(real.data) != area:
+			continue
 		var known := before.filter(func(piece: Placed) -> bool: return piece.original == real)
 		var piece: Placed = known[0] if not known.is_empty() else null
 		if piece == null:
@@ -38,13 +43,14 @@ func read(at: Vector3) -> void:
 			add_child(piece.node)
 			piece.bounds = AABB(real.bounds.position / zoom, real.bounds.size / zoom)
 		before.erase(piece)
-		piece.spot = real.spot / zoom + center
+		piece.spot = real.spot / zoom + middle
 		piece.yaw = real.yaw
 		piece.node.transform = Transform3D(real.node.basis.orthonormalized(), (real.node.position + at) / zoom)
 		placed.append(piece)
 	for piece: Placed in before:
 		piece.node.queue_free()
-	reserved = source.reserved.map(func(taken: Array) -> Array: return [taken[0] / zoom + center, taken[1] / zoom, taken[2], taken[3] / zoom])
+	reserved = source.reserved.filter(func(taken: Array) -> bool: return area.has_point(taken[0])) \
+			.map(func(taken: Array) -> Array: return [taken[0] / zoom + middle, taken[1] / zoom, taken[2], taken[3] / zoom])
 	changed.emit()
 
 

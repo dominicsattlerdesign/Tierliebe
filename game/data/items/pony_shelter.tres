@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/garden/pony_shelter.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/pony_shelter.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"pony_shelter"
+title = "Unterstand"
+description = "Schützt vor Sonne und Regen. Hier döst dein Pony gern."
+category = 7
+price = 170
+icon = ExtResource("3")
+habitat = &"garden"
+made_for = &"pony_paddock"
+model = ExtResource("2")
+footprint = Vector2(2.6, 2.0)
+optional = true
+role = &"bed"
+entrance = 1.8
+surface_height = 0.05

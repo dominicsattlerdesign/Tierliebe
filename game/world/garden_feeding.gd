@@ -11,6 +11,8 @@ const TROUGH := Vector3(0, 0.07, 0)
 var at_home: FeedingPlace
 ## Groesse seiner Meter in der Welt.
 var zoom := 1.0
+## Hinter dem Zaun gibt es keinen Teich.
+var is_fenced := false
 
 static var _pond := ItemData.new()
 
@@ -44,6 +46,11 @@ func _holder(piece: Furnishing.Placed, at: Vector3, size: float) -> Node3D:
 	return holder
 
 
+## Wie _holder(), nur dass ein hoher Trog selbst sagt, wo die Fuellung liegt.
+func _filled(piece: Furnishing.Placed, at: Vector3, size: float) -> Node3D:
+	return _holder(piece, Vector3.UP * piece.data.fill.x, piece.data.fill.y) if piece.data.fill.y > 0.0 else _holder(piece, at, size)
+
+
 func rebuild() -> void:
 	var bowls := furnishing.with_role(&"food_bowl")
 	var troughs := furnishing.with_role(&"water")
@@ -54,7 +61,7 @@ func rebuild() -> void:
 			_food_bowl.queue_free()
 		_food_fill = null
 		_bowl_piece = bowl
-		_food_bowl = _holder(bowl, BOWL, 0.92 if zoom >= 1.0 else zoom * 1.5) if bowl != null else null
+		_food_bowl = _filled(bowl, BOWL, 0.92 if zoom >= 1.0 else zoom * 1.5) if bowl != null else null
 		if food != null and bowl != null:
 			_make_food()
 	if trough != _bottle:
@@ -62,7 +69,7 @@ func rebuild() -> void:
 			_water_bowl.queue_free()
 		_water_fill = null
 		_bottle = trough
-		_water_bowl = _holder(trough, TROUGH, 0.82) if trough != null else null
+		_water_bowl = _filled(trough, TROUGH, 0.82) if trough != null else null
 		if trough != null:
 			_water_fill = PropLook.create(water_model)
 			_water_bowl.add_child(_water_fill)
@@ -82,7 +89,7 @@ func has_food() -> bool:
 
 
 func has_water() -> bool:
-	return true
+	return has_trough() or not is_fenced
 
 
 func drink_some(_share: float) -> bool:

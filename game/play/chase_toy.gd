@@ -15,6 +15,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 	&"paw": {"clip": &"play", "from": 0.0, "air": [0.2, 1.4], "high": 0.0, "hits": [0.8, 1.2, 1.7, 2.3], "reach": 0.6, "wide": 0.48, "up": 0.7, "lunge": 1.0},
 	&"peck": {"clip": &"nibble", "from": 0.0, "air": [0.0, 0.0], "high": 0.0, "hits": [0.7, 1.5, 2.3], "reach": 0.42, "wide": 0.62, "up": 1.5, "lunge": 0.0},
 	&"pick": {"clip": &"sniff", "from": 0.35, "air": [0.0, 0.0], "high": 0.0, "hits": [0.75, 0.95, 1.2], "reach": 0.52, "wide": 0.5, "up": 0.7, "lunge": 0.0},
+	&"nose": {"clip": &"sniff", "from": 0.35, "air": [0.0, 0.0], "high": 0.0, "hits": [0.9], "reach": 0.62, "wide": 0.55, "up": 0.9, "lunge": 0.0},
 	&"jump": {"clip": &"jump_up", "from": 0.08, "air": [0.42, 0.84], "high": 0.42, "hits": [0.60, 0.74], "reach": 0.42, "wide": 0.5, "up": 1.6, "lunge": 0.8},
 }
 const Stalk := preload("res://game/pet/activities/stalk.gd")

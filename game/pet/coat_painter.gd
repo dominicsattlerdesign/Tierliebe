@@ -18,7 +18,7 @@ signal painted
 @export var body: DyedFur
 @export var lids: DyedFur
 @export var nose: MeshInstance3D
-## Bereich in AnimalData.looks -> Auge.
+## Bereich in AnimalData.looks -> Auge. "eyes:L" und "eyes:R" gehoeren beide zum Bereich "eyes".
 @export var eyes: Dictionary[StringName, NodePath] = {}
 @export_group("Masken")
 @export var merle: Texture2D
@@ -29,8 +29,11 @@ signal painted
 ## LookPart.id fuer das Grundmuster und die Fleckenzeichnung.
 @export var pattern_part: StringName = &"coat"
 @export var layout_part: StringName = &"spots"
-## LookPart.id zu den sechs Bereichen der Masken; leer = gibt es bei diesem Tier nicht.
+## LookPart.id zu den sechs Bereichen der Masken; leer = gibt es bei diesem Tier nicht. "face:star" gilt nur, wenn im
+## Bereich "face" die Wahl "star" getroffen ist: So hat ein Bereich mehrere Zeichnungen.
 @export var area_parts: Array[StringName] = [&"back", &"head", &"face", &"chest", &"legs", &"paws"]
+## Diese Bereiche haben ohne eigene Wahl die Haarfarbe des Grundmusters (CoatColors.hair).
+@export var hair_parts: Array[StringName] = []
 
 static var _done: Dictionary[String, WeakRef] = {}
 
@@ -40,8 +43,9 @@ var _wanted := ""
 
 func wear(looks: Dictionary[StringName, LookData]) -> void:
 	for part in eyes:
-		if looks.has(part):
-			_paint_eye(get_node(eyes[part]) as MeshInstance3D, looks[part].texture())
+		var look := looks.get(StringName(part.get_slice(":", 0))) as LookData
+		if look != null:
+			_paint_eye(get_node(eyes[part]) as MeshInstance3D, look.texture())
 	var pattern := looks.get(pattern_part) as CoatColors
 	if pattern == null:
 		return
@@ -50,7 +54,7 @@ func wear(looks: Dictionary[StringName, LookData]) -> void:
 	var darkest := pattern.darkest()
 	var lid := pattern.ground
 	for i in area_parts.size():
-		var own := looks.get(area_parts[i]) as CoatColors
+		var own := _own(area_parts[i], looks)
 		if own != null and own.is_painted():
 			darkest = minf(darkest, own.darkest())
 			if area_parts[i] in [&"head", &"face"]:
@@ -88,11 +92,18 @@ func recipe_of(looks: Dictionary[StringName, LookData]) -> Dictionary[StringName
 	var grounds := PackedColorArray()
 	var spots := PackedColorArray()
 	for part in area_parts:
-		var own := looks.get(part) as CoatColors
-		grounds.append(own.ground if own != null else Color.TRANSPARENT)
+		var own := _own(part, looks)
+		var hair := pattern.hair if part in hair_parts else Color.TRANSPARENT
+		grounds.append(own.ground if own != null and own.is_painted() else hair)
 		spots.append(own.spots if own != null else Color.TRANSPARENT)
 	return {&"ground": pattern.ground, &"spots": pattern.spots, &"copper": pattern.copper, &"white": pattern.white, &"layout": way,
 			&"area_ground": grounds, &"area_spots": spots}
+
+
+## Was in diesem Bereich ausgesucht ist; null = nichts, oder eine andere seiner Zeichnungen.
+func _own(area: StringName, looks: Dictionary[StringName, LookData]) -> CoatColors:
+	var own := looks.get(StringName(area.get_slice(":", 0))) as CoatColors
+	return own if own == null or not ":" in area or own.id == area.get_slice(":", 1) else null
 
 
 func _paint(recipe: Dictionary[StringName, Variant]) -> ImageTexture:

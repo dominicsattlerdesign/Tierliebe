@@ -257,6 +257,28 @@ Geprüft mit `tests/test_garden.gd` (fünf Teile) und allen früheren Prüfungen
 
 Geprüft mit `tests/test_aussie.gd`, `tests/test_aussie_home.gd` (sechs Teile) und allen früheren Prüfungen. Auf dem Handy nicht gemessen.
 
+### Phase 4: Pony (Prototyp 41)
+
+![Pony auf seiner Weide](bilder/pony.png)
+
+![Aussehen aussuchen](bilder/pony_aussehen.png)
+
+![Führen und Treffen am Zaun](bilder/pony_fuehren.png)
+
+- **Eigenes Modell** aus der Werkstatt des Polarfuchses: kleiner runder Körper, große Augen, dichte Mähne und Schweif, Hufe
+- **Aussehen vor dem Kauf:** zehn Fellfarben, darunter Palomino und zwei Schecken; Mähne, Schweif, Abzeichen im Gesicht, weiße Beine und
+  Augen einzeln. Später änderbar, je Pony gespeichert
+- **Eigene Weide** hinter dem Gartenzaun mit Torbogen, Pferdestall, Trog, Wasserfass, Heuraufe, Hindernis und Kratzpfosten. Unterstand,
+  Strohbett, Blumenhindernis, Futter, Kardätsche und mehr gibt es im Shop unter „Pony“
+- **Führen:** Halfter und Strick, leuchtende Hufspuren zeigen den Rundweg durch den Garten, drei goldene Hufeisen liegen an der Strecke.
+  Möbel auf dem Weg werden umgangen
+- **Verhalten:** grast, zupft Heu, geht, trabt, galoppiert, springt, wiehert, schnaubt, scharrt, scheuert sich, schläft im Stall, spielt Fußball
+- **Freunde:** Andere Tiere besuchen es am Zaun. Niemand wechselt die Seite. Tiere, die nie in den Garten kommen, hören es nur
+- **Reiten** gibt es nicht, der Weg ist aber so gebaut, dass es später dazukommen kann
+- **Unverändert:** alle anderen Tiermodelle und Animationen
+
+Geprüft mit `tests/test_pony.gd`, `tests/test_pony_home.gd` (sechs Teile) und allen früheren Prüfungen. Auf dem Handy nicht gemessen.
+
 ## Architektur in Kürze
 
 | Teil | Wie es weitergeht |
@@ -274,6 +296,7 @@ Geprüft mit `tests/test_aussie.gd`, `tests/test_aussie_home.gd` (sechs Teile) u
 | `Outdoors`, `Outing`, `Garden` | welcher Bereich zu sehen ist; wie ein Tier hinausgeht (`AnimalData.goes_out`); Landschaft und Einrichtung |
 | `GardenHome` | Tiere, die im Garten wohnen (`HabitatData.lives_outside`) |
 | `CoatPainter`, `LookPortrait` | Fell aus Masken und Farben gemalt; Bild für den Knopf fotografiert |
+| `WalkPath`, `Lead`, `LeadRope`, `LeadTrail` | Weg aus Punkten, Führen darauf, Strick, leuchtende Spuren |
 | `RunCourse`, `PracticeTricks`, `TrickData` | Parcours aus beliebigen Stationen; Tricks üben |
 | `OutdoorActivity` | was Tiere im Garten tun, für jede Tierart dasselbe |
 | `Deeds`, `CoinBook`, `DailyTasks` | was geschah, was es wert ist (einzige Stelle, die Münzen verdienen lässt), Tagesaufgaben |

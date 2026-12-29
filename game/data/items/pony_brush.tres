@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/data/item_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/items/pony_brush.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/pony_brush.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"pony_brush"
+title = "Kardätsche"
+description = "Große, weiche Bürste für Fell, Mähne und Schweif."
+category = 4
+price = 45
+model = ExtResource("2")
+icon = ExtResource("3")
+effects = Dictionary[StringName, float]({&"cleanliness": 7.5, &"affection": 2.5})
+habitat = &"pony_paddock"

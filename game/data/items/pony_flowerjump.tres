@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/garden/pony_flowerjump.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/pony_flowerjump.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"pony_flowerjump"
+title = "Blumenhindernis"
+description = "Ein Sprung über ein Blumenbeet."
+category = 9
+price = 125
+icon = ExtResource("3")
+habitat = &"garden"
+made_for = &"pony_paddock"
+model = ExtResource("2")
+footprint = Vector2(2.32, 0.36)
+optional = true
+role = &"hurdle"
+effects = Dictionary[StringName, float]({&"joy": 6.0})

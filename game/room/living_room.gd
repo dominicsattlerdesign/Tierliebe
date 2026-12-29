@@ -241,7 +241,7 @@ func _upgrade(saved: Dictionary) -> Dictionary:
 
 func _process(_delta: float) -> void:
 	# Schatten reichen immer so weit, wie die Kamera gerade blickt
-	var reach := maxf(rig.view.shadow_distance, snappedf(rig.camera.position.z * 1.3 + 2.0, 1.0)) if rig.view in [rig.room_view, Garden.HABITAT.view] else rig.view.shadow_distance
+	var reach := maxf(rig.view.shadow_distance, snappedf(rig.camera.position.z * 1.3 + 2.0, 1.0)) if rig.view in [rig.room_view, Garden.HABITAT.view, Garden.PADDOCK.view] else rig.view.shadow_distance
 	if not is_equal_approx(_key_light.directional_shadow_max_distance, reach):
 		_key_light.directional_shadow_max_distance = reach
 
@@ -314,6 +314,11 @@ func _move_in(new_home: PetHome) -> void:
 	var agility := new_home.brain.get_node_or_null(^"Agility") as RunCourse
 	if agility != null:
 		agility.finished.connect(func(count: int) -> void: deeds.report(&"agility", new_home, &"", count))
+	var walk := new_home.brain.get_node_or_null(^"Lead") as Lead
+	if walk != null:
+		walk.came_back.connect(func(whole: bool) -> void:
+			if whole:
+				deeds.report(&"lead", new_home))
 	var tricks := new_home.brain.get_node_or_null(^"Tricks") as PracticeTricks
 	if tricks != null:
 		tricks.tried.connect(func(trick: TrickData, worked: bool) -> void:
@@ -563,10 +568,13 @@ func _bring_together(a: StringName, b: StringName) -> void:
 		hud.say(meeting.text(), 6.0)
 		return
 	if meeting.outdoors:
-		if not current in [meeting.a, meeting.b]:
-			visit(meeting.a)
+		# Am Zaun der Weide schaut man vom Pony aus zu
+		var fenced := [meeting.a, meeting.b].filter(func(one: PetHome) -> bool: return one.outing.is_fenced)
+		if not current in ([meeting.a, meeting.b] if fenced.is_empty() else fenced):
+			visit(meeting.a if fenced.is_empty() else fenced[0])
 		outdoors.show(true)
-		rig.show_both(meeting.spot_of(meeting.a), meeting.spot_of(meeting.b))
+		# Stehen sie sich ueber den Zaun gegenueber, schaut man von der Seite zu
+		rig.show_both(meeting.spot_of(meeting.a), meeting.spot_of(meeting.b), NAN if meeting.axis == Vector3.RIGHT else -46.0 * signf(meeting.middle.x))
 		hud.say(meeting.text(), 6.0)
 		await meeting.ended
 		if rig.free:

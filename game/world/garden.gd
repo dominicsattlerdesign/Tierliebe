@@ -11,10 +11,15 @@ const THERE := Vector2(2.75, -7.0)
 ## So weit vor der Mitte steht die Hauswand.
 const HOUSE := 9.1
 const HABITAT: HabitatData = preload("res://game/data/habitats/garden.tres")
+const PADDOCK: HabitatData = preload("res://game/data/habitats/pony_paddock.tres")
 const SCENERY: Array[String] = ["res://game/models/garden/garden_scene.glb", "res://game/models/garden/garden_house.glb"]
 
 var furnishing := Furnishing.new()
 var butterflies := Butterflies.new()
+## Mitte der Ponyweide; um sie kreist die Kamera, wenn man ein Pony besucht.
+var paddock := Node3D.new()
+## Das Tor zwischen Weide und Garten.
+var gate := SwingDoor.new()
 ## Baeume, durch die man hindurchsehen kann, wenn sie das Tier verdecken (SeeThrough).
 var trees: Array[Furnishing.Placed] = []
 ## Futter in den Naepfen draussen, je Tier; setzt und liest Outing.
@@ -35,7 +40,15 @@ func _init() -> void:
 		furnishing.reserved.append([block[0], block[1], 0.0, block[2]])
 	# Vor der Tuer und mitten auf dem Huegel steht nichts
 	furnishing.keep_clear = [[_here(THERE) - Vector2(0, 0.4), Vector2(1.9, 2.2)], [GardenLayout.HILL, Vector2.ONE * GardenLayout.HILL_RADIUS * 1.1]]
+	furnishing.areas = {PADDOCK.id: GardenLayout.PADDOCK}
+	for side: float in [-1.0, 1.0]:
+		furnishing.keep_clear.append([GardenLayout.GATE + Vector2(0, side * 0.95), Vector2(GardenLayout.GATE_WIDTH, 1.8)])
 	add_child(furnishing)
+	paddock.name = "Paddock"
+	paddock.position = Vector3(GardenLayout.PADDOCK.get_center().x, 0.0, GardenLayout.PADDOCK.get_center().y)
+	add_child(paddock)
+	gate.name = "Gate"
+	add_child(gate)
 
 
 func _here(world: Vector2) -> Vector2:
@@ -69,13 +82,14 @@ func build(door: SwingDoor) -> void:
 	_is_built = true
 	var scene := PropLook.create(_scenery(0))
 	add_child(scene)
+	gate.add(scene)
 	for mesh in PropLook.meshes(scene):
-		if mesh.name.begins_with("tree"):
+		if mesh.name.begins_with("tree") or mesh.name == &"paddock_arch":
 			var tree := Furnishing.Placed.new()
 			tree.node = mesh
 			tree.bounds = mesh.get_aabb()
 			trees.append(tree)
-		elif not mesh.name.begins_with("garden"):
+		elif not mesh.name.begins_with("garden") and not mesh.name.begins_with("wing") and mesh.name != &"paddock":
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_facade = PropLook.create(_scenery(1))
 	_facade.position.z = HOUSE
@@ -107,7 +121,7 @@ func _sow() -> void:
 	look.shader = preload("res://game/world/lawn.gdshader")
 	look.set_shader_parameter(&"structure", load("res://game/models/structure/plush.png"))
 	look.set_shader_parameter(&"hill", Vector4(GardenLayout.HILL.x + CENTER.x, GardenLayout.HILL.y + CENTER.z, GardenLayout.HILL_RADIUS, GardenLayout.HILL_HEIGHT))
-	for part: Array in [[Vector2(150, 150), 0, Vector3(0, -0.03, 0)], [Vector2(25, 18.0), Vector2i(50, 36), Vector3.ZERO]]:
+	for part: Array in [[Vector2(150, 150), 0, Vector3(0, -0.03, 0)], [Vector2(25, 18.0), Vector2i(50, 36), Vector3.ZERO], [Vector2(25, 9.2), Vector2i.ONE, Vector3(0, 0, -13.6)]]:
 		var lawn := MeshInstance3D.new()
 		var plane := PlaneMesh.new()
 		plane.size = part[0]

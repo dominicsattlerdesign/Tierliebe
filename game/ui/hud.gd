@@ -10,7 +10,7 @@ signal visit_wanted(home: PetHome)
 const CARE_BUTTONS: Dictionary[StringName, Array] = {
 	&"feed": ["bowl_dry", "Füttern"], &"drink": ["drop", "Trinken"], &"pet": ["hand", "Streicheln"], &"brush": ["brush", "Pflegen"],
 	&"play": ["toy_ball", "Spielen"], &"toys": ["toy_busy", "Allein spielen"], &"wheel": ["wheel_wood", "Laufrad"], &"hay": ["pig_hay_rack", "Heu"],
-	&"tricks": ["trick_paw", "Tricks"], &"agility": ["dog_hurdle", "Parcours"],
+	&"tricks": ["trick_paw", "Tricks"], &"agility": ["dog_hurdle", "Parcours"], &"lead": ["pony_lead", "Führen"],
 	&"scratch": ["cat_scratch_post", "Kratzen"], &"climb": ["cat_tree_big", "Klettern"],
 	&"swing": ["swing_bird", "Schaukeln"], &"talk": ["note", "Plappern"], &"fly": ["free_flight", "Freiflug"],
 	&"bedding": ["litter_paper", "Einstreu"], &"watch": ["pet_goldfish", "Zuschauen"], &"clean": ["sponge", "Putzen"],
@@ -61,6 +61,8 @@ var _care_bar: HBoxContainer
 var _decor_bar: HBoxContainer
 ## Solange das Kind ein Spielzeug fuehrt: ablegen oder wegraeumen.
 var _toy_bar: HBoxContainer
+## Solange es am Strick geht.
+var _lead_bar: HBoxContainer
 var _guide: ToyGuide
 var _badge: Label
 var _flying: Array = []
@@ -155,6 +157,14 @@ func add_home(new_home: PetHome) -> void:
 		# Ein ganzer Schwarm soll nicht durcheinanderrufen: Mitbewohner melden sich nur, wenn man bei ihnen ist
 		if new_home.host() == new_home or home.host() == new_home.host():
 			say(ASKING[need] % new_home.pet_name, 4.0))
+	var walk := new_home.brain.get_node_or_null(^"Lead") as Lead
+	if walk != null:
+		new_home.outing.led_changed.connect(func() -> void:
+			if home == new_home:
+				_show_leading())
+		walk.set_off.connect(func() -> void: say("Leg den Finger auf die Hufspuren und zieh %s am Strick mit." % new_home.pet_name, 7.0))
+		walk.reached.connect(func(station: int) -> void: say(["%s spitzt die Ohren. Weiter geht es!", "Die Hälfte ist geschafft! %s ist stolz.", "Gleich seid ihr wieder an der Weide, %s!"][station - 1] % new_home.pet_name, 3.0))
+		walk.came_back.connect(func(whole: bool) -> void: say(("Was für ein schöner Spaziergang! %s kuschelt sich an dich." if whole else "%s ist wieder auf der Weide.") % new_home.pet_name, 5.0))
 	if new_home is Aviary:
 		new_home.flight_changed.connect(_show_flight)
 		new_home.came_home.connect(func() -> void:
@@ -212,6 +222,7 @@ func use_home(new_home: PetHome) -> void:
 		_care_bar.move_child(_buttons[home.animal.interactions[i]], i)
 	_care_bar.reset_size()
 	_after_home = &""
+	_show_leading()
 	_show_flight()
 	show_state()
 	_show_pets()
@@ -462,6 +473,18 @@ func _build_bottom() -> void:
 		_buttons[what] = button
 		_care_bar.add_child(button)
 	_build_toy_bar(bottom)
+	_lead_bar = HBoxContainer.new()
+	_lead_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	_lead_bar.visible = false
+	bottom.add_child(_lead_bar)
+	var homeward := Button.new()
+	homeward.text = "Nach Hause"
+	homeward.custom_minimum_size = Vector2(190, 68)
+	homeward.add_theme_font_override("font", UiLook.bold())
+	UiLook.tint(homeward, UiLook.TEAL, Color.WHITE)
+	homeward.pressed.connect(func() -> void: _leading().go_home())
+	_buttons[&"go_home"] = homeward
+	_lead_bar.add_child(homeward)
 	_decor_bar = HBoxContainer.new()
 	_decor_bar.add_theme_constant_override("separation", 12)
 	_decor_bar.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -571,6 +594,19 @@ func _build_toy_bar(bottom: Control) -> void:
 		button.pressed.connect(entry[2])
 		_buttons[StringName(entry[0])] = button
 		_toy_bar.add_child(button)
+
+
+## Fuehrt das Kind das besuchte Tier gerade am Strick?
+func _leading() -> Lead:
+	return home.brain.get_node(^"Lead") as Lead if home != null and home.outing != null and home.outing.is_led else null
+
+
+func _show_leading() -> void:
+	hand.leading = _leading()
+	_lead_bar.visible = hand.leading != null
+	_care_bar.visible = hand.leading == null and not decorator.active
+	if hand.leading != null:
+		_close_tray()
 
 
 func _show_guiding(item: ToyData) -> void:
@@ -687,6 +723,9 @@ func _care_pressed(what: StringName) -> void:
 		&"agility":
 			_close_tray()
 			care.run_course()
+		&"lead":
+			_close_tray()
+			care.lead()
 		&"scratch":
 			_close_tray()
 			care.scratch()
@@ -724,6 +763,7 @@ func _close_tray() -> void:
 
 func _pick(item: ItemData) -> void:
 	if decorator.active:
+		outdoors.show_part_for(item as FurnitureData)
 		decorator.bring(item as FurnitureData, Vector2.ZERO if home.is_enclosure() and not outdoors.is_shown else Vector2(rig.position.x, rig.position.z) - (Vector2(Garden.CENTER.x, Garden.CENTER.z) if outdoors.is_shown else Vector2.ZERO))
 		tray.refresh.call_deferred()
 	elif item is BeddingData:
@@ -795,6 +835,8 @@ func _toggle_decorating() -> void:
 	if home.outing != null and not decorator.active and not outdoors.is_shown:
 		# Seine Ecke richtet man auch ein, wenn es gerade unterwegs ist
 		outdoors.show_corner(home)
+	if _leading() != null:
+		_leading().go_home()
 	decorator.active = not decorator.active
 	_care_bar.visible = not decorator.active
 	_decor_bar.visible = decorator.active
@@ -807,6 +849,7 @@ func _toggle_decorating() -> void:
 		rig.show_decorating()
 		say("Tippe etwas an und zieh es an seinen Platz. Die Pfeile zeigen, von welcher Seite es benutzt wird.", 6.0)
 	else:
+		_show_leading()
 		rig.reset_view()
 		if outdoors != null:
 			outdoors.look_again(home)

@@ -96,7 +96,7 @@ func _pick() -> Relationships.Pair:
 	var fitting: Array[Relationships.Pair] = []
 	var weights: PackedFloat32Array = []
 	for pair in relationships.pairs():
-		if home_of(pair.a).is_outside() == home_of(pair.b).is_outside() and is_free(home_of(pair.a)) and is_free(home_of(pair.b)):
+		if home_of(pair.a).is_outside() == home_of(pair.b).is_outside() and is_free(home_of(pair.a)) and is_free(home_of(pair.b)) and _kept_apart(home_of(pair.a), home_of(pair.b)) == "":
 			fitting.append(pair)
 			# Wer sich mag, sucht sich oefter; reihum kommen trotzdem alle dran
 			# Wer im selben Becken lebt, sieht sich ohnehin staendig
@@ -107,11 +107,16 @@ func _pick() -> Relationships.Pair:
 
 ## Vom Kind gewuenscht. Leer = es geht los, sonst der Grund, warum gerade nicht.
 func bring_together(a: StringName, b: StringName) -> String:
+	var kept_apart := _kept_apart(home_of(a), home_of(b))
+	if kept_apart != "":
+		return kept_apart
 	for home: PetHome in [home_of(a), home_of(b)]:
 		if home.pet.life.posture == &"sleep" or home.pet.life.heading_for() == &"sleep" or home.needs.is_low(&"energy"):
 			return "%s ist müde. Lass uns später Freunde besuchen." % home.pet_name
 		if home.brain.current != null and home.brain.current.wish() > 0.7:
 			return "%s hat gerade etwas Wichtiges zu tun." % home.pet_name
+		if home.outing != null and home.outing.is_led:
+			return "%s geht gerade spazieren." % home.pet_name
 	if current != null:
 		current.break_off()
 	_begin(relationships.between(a, b), true)
@@ -137,7 +142,7 @@ func _begin(pair: Relationships.Pair, wished := false) -> void:
 	meeting.b = second if in_order else first
 	meeting.outdoors = outdoors
 	if outdoors:
-		meeting.middle = _meadow_between(meeting.a, meeting.b)
+		_find_place(meeting)
 	current = meeting
 	_last = pair
 	meeting.ended.connect(_on_ended.bind(meeting), CONNECT_ONE_SHOT)
@@ -150,6 +155,58 @@ func _begin(pair: Relationships.Pair, wished := false) -> void:
 ## Ist eins im Garten und darf das andere auch hinaus, treffen sie sich dort; sonst drinnen.
 func _meets_outdoors(a: PetHome, b: PetHome) -> bool:
 	return a.outing != null and b.outing != null and (a.is_outside() or b.is_outside())
+
+
+func _is_fenced(home: PetHome) -> bool:
+	return home.outing != null and home.outing.is_fenced
+
+
+## Wer auf seiner Weide lebt, trifft andere nur ueber den Zaun; wer nie in den Garten kommt, bleibt ihm fern.
+func _kept_apart(a: PetHome, b: PetHome) -> String:
+	for pair: Array in [[a, b], [b, a]]:
+		if _is_fenced(pair[0]) and pair[1].outing == null:
+			return "%s kommt nicht in den Garten, und %s passt nicht ins Haus. Aber hören können sie sich!" % [pair[1].pet_name, pair[0].pet_name]
+	return ""
+
+
+## Wo im Garten sie sich gegenueberstehen: auf der Wiese, zu zweit auf der Weide oder jeder auf seiner Seite des Zauns.
+func _find_place(meeting: Meeting) -> void:
+	var a := meeting.a
+	var b := meeting.b
+	if _is_fenced(a) == _is_fenced(b):
+		meeting.middle = _on_paddock(a, b) if _is_fenced(a) else _meadow_between(a, b)
+		return
+	meeting.axis = Vector3.FORWARD if _is_fenced(a) else Vector3.BACK
+	var middle := Vector3(0, 0, Garden.CENTER.z + GardenLayout.GATE.y)
+	# Moeglichst dort, wo das Tier auf der Weide gerade ist
+	var near := (a if _is_fenced(a) else b).pet.model.global_position.x
+	var best := near
+	var least := INF
+	for i in range(-20, 21):
+		middle.x = i * 0.5
+		meeting.middle = middle
+		# Wo Busch oder Torpfosten vor der Kamera stuenden, nur im Notfall
+		var far := absf(middle.x - near) + (0.0 if GardenLayout.FENCE_VIEWS.any(func(part: Vector2) -> bool: return middle.x >= part.x and middle.x <= part.y) else 100.0)
+		if far < least and [a, b].all(func(one: PetHome) -> bool:
+				var spot := meeting.spot_of(one)
+				return one.outing.map.is_free(Vector2(spot.x, spot.z) / one.outing.zoom)):
+			least = far
+			best = middle.x
+	meeting.middle.x = best
+
+
+## Zwei auf derselben Weide.
+func _on_paddock(a: PetHome, b: PetHome) -> Vector3:
+	var map := a.outing.map
+	var between := (a.pet.spot() + b.pet.spot()) / 2.0
+	var best := map.keep_inside(between)
+	var least := INF
+	for i in 60:
+		var at := map.keep_inside(between + Vector2.from_angle(i * 2.4) * i * 0.12)
+		if at.distance_to(between) < least and [-1.1, 0.0, 1.1].all(func(side: float) -> bool: return map.is_free(at + Vector2(side, 0))):
+			least = at.distance_to(between)
+			best = at
+	return Vector3(best.x, 0, best.y)
 
 
 ## Ein freier Platz auf der Wiese, moeglichst mitten zwischen beiden.

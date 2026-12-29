@@ -39,6 +39,9 @@ var keep_clear: Array = []
 var ground: Callable = func(_at: Vector2) -> float: return 0.0
 ## Mitte der Flaeche; nur ein Abbild liegt nicht um den Ursprung.
 var center := Vector2.ZERO
+## Eingezaeunte Bereiche neben der Hauptflaeche, etwa die Ponyweide: HabitatData.id -> Rechteck. Was fuer diesen
+## Lebensraum gemacht ist (ItemData.made_for), steht nur dort, alles andere nur in der Hauptflaeche.
+var areas: Dictionary[StringName, Rect2] = {}
 
 
 ## Stellt etwas auf; null, wenn dort kein Platz ist.
@@ -82,7 +85,12 @@ func swap(piece: Placed, data: FurnitureData, spot: Vector2, yaw: float) -> Plac
 
 ## Wichtiges bleibt, ausser es steht noch ein zweites Stueck fuer dieselbe Aufgabe da.
 func can_remove(piece: Placed) -> bool:
-	return not piece.data.is_essential() or with_role(piece.data.role).size() > 1
+	return not piece.data.is_essential() or placed.any(func(other: Placed) -> bool: return other != piece and other.data.role == piece.data.role and area_of(other.data) == area_of(piece.data))
+
+
+## Wo dieses Moebel stehen darf.
+func area_of(data: FurnitureData) -> Rect2:
+	return areas.get(data.made_for, Rect2(center - room_size / 2.0, room_size))
 
 
 func with_role(role: StringName) -> Array[Placed]:
@@ -111,8 +119,10 @@ func count(id: StringName) -> int:
 func fits(data: FurnitureData, spot: Vector2, yaw: float, ignore: Placed = null) -> bool:
 	yaw = yaw_at(data, spot, yaw)
 	var corners := _corners(data, spot, yaw)
+	var area := area_of(data)
 	for corner in corners:
-		if absf(corner.x) > room_size.x / 2.0 - WALL_GAP or absf(corner.y) > room_size.y / 2.0 - WALL_GAP:
+		var off := (corner - area.get_center()).abs()
+		if off.x > area.size.x / 2.0 - WALL_GAP or off.y > area.size.y / 2.0 - WALL_GAP:
 			return false
 	if data.flat:
 		return true
@@ -149,8 +159,10 @@ func clamp_to_room(data: FurnitureData, spot: Vector2, yaw: float) -> Vector2:
 	var reach := Vector2.ZERO
 	for corner in _corners(data, Vector2.ZERO, yaw):
 		reach = reach.max(corner.abs())
-	var limit := (room_size / 2.0 - reach - Vector2.ONE * (WALL_GAP + 0.001)).max(Vector2.ZERO)
-	return spot.clamp(-limit, limit)
+	var area := area_of(data)
+	var middle := area.get_center()
+	var limit := (area.size / 2.0 - reach - Vector2.ONE * (WALL_GAP + 0.001)).max(Vector2.ZERO)
+	return spot.clamp(middle - limit, middle + limit)
 
 
 ## An der Wand bestimmt die naechste Wand die Drehung.
@@ -178,10 +190,11 @@ func _on_wall(data: FurnitureData, spot: Vector2) -> Vector2:
 func find_space(data: FurnitureData, near: Vector2, yaw := 0.0, ignore: Placed = null) -> Vector2:
 	var best := Vector2(NAN, NAN)
 	var best_distance := INF
-	var cells := Vector2i((room_size / 0.4).ceil())
+	var area := area_of(data)
+	var cells := Vector2i((area.size / 0.4).ceil())
 	for x in range(-cells.x, cells.x + 1):
 		for y in range(-cells.y, cells.y + 1):
-			var spot := clamp_to_room(data, Vector2(x, y) * 0.2, yaw)
+			var spot := clamp_to_room(data, area.get_center() + Vector2(x, y) * 0.2, yaw)
 			var distance := spot.distance_squared_to(near)
 			if distance < best_distance and fits(data, spot, yaw, ignore):
 				best = spot
@@ -191,7 +204,8 @@ func find_space(data: FurnitureData, near: Vector2, yaw := 0.0, ignore: Placed =
 
 ## Ist an dieser Stelle Platz fuer ein Tier? ignore = das Moebel, das es gerade benutzt.
 func is_open(at: Vector2, radius: float, ignore: Placed = null) -> bool:
-	if absf(at.x - center.x) > room_size.x / 2.0 - radius or absf(at.y - center.y) > room_size.y / 2.0 - radius:
+	var main := Rect2(center - room_size / 2.0, room_size)
+	if not main.grow(-radius).has_point(at) and not areas.values().any(func(area: Rect2) -> bool: return area.grow(-radius).has_point(at)):
 		return false
 	for other in placed:
 		if other != ignore and not (other.data.flat or other.data.soft or other.data.floats or other.data.is_up()) \

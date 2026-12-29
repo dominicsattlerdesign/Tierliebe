@@ -27,6 +27,12 @@ var guide: ToyGuide:
 	set(value):
 		guide = value
 		guide.chosen.connect(_on_toy_chosen)
+## Das Kind haelt gerade den Fuehrstrick; setzt die Oberflaeche.
+var leading: Lead:
+	set(value):
+		if value != leading:
+			_cancel_press()
+			leading = value
 var home: PetHome
 var outdoors: Outdoors
 ## Was die Hand gerade haelt; null = nur die Hand.
@@ -50,6 +56,8 @@ var _hover := 0.0
 var _finger := false
 ## Maus oder Finger fuehrt gerade ein Spielzeug.
 var _guiding := false
+## Zieht gerade am Strick.
+var _pulling := false
 
 
 ## Wendet sich einem Tier zu. Die Hand arbeitet in den Koordinaten seines Zuhauses.
@@ -109,6 +117,15 @@ func _in_view() -> Vector2:
 	return Vector2(at.x, at.z)
 
 
+## Zieht am Strick dorthin, wohin Maus oder Finger zeigen. Zeigen sie in den Himmel, eben weit nach vorn.
+func _pull() -> void:
+	var at := _pointer - Vector2(0.0, ABOVE_FINGER * 0.5 if _finger else 0.0)
+	var from := rig.camera.project_ray_origin(at)
+	var way := rig.camera.project_ray_normal(at)
+	var hit: Variant = Plane.PLANE_XZ.intersects_ray(from, way)
+	leading.pull_to(hit if hit != null else from + Vector3(way.x, 0, way.z) * 30.0)
+
+
 ## Fuehrt das Spielzeug dorthin, wohin Maus oder Finger zeigen.
 func _guide_toy() -> void:
 	var at := _pointer - Vector2(0.0, ABOVE_FINGER if _finger else 0.0)
@@ -144,6 +161,9 @@ func _process(delta: float) -> void:
 		_pressed_for += delta
 	if _pressed and _on_pet:
 		_stroke(delta)
+	if _pulling:
+		# Die Kamera laeuft mit, also zeigt derselbe Finger bald woandershin
+		_pull()
 	if _held != null:
 		_place_held(1.0 - exp(-14.0 * delta))
 
@@ -243,6 +263,9 @@ func _press() -> void:
 	_moved = 0.0
 	_pressed_for = 0.0
 	_last_hit = {}
+	if leading != null and not decorator.active:
+		_pulling = true
+		return
 	_guiding = _take_toy()
 	if _guiding:
 		_guide_toy()
@@ -259,7 +282,7 @@ func _drag(relative: Vector2) -> void:
 	elif _on_piece:
 		var ray := _ray()
 		decorator.drag(ray[0], ray[1])
-	elif not _on_pet:
+	elif not _on_pet and not _pulling:
 		rig.orbit(relative)
 
 
@@ -268,7 +291,10 @@ func _release() -> void:
 		return
 	var tapped := _moved < TAP_PIXELS and _pressed_for < TAP_SECONDS
 	var guided := _guiding
+	var pulled := _pulling
 	_cancel_press()
+	if pulled:
+		return
 	if guided:
 		guide.let_go()
 		return
@@ -288,6 +314,9 @@ func _cancel_press() -> void:
 	_pressed = false
 	_on_pet = false
 	_guiding = false
+	if _pulling:
+		_pulling = false
+		leading.let_go()
 
 
 ## Die Einrichtung des Bereichs, den man gerade sieht.

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ToyData" format=3]
+
+[ext_resource type="Script" path="res://game/data/toy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/items/pony_ball.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/pony_ball.png" id="3"]
+[ext_resource type="Resource" path="res://game/data/styles/ball_pony.tres" id="s0"]
+[ext_resource type="Resource" path="res://game/data/styles/ball_big_aussie.tres" id="s1"]
+[ext_resource type="Resource" path="res://game/data/styles/ball_big_fox.tres" id="s2"]
+[ext_resource type="Script" path="res://game/data/play_style.gd" id="s"]
+
+[resource]
+script = ExtResource("1")
+id = &"pony_ball"
+title = "Ponyball"
+description = "Groß, bunt und unverwüstlich: für Ponyfußball."
+category = 3
+price = 55
+model = ExtResource("2")
+icon = ExtResource("3")
+effects = Dictionary[StringName, float]({&"joy": 22.0, &"affection": 4.0})
+habitat = &"garden"
+made_for = &"pony_paddock"
+kind = 1
+girth = 0.23
+notice = 6.5
+hint = "Ponyball – Zieh ihn über die Weide und lass ihn im Schwung los. Dein Pony spielt mit!"
+rolls = true
+styles = Dictionary[StringName, ExtResource("s")]({&"pony": ExtResource("s0"), &"aussie": ExtResource("s1"), &"arctic_fox": ExtResource("s2")})

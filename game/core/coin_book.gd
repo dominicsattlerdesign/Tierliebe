@@ -20,6 +20,7 @@ const TRAINING := 5
 const DISCOVERY := 10
 const FETCH := 3
 const COURSE := 6
+const WALK := 8
 const FIRST_MEETING := 5
 const FRIEND_STAGE := 10
 const HEART_LEVEL := 15
@@ -106,6 +107,8 @@ func _on_deed(what: StringName, home: PetHome, item: StringName, amount: float) 
 			pay_fading("fetched|%s" % home.id, FETCH, "play", "Gebracht!")
 		&"agility":
 			pay_fading("agility|%s" % home.id, COURSE, "play", "Parcours geschafft!")
+		&"lead":
+			pay_fading("lead|%s" % home.id, WALK, "play", "Schöner Spaziergang!")
 		&"learned":
 			_achieve("first_trick")
 		&"playing":

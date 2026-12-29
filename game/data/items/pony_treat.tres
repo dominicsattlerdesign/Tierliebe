@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/data/item_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/items/pony_treat.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/pony_treat.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/items/pony_fill_treats.glb" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"pony_treat"
+title = "Pony-Leckerlis"
+description = "Kleine Hufeisen-Kekse als Belohnung."
+category = 1
+price = 24
+icon = ExtResource("3")
+habitat = &"pony_paddock"
+model = ExtResource("2")
+fill_model = ExtResource("4")
+effects = Dictionary[StringName, float]({&"hunger": 14.0, &"joy": 14.0, &"affection": 6.0})
+portions = 4

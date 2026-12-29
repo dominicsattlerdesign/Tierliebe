@@ -10,6 +10,8 @@ extends Node
 signal moved
 ## Nicht immer klappt es, etwa wenn etwas vor der Tuer steht.
 signal said(text: String)
+## Das Kind fuehrt es am Strick durch den Garten, es geht durchs Tor, oder es ist wieder daheim.
+signal led_changed
 
 ## Dafuer bleibt es, wo es gerade ist.
 const HERE_TOO: Array[StringName] = [&"Come", &"Enjoy", &"ChaseToy", &"WatchNeighbour"]
@@ -29,6 +31,13 @@ var zoom := 1.0
 ## Wohnt im Garten (HabitatData.lives_outside) und kommt nur zu Besuch ins Haus.
 var lives_outside := false
 var is_outside := false
+## Hat dort eine eigene Weide (Furnishing.areas) und verlaesst sie nur am Strick (Lead).
+var is_fenced := false
+var is_led := false:
+	set(value):
+		if value != is_led:
+			is_led = value
+			led_changed.emit()
 ## Hier soll es sein; der Wunsch des Kindes oder sein eigener.
 var wants_out := false
 ## Das Kind schaut gerade in den anderen Bereich; dann muss es nicht den ganzen Weg bis zur Tuer warten.
@@ -57,12 +66,15 @@ func _init(new_home: PetHome, new_garden: Garden, living_room: Furnishing, new_d
 func _ready() -> void:
 	lives_outside = home.animal.habitat.lives_outside
 	zoom = (home as Enclosure).scale_in_room if home is Enclosure else 1.0
-	map = RoomMap.new(GardenLayout.SIZE / zoom, home.animal.walk_radius, Vector2(Garden.CENTER.x, Garden.CENTER.z) / zoom, RoomMap.CELL / zoom)
+	is_fenced = garden.furnishing.areas.has(home.animal.habitat.id)
+	var area: Rect2 = garden.furnishing.areas.get(home.animal.habitat.id, Rect2(-GardenLayout.SIZE / 2.0, GardenLayout.SIZE))
+	map = RoomMap.new(area.size / zoom, home.animal.walk_radius, (Vector2(Garden.CENTER.x, Garden.CENTER.z) + area.get_center()) / zoom, RoomMap.CELL / zoom)
 	mirror = MirrorFurnishing.new(garden.furnishing, zoom, home.animal.habitat.id)
 	mirror.is_taken = _is_taken
 	home.add_child(mirror)
 	_home_feeding = home.feeding
 	feeding = GardenFeeding.new(_home_feeding, mirror, map)
+	feeding.is_fenced = is_fenced
 	home.add_child(feeding)
 	home.outing = self
 	if garden.food.get(String(home.id)) is Dictionary:
@@ -72,12 +84,13 @@ func _ready() -> void:
 	home.brain.too_far = func(activity: PetActivity) -> float: return HOMEWARD if is_outside and _place_for(activity) != is_outside and wants_out else 0.0
 	garden.furnishing.changed.connect(_read)
 	_read()
-	for file: String in ["stroll", "smell_flowers", "lie_in_meadow", "watch_butterflies", "romp"]:
+	# Auf der Weide gibt es weder Beete noch eine Tuer ins Haus
+	for file: String in ["stroll", "smell_flowers", "lie_in_meadow", "watch_butterflies", "romp"] if not is_fenced else []:
 		var activity: PetActivity = load(Activities + file + ".gd").new()
 		activity.name = file.to_pascal_case()
 		activity.set(&"outing", self)
 		home.brain.add_activity(activity)
-	if home.brain.get_node_or_null(^"ExploreTunnel") == null:
+	if home.brain.get_node_or_null(^"ExploreTunnel") == null and not is_fenced:
 		var tunnel: PetActivity = load("res://game/pet/activities/explore_tunnel.gd").new()
 		tunnel.name = "ExploreTunnel"
 		home.brain.add_activity(tunnel)
@@ -88,7 +101,12 @@ func _ready() -> void:
 		wants_out = true
 		_settle(true)
 		var bed := mirror.find_role(&"bed")
-		home.pet.place(map.nearest_free(bed.beside(Vector2(0, 2.2)) if bed != null else Vector2(Garden.CENTER.x + 5.0, Garden.CENTER.z + 3.0) / zoom), 0.2)
+		home.pet.place(map.nearest_free(map.origin + Vector2(randf_range(-3.0, 3.0), randf_range(0.0, 2.0)) if is_fenced else bed.beside(Vector2(0, 2.2)) if bed != null else Vector2(Garden.CENTER.x + 5.0, Garden.CENTER.z + 3.0) / zoom), 0.2)
+
+
+## Liegt dieser Ort der Welt dort, wo es sich draussen frei bewegt?
+func covers(at: Vector3) -> bool:
+	return Rect2(map.origin - map.size / 2.0, map.size).has_point(Vector2(at.x, at.z) / zoom)
 
 
 func _is_taken(bed: Furnishing.Placed) -> bool:
@@ -106,7 +124,7 @@ func _read() -> void:
 	mirror.read(Garden.CENTER)
 	map.set_obstacles(mirror.obstacles(), mirror.gates())
 	feeding.rebuild()
-	if not is_outside or home.brain.current == null:
+	if not is_outside or home.brain.current == null or is_led:
 		return
 	var walker := home.pet.walker
 	if not walker.is_perched() and not map.is_free(home.pet.spot()) and map.door_of(home.pet.spot()) == Vector2.INF:
@@ -118,6 +136,8 @@ func _read() -> void:
 
 ## Schickt es hinaus oder ruft es herein.
 func send(out: bool) -> void:
+	if is_fenced:
+		return
 	wants_out = out
 	_hurry = true
 	(home.brain.find(^"Stroll")).stay_put()
@@ -149,6 +169,8 @@ func _room_ground(at: Vector3) -> float:
 # --- wo gehoert ein Verhalten hin ------------------------------------------------------------------------------------
 
 func _place_for(activity: PetActivity) -> bool:
+	if is_fenced:
+		return true
 	if activity is Meet:
 		return activity.meeting.outdoors if activity.meeting != null else is_outside
 	if lives_outside and (activity.name in AT_ITS_PLACE or activity is OutdoorActivity):
@@ -285,6 +307,9 @@ func _in_view() -> Vector2:
 	var down := clampf(-camera.global_rotation.x + deg_to_rad(camera.fov * 0.5 - 8.0), 0.12, 1.4)
 	var way := -camera.global_basis.z
 	var at := camera.global_position + Vector3(way.x, 0, way.z).normalized() * maxf(3.4, camera.global_position.y / tan(down))
+	if is_fenced:
+		# Dort steht die Kamera meist im Garten und schaut ueber den Zaun
+		return map.keep_inside(Vector2(at.x, minf(at.z, map.origin.y + map.size.y * 0.5 - 2.2)))
 	return Vector2(clampf(at.x, -8.0, 8.0), clampf(at.z, Garden.CENTER.z - 6.0, Garden.CENTER.z + 3.6)) / zoom
 
 

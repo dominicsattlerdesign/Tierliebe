@@ -22,6 +22,11 @@ TREES = {"tree_a": ((-8.8, 2.2), 1.0), "tree_b": ((9.6, 3.0), .85), "tree_c": ((
 BEDS = [((-6.2, 8.1), 6.6, 1.1), ((8.6, 8.1), 4.4, 1.1), ((-11.1, -.6), 1.1, 2.8)]          # an Haus und Zaun: Mitte, Breite, Tiefe
 BUSHES = [((-11.0, -7.9), 1.05), ((-9.4, -8.3), .8), ((-3.2, -8.3), .85), ((-1.9, -8.5), .7), ((3.4, -8.4), .8), ((11.1, -7.9), 1.), ((11.2, -1.2), .75), ((-11.2, 5.2), .85), ((11.2, 5.6), .8)]
 STONES = [((-4.9, -5.7), .42), ((-5.2, -3.3), .3), ((4.3, -7.6), .4), ((10.6, -4.3), .45)]
+# Die Ponyweide hinter dem hinteren Zaun: (links, hinten, Breite, Tiefe); das Tor sitzt im Gartenzaun dazwischen
+PADDOCK = (-12., -17.74, 24., 8.5)
+GATE, GATE_WIDTH = (.7, -9.12), 1.7
+# Rundweg fuers Fuehren am Strick, vom Tor durch den Garten und zurueck
+LEAD = [(.7, -8.0), (.5, -6.7), (-.6, -5.6), (-2.2, -4.6), (-3.4, -3.2), (-3.9, -1.5), (-4.4, .3), (-5.0, 2.0), (-5.0, 3.7), (-3.7, 5.0), (-1.8, 5.5), (.3, 5.3), (2.2, 5.2), (4.4, 5.0), (6.2, 4.3), (7.3, 2.9), (7.3, 1.2), (6.3, -.2), (4.9, -1.5), (3.7, -3.0), (2.8, -4.7), (1.7, -6.2), (.9, -7.2), (.7, -8.0)]
 PATH = [(2.75, 7.9), (2.7, 6.9), (2.45, 5.9), (2.0, 5.0), (1.35, 4.2), (.55, 3.5), (-.35, 2.9), (-1.3, 2.35), (-2.25, 1.75), (-3.1, 1.0), (-3.85, .15), (-4.5, -.75), (-5.1, -1.7), (3.0, 4.3), (3.8, 3.5), (4.6, 2.7), (5.4, 1.85), (6.1, .95), (6.7, 0.0), (7.1, -1.05)]
 
 
@@ -151,11 +156,12 @@ def _pond():
 
 
 def _fence():
-    """Gartenzaun rundum; am Haus schliesst er seitlich an. Rechts ein geschlossenes Tor fuer spaeter."""
+    """Gartenzaun rundum; am Haus schliesst er seitlich an. Hinten eine Luecke fuers Weidetor."""
     w, d = SIZE[0] / 2 + .12, SIZE[1] / 2 + .12
     wood, rail = mat("wood_picket", "F0DCBC"), mat("wood_rail", "E2C69C")
     p = []
-    runs = [((-w, -d), (w, -d)), ((-w, -d), (-w, d)), ((w, -d), (w, d)), ((-w, d), (-7.6, d)), ((7.6, d), (w, d))]
+    gap = GATE_WIDTH / 2 + .1
+    runs = [((-w, -d), (GATE[0] - gap, -d)), ((GATE[0] + gap, -d), (w, -d)), ((-w, -d), (-w, d)), ((w, -d), (w, d)), ((-w, d), (-7.6, d)), ((7.6, d), (w, d))]
     for (x0, z0), (x1, z1) in runs:
         ln = np.hypot(x1 - x0, z1 - z0)
         ux, uz = (x1 - x0) / ln, (z1 - z0) / ln
@@ -172,9 +178,61 @@ def _fence():
     return p
 
 
+def _wing(s):
+    """Ein Fluegel des Weidetors; s = -1 links, 1 rechts. Heisst wing_..., damit SwingDoor ihn findet."""
+    w, z = GATE_WIDTH / 2 - .02, GATE[1]
+    x = lambda u: GATE[0] + s * (GATE_WIDTH / 2 - u)                      # u = Abstand von der Angel
+    wood, rail = mat("wood_gate", "C98F55"), mat("wood_gaterail", "A8703F")
+    p = [box((w, .05, .09), rail, G(x(w / 2), z, h), .015, seg=1) for h in (.22, .56, .90)] + [box((.09, .06, .92), rail, G(x(u), z, .54), .02, seg=1) for u in (.05, w - .05)]
+    p.append(tube([G(x(.08), z, .24), G(x(w - .08), z, .88)], .03, rail, n=6, k=1))
+    p += [box((.10, .035, .74), wood, G(x(u), z - .035, .56), .02, seg=1) for u in np.linspace(.2, w - .2, 4)]
+    return p + [cut(SHOE * .24, .03, mat("ceramic_shoe", GOLD), G(x(w / 2), z + .05, .62), bevel=.008, k=2)] if s < 0 else p + [cut(HEART * .20, .03, mat("ceramic_shoe", CORAL), G(x(w / 2), z + .05, .62), bevel=.008)]
+
+
+SHOE = np.array([(np.cos(a) * .5, np.sin(a) * .5) for a in np.radians(np.linspace(-52, 232, 14))] + [(np.cos(a) * .27, np.sin(a) * .27 + .02) for a in np.radians(np.linspace(238, -58, 12))])
+
+
+def _paddock(rng):
+    """Die Weide: runder Holzzaun aus Pfosten und Stangen, Torbogen, Bueschel und Klee."""
+    x0, z0, w, d = PADDOCK
+    x0, z0, x1, z1 = x0 - .12, z0 - .12, x0 + w + .12, z0 + d + .12
+    post, rail, cap = mat("wood_post", "A8764A"), mat("wood_pole", "C99A66"), mat("wood_cap", "E8C795")
+    p, low = [], []
+    for a, b in (((x0, z1), (x0, z0)), ((x0, z0), (x1, z0)), ((x1, z0), (x1, z1))):
+        a, b = np.array(a), np.array(b)
+        n = int(round(np.linalg.norm(b - a) / 1.95))
+        q = [a + (b - a) * i / n for i in range(n + 1)]
+        for i, at in enumerate(q):
+            p += [lathe([(.10, 0), (.085, .5), (.085, 1.12), (1e-4, 1.18)], post, G(*at), n=9, k=1), lathe([(.105, 0), (.10, .05), (1e-4, .09)], cap, G(*at, 1.13), n=9, k=1)]
+            if i < n:
+                for h in (.36, .72, 1.02):
+                    p.append(tube([G(*at, h + .02 * np.sin(i * 2 + h * 9)), G(*(at + q[i + 1]) / 2, h - .012), G(*q[i + 1], h + .02 * np.sin(i * 2 + 2 + h * 9))], .046, rail, n=7, k=1))
+    for s in (-1, 1):                                                   # Torpfosten mit Bogen und Schild
+        x = GATE[0] + s * (GATE_WIDTH / 2 + .13)
+        p += [lathe([(.13, 0), (.105, .3), (.10, 2.2), (1e-4, 2.24)], post, G(x, GATE[1]), n=11, k=1), ball(.24, mat("ceramic_knob", GOLD), G(x, GATE[1], 2.30), n=(10, 7))]
+    arch = [tube([G(GATE[0] - 1.16, GATE[1], 2.02), G(GATE[0], GATE[1], 2.20), G(GATE[0] + 1.16, GATE[1], 2.02)], .07, rail, n=9, k=4)]                                      # eigenes Stueck: wird blass, wenn es das Pony verdeckt
+    arch += [box((.92, .06, .34), cap, G(GATE[0], GATE[1] + .06, 1.90), .05, seg=2)] + [cut(SHOE * .27, .03, mat("ceramic_shoe", GOLD), G(GATE[0] + dx, GATE[1] + .10, 1.90), bevel=.008, k=2) for dx in (-.26, 0, .26)]
+    arch += [tube([G(GATE[0] + dx, GATE[1] + .03, 2.04), G(GATE[0] + dx, GATE[1] + .03, 2.17)], .012, mat("fabric_rope", CREAM), n=5, k=1) for dx in (-.36, .36)]
+    for i in range(8):                                                  # Trittsteine durch das Tor
+        x, z = GATE[0] + .10 * np.sin(i * 2.3), GATE[1] + 1.9 - i * .55
+        low.append(pillow((.70 + .08 * np.sin(i * 2.1), .44, .06), mat("plain_step" + str(i % 3), ("DDD3C4", "CFC5B6", "E6DDCF")[i % 3]), G(x, z, .010), (0, 0, i * 23), (.5, .7), (14, 6)))
+    for i in range(120):                                                # Hohes Gras, Klee und Loewenzahn
+        x, z = rng.uniform(x0 + .5, x1 - .5), rng.uniform(z0 + .4, z1 - .4)
+        if abs(x - GATE[0]) < 1.1 and z > z1 - 2.2:
+            continue
+        if i % 4:
+            low += _tuft(G(x, z), rng.uniform(.14, .27), i)
+        else:
+            low += [q for k in range(3) for q in _flower(G(x + rng.uniform(-.4, .4), z + rng.uniform(-.4, .4)), rng.uniform(.10, .18), ("F6C945", "F3A9BE", "FBF3E6")[i // 4 % 3], 0, "F2BC4B")]
+    for x, z, r, seed in ((-12.9, -18.6, 1.15, 31), (12.9, -18.7, 1.05, 32), (-13.2, -13.4, .9, 33), (13.2, -12.4, .95, 34), (4.6, -18.9, .9, 35), (-5.4, -18.9, .95, 36)):
+        p += _crown(G(x, z, r * .5), r * .8, seed=seed, count=5, n=(12, 8))      # Buesche aussen am Zaun
+    return p, low, arch
+
+
 def garden_scene():
     rng = np.random.default_rng(11)
     p, low = _fence(), _pond()                                           # low: Flaches und Blumen, wirft keinen Schatten
+    meadow = _paddock(np.random.default_rng(29))
     for i, (c, w, d) in enumerate(BEDS):
         low += _bed(c, w, d, i + 1)
     for i, ((x, z), r) in enumerate(BUSHES):
@@ -201,7 +259,7 @@ def garden_scene():
             low += _tuft(G(x, z, rise(x, z)), rng.uniform(.12, .22), i)
         else:
             low += [q for k in range(3) for q in _flower(G(x + rng.uniform(-.35, .35), z + rng.uniform(-.35, .35), rise(x, z)), rng.uniform(.10, .18), ("FBF3E6", "F6D58A", "F3A9BE")[i // 3 % 3], 0, "F2BC4B")]
-    return {"garden_scene": p, "low": low, **{n: _tree(G(*at, rise(*at)), s, i * 3 + 1, "E2574C" if i == 0 else None) for i, (n, (at, s)) in enumerate(TREES.items())}, "far": _far()}
+    return {"garden_scene": p, "low": low, "wing_left_gate": _wing(-1), "wing_right_gate": _wing(1), "paddock": meadow[0], "paddock_low": meadow[1], "paddock_arch": meadow[2], **{n: _tree(G(*at, rise(*at)), s, i * 3 + 1, "E2574C" if i == 0 else None) for i, (n, (at, s)) in enumerate(TREES.items())}, "far": _far()}
 
 
 def _far():
@@ -217,6 +275,8 @@ def _far():
         x, y = np.cos(a) * r * 1.12, np.sin(a) * r
         if y < -7.5 and abs(x) < 13:                                    # dort steht das Haus
             continue
+        if abs(x) < 15 and 7 < y < 20.5:                                # und dort die Weide
+            y = 20.5 + (y - 7) * .25
         s = rng.uniform(1.3, 2.3)
         p += [tube([(x, y, 0), (x, y, s * .8)], .13 * s, mat("wood_bark", "9C6B46"), n=6, k=1), ball((s * 1.5, s * 1.5, s * (1.6 if i % 3 else 2.3)), mat("plush_far" + str(i % 4), GREENS[i % 4]), (x, y, s * (1.35 if i % 3 else 1.6)), n=(12, 9))]
     for i in range(9):
@@ -573,6 +633,7 @@ def layout():
              "## Blumen zum Schnuppern: [wo man steht, wo die Blume ist].", "const FLOWERS := ["] + ["\t[%s, %s]," % (v(a), v(b)) for a, b in zip(smell, to)] + ["]",
              "## Hier laesst sich aus dem Teich trinken: Uferkante und Richtung aufs Wasser.", "const SHORE := ["] + ["\t[%s, %s]," % (v((cx + x * rx * 1.02, cz + z * rz * 1.04)), v((-x, -z))) for x, z in shore] + ["]",
              "## Schattige Plaetze unter den Baeumen und sonnige auf der Wiese.", "const SHADE := [%s]" % ", ".join(v(q) for q in ((-7.5, 3.2), (-9.9, 3.4), (8.5, 4.1))),
+             "## Die Ponyweide, das Tor dorthin und der Rundweg, auf dem man das Pony durch den Garten fuehrt.", "const PADDOCK := Rect2(%.2f, %.2f, %.2f, %.2f)" % PADDOCK, "## Stuecke des Zauns (von x bis x), an denen kein Busch zwischen Kamera und Tieren steht; geschaut wird von der Mitte her.", "const FENCE_VIEWS: Array[Vector2] = [Vector2(-8.0, -6.0), Vector2(6.5, 9.0)]", "const GATE := %s" % v(GATE), "const GATE_WIDTH := %.2f" % GATE_WIDTH, "const LEAD: PackedVector2Array = [%s]" % ", ".join(v(q) for q in LEAD),
              "const SUN := [%s]" % ", ".join(v(q) for q in ((-1.8, -2.6), (1.6, -1.2), (.2, .6), (4.6, -1.0), (-4.2, 4.6), (7.0, -3.4))), ""]
     return "\n".join(lines)
 

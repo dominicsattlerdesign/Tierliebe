@@ -53,6 +53,7 @@
 [ext_resource type="Resource" path="res://game/room/living_room_view.tres" id="48"]
 [ext_resource type="Resource" path="res://game/data/habitats/garden.tres" id="49g"]
 [ext_resource type="Resource" path="res://game/data/habitats/dog_yard.tres" id="49d"]
+[ext_resource type="Resource" path="res://game/data/habitats/pony_paddock.tres" id="49p"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.93, 0.9, 0.88, 1)
@@ -89,7 +90,7 @@ sounds = NodePath("Sounds")
 hud = NodePath("Hud")
 see_through = NodePath("SeeThrough")
 friends = NodePath("Friends")
-habitats = Array[ExtResource("42")]([ExtResource("43"), ExtResource("44"), ExtResource("47g"), ExtResource("47c"), ExtResource("45"), ExtResource("46"), ExtResource("49g"), ExtResource("49d")])
+habitats = Array[ExtResource("42")]([ExtResource("43"), ExtResource("44"), ExtResource("47g"), ExtResource("47c"), ExtResource("45"), ExtResource("46"), ExtResource("49g"), ExtResource("49d"), ExtResource("49p")])
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("env")

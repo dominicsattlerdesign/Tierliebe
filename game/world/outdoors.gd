@@ -32,6 +32,8 @@ var is_busy: Callable = func() -> bool: return false
 ## Der Garten ist zu sehen oder die Kamera ist auf dem Weg dorthin.
 var is_shown := false
 
+## Der Teil des Gartens, um den die Kamera gerade kreist: der ganze oder die Weide.
+var _part: Node3D
 var _indoor_sky := Color.WHITE
 ## Was wirklich gezeichnet wird; wechselt in der Mitte der Fahrt.
 var _drawn := false
@@ -71,14 +73,22 @@ func add(home: PetHome, living_room: Furnishing) -> void:
 		said.emit(text)
 		if home == visited:
 			_follow(home))
+	outing.led_changed.connect(func() -> void:
+		if home == visited:
+			_aim())
 	home.add_child(outing)
 
 
 ## Der Knopf und die Tuer: hinaus oder hinein, das besuchte Tier kommt mit.
 func go(out: bool) -> void:
 	if out and visited.outing == null:
-		var outside := homes.filter(func(home: PetHome) -> bool: return home.is_outside())
+		# Wer auf seiner Weide steht, kommt nicht mit
+		var outside := homes.filter(func(home: PetHome) -> bool: return home.is_outside() and not home.outing.is_fenced)
 		visit.call(outside[0] if not outside.is_empty() else homes[0])
+	elif not out and visited.outing != null and visited.outing.is_fenced:
+		# Ein Pony geht nicht ins Haus; dort besucht man jemand anderen
+		var indoors := homes.filter(func(home: PetHome) -> bool: return not home.is_outside())
+		visit.call(indoors[0] if not indoors.is_empty() else homes[0])
 	show(out)
 	if visited.outing == null or visited.outing.wants_out == out and visited.is_outside() == out:
 		return
@@ -113,7 +123,8 @@ func show(out: bool) -> void:
 	is_shown = out
 	if out and not garden.is_built():
 		garden.build(door)
-	rig.change_place(garden if out else null, Garden.HABITAT.view if out else rig.room_view, IN_THE_DOOR)
+	_part = _part_of(visited) if out else null
+	rig.change_place(_part, _view_of(_part) if out else rig.room_view, IN_THE_DOOR)
 	if out and visited is Enclosure:
 		# Kleine Tiere sieht man sonst kaum
 		rig.zoom(0.72)
@@ -133,10 +144,33 @@ func _follow(home: PetHome) -> void:
 	_aim()
 
 
+## Wo im Garten dieses Tier zu sehen ist.
+func _part_of(home: PetHome) -> Node3D:
+	return garden.paddock if home != null and home.outing != null and home.outing.is_fenced and not (home.outing.is_led and not home.outing.covers(home.pet.model.global_position)) else garden
+
+
+func _view_of(part: Node3D) -> CameraView:
+	return Garden.PADDOCK.view if part == garden.paddock else Garden.HABITAT.view
+
+
+## Zeigt den Teil des Gartens, in den dieses Moebel gehoert.
+func show_part_for(data: FurnitureData) -> void:
+	if is_shown:
+		_turn_to(garden.paddock if data.made_for == Garden.PADDOCK.id else garden)
+
+
+func _turn_to(part: Node3D) -> void:
+	if part != _part:
+		_part = part
+		rig.change_place(part, _view_of(part), [])
+
+
 ## Richtet die Kamera auf das besuchte Tier: in seiner Ecke auf die Ecke, sonst auf das Tier selbst.
 func _aim() -> void:
 	if visited == null:
 		return
+	if is_shown:
+		_turn_to(_part_of(visited))
 	if not is_shown and visited.is_enclosure() and not (visited.outing != null and visited.is_away()):
 		rig.enter(visited)
 	else:

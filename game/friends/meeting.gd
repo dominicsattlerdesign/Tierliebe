@@ -15,6 +15,8 @@ var is_over := false
 ## Sie treffen sich im Garten; an diesem Ort der Welt, jeder auf seiner Seite.
 var outdoors := false
 var middle := Vector3.ZERO
+## In dieser Richtung stehen sie sich gegenueber; a steht vorn.
+var axis := Vector3.RIGHT
 var seconds := 0.0
 
 var _here: Array[PetHome] = []
@@ -34,7 +36,7 @@ func spot_of(home: PetHome) -> Vector3:
 	var reach := 0.0
 	for one: PetHome in [a, b]:
 		reach += one.animal.eat_reach * one.global_basis.x.length()
-	return middle + Vector3.RIGHT * reach * 0.85 * (1.0 if home == a else -1.0)
+	return middle + axis * reach * 0.85 * (1.0 if home == a else -1.0)
 
 
 ## Dieses Tier ist an seinem Platz und schaut hin.

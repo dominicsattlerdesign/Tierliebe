@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/garden/pony_hayrack.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/pony_hayrack.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"pony_hayrack"
+title = "Pony-Heuraufe"
+description = "Immer voll mit duftendem Heu."
+category = 0
+price = 120
+icon = ExtResource("3")
+habitat = &"garden"
+made_for = &"pony_paddock"
+model = ExtResource("2")
+footprint = Vector2(1.7, 1.1)
+optional = true
+role = &"hay"
+use_from = 1.08
+effects = Dictionary[StringName, float]({&"hunger": 14.0, &"joy": 3.0})
