@@ -108,7 +108,7 @@ func _distance_db(home: PetHome) -> float:
 ## Laesst ein Tier etwas sagen.
 func _say(home: PetHome, what: String, pause := 0.0) -> void:
 	var sound := home.animal.voice + what
-	play(sound, pause, _distance_db(home))
+	play(sound, pause, _distance_db(home), home.animal.voice_pitch)
 	voiced.emit(home, sound)
 
 
@@ -179,7 +179,7 @@ func _on_animation(clip: StringName, home: PetHome) -> void:
 
 
 func _on_stroked(tool: ItemData, home: PetHome) -> void:
-	if tool != null and home is Aquarium:
+	if tool != null and home.host() is Aquarium:
 		play("wipe", 0.38)
 		return
 	if tool == null:

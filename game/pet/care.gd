@@ -143,13 +143,13 @@ func freshen_water() -> void:
 		said.emit("Das Wasser ist noch ganz klar.")
 		return
 	poured.emit(&"water")
-	(world.home as Aquarium).change_water()
+	((world.home as PetHome).host() as Aquarium).change_water()
 	needs.add(&"water", 45.0)
 	said.emit("Frisches Wasser! Das tut %s gut." % pet_name)
 
 
 func next_light() -> void:
-	said.emit((world.home as Aquarium).next_light())
+	said.emit(((world.home as PetHome).host() as Aquarium).next_light())
 	needs.add(&"joy", 1.0)
 
 
@@ -239,7 +239,9 @@ func _use_portion(tool: ItemData, meters: float) -> bool:
 
 
 func _on_bought(item: ItemData) -> void:
-	if item.habitat != pet.animal.habitat.id:
+	var home := world.home as PetHome
+	# Mitbewohner im Aquarium ueberlassen das dem, dem es gehoert
+	if item.habitat != pet.animal.habitat.id or home != null and home.host() != home:
 		return
 	# Neues Halsband, neuen Napf und neue Einstreu gleich benutzen, das will man sehen
 	if item.slot != &"" and not item is BeddingData:

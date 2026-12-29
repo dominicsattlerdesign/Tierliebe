@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/pet/activities/dart.gd" id="dart"]
+[ext_resource type="Script" path="res://game/pet/activities/school.gd" id="school"]
+
+[node name="Habits" type="Node"]
+
+[node name="School" type="Node" parent="."]
+script = ExtResource("school")
+
+[node name="Dart" type="Node" parent="."]
+script = ExtResource("dart")
+likes = 0.13
+pause = 16.0
+times = Vector2i(1, 2)

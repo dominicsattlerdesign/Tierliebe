@@ -47,6 +47,25 @@ extends Resource
 @export_range(0.0, 1.0, 0.05) var absence_pace := 1.0
 ## Tonhoehe der Stimme und der uebrigen Geraeusche.
 @export var voice: StringName = &"voice"
+@export var voice_pitch := 1.0
+## Eigene Verhalten dieser Art: eine Szene, deren Kinder PetActivity sind. Sie kommen zu denen des Lebensraums dazu.
+@export var habits: PackedScene
+@export_group("Im Aquarium")
+## Zieht ins Becken dieser Tierart mit ein; leer = bringt ein eigenes Zuhause mit.
+@export var joins: StringName = &""
+## So viel Platz braucht es (siehe TankData.room_for).
+@export var tank_space := 3
+## Vertraegt sich mit niemandem im selben Becken.
+@export var lives_alone := false
+## Schwarmfisch: Erst ab so vielen fuehlt er sich richtig wohl; 0 = kein Schwarm.
+@export var school_from := 0
+## Tiefste und hoechste Koerpermitte: Abstand zum Bodengrund und zur Oberflaeche (Meter).
+@export var from_ground := 0.5
+@export var from_surface := 0.55
+## Wo er sich am liebsten aufhaelt: 0 = unten, 1 = oben.
+@export var layer := Vector2(0.0, 1.0)
+## Sucht sein Futter nur am Boden.
+@export var eats_from_ground := false
 @export_group("Halsband")
 ## Leer = traegt keins.
 @export var collar_bone: StringName = &"neck"

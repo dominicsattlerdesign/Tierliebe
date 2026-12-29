@@ -4,7 +4,7 @@
 |---|---|---|
 | 1 | Größeres Zimmer, Namen für alle Tiere, Umzug alter Spielstände | fertig (Prototyp 28) |
 | 2 | Papagei: Freiflug, Landeplätze, Sitz- und Kletterdinge | fertig (Prototyp 29) |
-| 3 | Aquarium: fünf neue Fischarten, Haltungsregeln | offen |
+| 3 | Aquarium: fünf neue Fischarten, Haltungsregeln | fertig (Prototyp 30) |
 | 4 | Langhaar-Meerschweinchen mit eigenem Gehege | offen |
 | 5 | Katze mit eigenem Bereich | offen |
 
@@ -40,8 +40,30 @@ Geprüft mit `tests/test_names_room.gd` (auch mit einem echten Spielstand aus Pr
 
 Geprüft mit `tests/test_free_flight.gd` und allen früheren Prüfungen. Ein neu geladenes Spiel beginnt mit dem Papagei in der Voliere.
 
-Offen für Phase 3: Der Goldfisch ragt in `test_goldfish_home` selten etwas über 0,1 (Fischmeter) durchs Glas. Das trat auch mit
-Prototyp 28 auf, etwa in jedem zehnten Lauf.
+## Phase 3
+
+![Gemeinsames Aquarium](bilder/aquarium_gemeinsam.png)
+
+![Kampffisch](bilder/aquarium_kampffisch.png)
+
+| Art | Münzen | Platz | Eigenes Verhalten |
+|---|---|---|---|
+| Neonfisch | 90 | 1 | zieht ab zweien im Schwarm, ab dreien ist er zufriedener |
+| Guppy | 120 | 1 | schießt los, tanzt, begrüßt andere; lebt oben |
+| Platy | 140 | 2 | zupft an Pflanzen, begrüßt jeden |
+| Panzerwels | 160 | 2 | wühlt im Kies, holt oben Luft, frisst nur am Boden |
+| Kampffisch | 380 | eigenes Becken | spreizt die Flossen, baut am Schaumnest |
+
+- **Haltung:** Der Goldfisch braucht 3 Plätze; die Becken bieten 5, 7, 10 und 14. Ist es voll, sagt das Spiel es vor dem Kauf. Ein
+  Becken, in das nicht alle passen, lässt sich weder kaufen noch aufstellen. Zum Kampffisch zieht niemand, er zieht zu niemandem
+- **Mehrere Tiere einer Art:** jedes mit eigenem Namen, eigenen Bedürfnissen und eigener Freundschaft; Wasser und Scheiben teilen sie
+- **Oberfläche:** zweite Reihe mit allen Fischen des Beckens, Antippen im Wasser wechselt, eigene Karte je Tier in „Meine Sachen“
+- **Futter:** drei Stücke mehr je Mitbewohner; keine zwei Fische schwimmen auf dasselbe zu
+- **Möbel:** Beim Einrichten zeigen Pfeile, von welcher Seite ein Tier etwas benutzt (grün = frei, rot = verstellt)
+- **Test-APK:** füllt die Münzen immer auf (`testgeld` in `export_presets.cfg`, `GameState.fill_purse()`)
+
+Geprüft mit `tests/test_tank_mates.gd`, `tests/test_use_side.gd` und allen früheren Prüfungen. Nicht gemessen: wie flüssig ein volles
+Becken auf dem Handy läuft.
 
 ## Architektur in Kürze
 
@@ -49,5 +71,5 @@ Prototyp 28 auf, etwa in jedem zehnten Lauf.
 |---|---|
 | `PetHome` / `Enclosure` | je Tier ein Zuhause; Meerschweinchen und Katze benutzen dasselbe |
 | `PetFlyer`, `FlightMap` | fliegen in Voliere und Zimmer; jedes Möbel mit `perches` ist ein Landeplatz, auch für spätere Vögel |
-| `Aquarium` | beherbergt genau einen Fisch; für Phase 3 muss ein Zuhause mehrere Bewohner haben |
+| `Aquarium`, `TankMate` | ein Becken mit mehreren Bewohnern; `PetHome.host()` und `inmates()` gelten für jedes Tier |
 | `PetBook`, `Relationships` | arbeiten nur mit IDs, brauchen für neue Tiere nichts |

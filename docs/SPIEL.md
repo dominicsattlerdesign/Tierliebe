@@ -27,7 +27,8 @@ tools/make_sounds.py   erzeugt alle Töne und die Musik (nur numpy)
 tests/test_game.gd   prüft die Spielregeln, tests/test_hamster_home.gd alles rund um den Hamster,
                      tests/test_goldfish_home.gd alles rund um den Goldfisch, tests/test_parrot_home.gd um den Papagei,
                      tests/test_friends.gd die Freundschaften der Tiere, tests/test_names_room.gd Namen, Zimmergröße und Umzug,
-                     tests/test_free_flight.gd den Freiflug (Teile 1 bis 4 auch gleichzeitig)
+                     tests/test_free_flight.gd den Freiflug (Teile 1 bis 4 auch gleichzeitig),
+                     tests/test_tank_mates.gd die weiteren Fische (Teile 1 bis 3), tests/test_use_side.gd die Pfeile an Möbeln
 ```
 
 ## Mehrere Tiere
@@ -50,7 +51,16 @@ Hand, Wege und Einrichtung rechnen immer in den Koordinaten des Zuhauses und mer
 - Bedürfnis `water` (Wasserqualität): Filter und Pflanzen halten es länger oben, Wasserwechsel füllt es auf. Trübes Wasser macht
   ihn nur langsamer, er bittet dann freundlich um frisches
 
-Eine weitere Fischart braucht Modell, `AnimalData` mit `swims = true` und eine `PetItemData`; `aquarium.tscn` bleibt gleich.
+**Weitere Fische** ziehen als `TankMate` (`game/aquarium/tank_mate.gd`) ins Becken des Goldfischs. Sie haben eigene Bedürfnisse und
+ein eigenes Gehirn; Einrichtung, Futter und Wasser gehören dem `Aquarium`. Eine neue Fischart braucht keinen Code:
+
+1. Modell: `blender_src/fish/kinds/<art>.py`, dann `blender_src/fish/build.py <art>`; Szene in `animals/<art>/`
+2. `game/data/animals/<art>.tres`: `joins = &"goldfish"` (oder leer mit eigenem Lebensraum), `tank_space`, `lives_alone`,
+   `school_from`, `layer`, `from_ground`, `eats_from_ground` und `habits`
+3. `game/aquarium/habits/<art>.tscn`: Verhalten aus `game/pet/activities` (school, dart, nibble, greet, forage, surface, habit)
+4. `game/data/items/pet_<art>.tres` mit Preis, Beschreibung und `several = true`; Bild mit `tools/render_icons.gd`
+
+Der Kampffisch benutzt dieselbe `aquarium.tscn` mit eigenem Lebensraum (`aquarium_betta.tres`) und festem Becken (`tank_betta`).
 
 **Papagei:** für 450 Münzen, in `game/aviary/aviary.tscn` (`Aviary extends Enclosure`). Dazu gehören `PetFlyer` (fliegt mit denselben
 Aufrufen, `fly_to` auf eine Stange), `AviaryMap` mit `AirSpace` und `HangingPiece` (Dinge an der Decke, die schwingen). Größen eines

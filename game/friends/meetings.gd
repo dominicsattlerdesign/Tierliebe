@@ -89,7 +89,9 @@ func _pick() -> Relationships.Pair:
 		if is_free(home_of(pair.a)) and is_free(home_of(pair.b)):
 			fitting.append(pair)
 			# Wer sich mag, sucht sich oefter; reihum kommen trotzdem alle dran
-			weights.append((1.0 + pair.value / 60.0) * (0.25 if pair == _last else 1.0))
+			# Wer im selben Becken lebt, sieht sich ohnehin staendig
+			var close := home_of(pair.a).host() == home_of(pair.b).host()
+			weights.append((1.0 + pair.value / 60.0) * (0.25 if pair == _last else 1.0) * (0.3 if close else 1.0))
 	return null if fitting.is_empty() else fitting[_draw(weights)]
 
 

@@ -8,7 +8,7 @@
 script = ExtResource("1")
 id = &"tank_premium"
 title = "Premium-Aquarium"
-description = "Riesig, mit goldenem Rahmen und viel Tiefe."
+description = "Riesig, mit goldenem Rahmen und viel Tiefe. Platz für viele Fische."
 category = 14
 price = 700
 icon = ExtResource("3")
@@ -21,3 +21,4 @@ inside = Vector3(1.95, 0.92, 0.96)
 glass_at = 0.5
 lamp_back = 0.192
 lamp_width = 0.72
+room_for = 14

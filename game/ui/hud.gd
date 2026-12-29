@@ -57,6 +57,8 @@ var _side: VBoxContainer
 var _buttons: Dictionary[StringName, Button] = {}
 var _needs_row := HBoxContainer.new()
 var _pets_row := HBoxContainer.new()
+## Alle, die im selben Aquarium leben.
+var _mates_row := HBoxContainer.new()
 var _homes: Array[PetHome] = []
 
 
@@ -88,7 +90,10 @@ func _ready() -> void:
 	base.add_child(names)
 	friends.rename_wanted.connect(rename)
 	panel.book = state.book
-	panel.rename_wanted.connect(func(item: PetItemData) -> void: rename(_living(item)))
+	panel.rename_wanted.connect(func(pet: PetBook.Entry) -> void: rename(_living(pet)))
+	panel.visit_wanted.connect(func(pet: PetBook.Entry) -> void:
+		panel.close()
+		visit_wanted.emit(_living(pet)))
 	state.book.renamed.connect(_on_renamed)
 	panel.said.connect(say)
 	panel.use_wanted.connect(_use_from_inventory)
@@ -119,7 +124,9 @@ func add_home(new_home: PetHome) -> void:
 	new_home.rewards.earned.connect(func(_amount: int) -> void: UiLook.pop(_coins.get_parent().get_parent()))
 	new_home.care.said.connect(say)
 	new_home.brain.find(^"Beg").asking.connect(func(need: StringName) -> void:
-		say(ASKING[need] % new_home.pet_name, 4.0))
+		# Ein ganzer Schwarm soll nicht durcheinanderrufen: Mitbewohner melden sich nur, wenn man bei ihnen ist
+		if new_home.host() == new_home or home.host() == new_home.host():
+			say(ASKING[need] % new_home.pet_name, 4.0))
 	if new_home is Aviary:
 		new_home.flight_changed.connect(_show_flight)
 		new_home.came_home.connect(func() -> void:
@@ -140,10 +147,10 @@ func _on_renamed(pet: PetBook.Entry) -> void:
 	panel.refresh()
 
 
-## Das Tier zu einem Artikel aus dem Tier-Shop.
-func _living(item: PetItemData) -> PetHome:
+## Das Tier zu einem Eintrag im Buch.
+func _living(pet: PetBook.Entry) -> PetHome:
 	for other in _homes:
-		if other.animal.id == item.animal().id:
+		if other.profile == pet:
 			return other
 	return null
 
@@ -154,6 +161,7 @@ func use_home(new_home: PetHome) -> void:
 	if decorator.active:
 		_toggle_decorating()
 	home = new_home
+	tags.visited = home
 	care = home.care
 	tray.habitat = home.animal.habitat.id
 	for child in _needs_row.get_children():
@@ -177,21 +185,20 @@ func use_home(new_home: PetHome) -> void:
 
 ## Knoepfe zum Wechseln, sobald es mehr als ein Tier gibt.
 func _show_pets() -> void:
-	for child in _pets_row.get_children():
-		_pets_row.remove_child(child)
-		child.queue_free()
+	for row: HBoxContainer in [_pets_row, _mates_row]:
+		for child in row.get_children():
+			row.remove_child(child)
+			child.queue_free()
+	_mates_row.visible = home != null and home.inmates().size() > 1
+	if _mates_row.visible:
+		for fish in home.inmates():
+			_mates_row.add_child(_pet_button(fish, 58, fish == home))
 	if _homes.size() < 2:
 		return
+	# Ein Knopf je Zuhause; wer im selben Aquarium lebt, steht in der Reihe darunter
 	for other in _homes:
-		var button := Button.new()
-		button.custom_minimum_size = Vector2(76, 76)
-		button.icon = other.animal.portrait
-		button.expand_icon = true
-		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		button.tooltip_text = other.pet_name
-		UiLook.tint(button, UiLook.GOLD if other == home else UiLook.CREAM, UiLook.BROWN, 38, 7)
-		button.pressed.connect(func() -> void: visit_wanted.emit(other))
-		_pets_row.add_child(button)
+		if other.host() == other:
+			_pets_row.add_child(_pet_button(other, 76, home != null and home.host() == other))
 	if home != null and home.is_enclosure():
 		var back := Button.new()
 		back.text = "Zurück"
@@ -201,6 +208,18 @@ func _show_pets() -> void:
 		UiLook.tint(back, UiLook.TEAL, Color.WHITE)
 		back.pressed.connect(func() -> void: visit_wanted.emit(_homes[0]))
 		_pets_row.add_child(back)
+
+
+func _pet_button(who: PetHome, size: float, chosen: bool) -> Button:
+	var button := Button.new()
+	button.custom_minimum_size = Vector2(size, size)
+	button.icon = who.animal.portrait
+	button.expand_icon = true
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.tooltip_text = who.pet_name
+	UiLook.tint(button, UiLook.GOLD if chosen else UiLook.CREAM, UiLook.BROWN, roundi(size / 2.0), 7 if size > 70.0 else 5)
+	button.pressed.connect(func() -> void: visit_wanted.emit(who))
+	return button
 
 
 ## Werte ohne Animation uebernehmen.
@@ -263,11 +282,12 @@ func _corner(horizontal: int, vertical: int) -> VBoxContainer:
 
 func _build_needs() -> void:
 	var corner := _corner(Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_BEGIN)
-	for row: HBoxContainer in [_needs_row, _pets_row]:
+	for row: HBoxContainer in [_needs_row, _pets_row, _mates_row]:
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		corner.add_child(row)
 	_needs_row.add_theme_constant_override("separation", 2)
 	_pets_row.add_theme_constant_override("separation", 10)
+	_mates_row.add_theme_constant_override("separation", 6)
 
 
 func _pill(icon: String, size: float) -> HBoxContainer:
@@ -512,13 +532,11 @@ func _open_friends() -> void:
 
 func _use_from_inventory(item: ItemData) -> void:
 	panel.close()
-	if item is PetItemData:
-		visit_wanted.emit(_living(item))
-		return
 	if not item.fits_habitat(home.animal.habitat.id):
 		for other in _homes:
 			if item.fits_habitat(other.animal.habitat.id):
 				visit_wanted.emit(other)
+				break
 	if item is BeddingData:
 		care.change_bedding(item)
 	elif item is FurnitureData:

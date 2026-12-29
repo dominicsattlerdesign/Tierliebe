@@ -53,16 +53,12 @@ func connect_parts(camera: Camera3D) -> void:
 		_use_size()
 
 
-func meeting_point(other: PetHome) -> Vector3:
-	# Wer frei herumlaeuft, kommt vors Gehege: dorthin schauen, wo er stehen wird
-	var there := other.pet.model.global_position if other.is_enclosure() else other.to_global(other.meeting_point(self))
-	return to_local(there)
-
-
 ## Etwas mit festem Platz wird benutzt, etwa Einstreu.
 func use(item: ItemData) -> void:
 	if item is HousingData:
-		use_housing(item)
+		# Ein Becken mit festem Platz (Kampffisch) wird nicht gegen andere getauscht
+		if housing == null or housing.slot == item.slot:
+			use_housing(item)
 	elif item is BeddingData:
 		use_bedding(item)
 

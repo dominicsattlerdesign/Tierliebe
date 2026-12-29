@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MeetingData" format=3]
+
+[ext_resource type="Script" path="res://game/data/meeting_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"guppy_dance"
+animal_a = &"guppy"
+animal_b = &""
+from_value = 50.0
+to_value = 100.0
+weight = 1.0
+gain = 3.0
+steps_a = Array[String](["go", "look", "meet", "mood:happy", "clip:joy", "wait:1", "clip:joy"])
+steps_b = Array[String](["go", "look", "meet", "mood:happy", "wait:2", "clip:joy", "wait:1"])
+tells = "%a tanzt, und %b macht mit!"

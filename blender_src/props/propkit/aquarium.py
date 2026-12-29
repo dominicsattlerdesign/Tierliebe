@@ -14,7 +14,8 @@ GOLD, TEAL, CORAL, CREAM, SAND = "F2BC4B", "5FA8A8", "EC8C78", "FBF3E6", "F6EBDA
 WOOD, DARK, LIGHT = "D9A066", "A8703F", "E8BE8A"
 STONE, STONE2, STONE3 = "A9B0B5", "8F989F", "C6C4BC"
 # Innenmass (Breite, Tiefe, Hoehe) in Metern des Wohnzimmers und Hoehe der Bodenplatte; passend zu game/data/items/tank_*.tres
-TANKS = {"tank_small": (1.00, .62, .60), "tank_medium": (1.30, .74, .70), "tank_large": (1.60, .84, .80), "tank_premium": (1.95, .96, .92)}
+TANKS = {"tank_small": (1.00, .62, .60), "tank_medium": (1.30, .74, .70), "tank_large": (1.60, .84, .80), "tank_premium": (1.95, .96, .92),
+         "tank_betta": (.86, .56, .60)}
 GLASS_AT = .50
 
 
@@ -58,6 +59,12 @@ def tank_medium():
 
 def tank_large():
     p, more = _tank(TANKS["tank_large"], mat("wood_body", "F3EBDD"), mat("wood_light", "E9A08C"), mat("plain_rim", "7A5A48"), mat("ceramic_knob", CREAM), mat("wood_leg", DARK))
+    return {"tank": p, **more}
+
+
+def tank_betta():
+    """Das eigene Becken des Kampffischs."""
+    p, more = _tank(TANKS["tank_betta"], mat("wood_body", "6E6AA8"), mat("wood_light", "F3EBDD"), mat("plain_rim", "F4EFE6"), mat("ceramic_knob", "E58BB0"), mat("wood_leg", WOOD))
     return {"tank": p, **more}
 
 
@@ -477,7 +484,7 @@ def bit_treat():
     return [cut(STAR * .19, .06, mat("plush_bit", "F0708A"), bevel=.018, k=2)]
 
 
-ROOM = [tank_small, tank_medium, tank_large, tank_premium]
+ROOM = [tank_small, tank_medium, tank_large, tank_premium, tank_betta]
 INSIDE = [deco_stones, deco_cave, deco_castle, deco_chest, deco_coral, deco_shells, plant_elodea, plant_small, plant_large, plant_floating,
           filter_simple, filter_premium, light_simple, light_color, bubbler, sponge, glass_magnet, pebble,
           gravel_white, gravel_color, gravel_dark, gravel_sand, fish_food_simple, fish_food_flakes, fish_food_premium, fish_food_treat,

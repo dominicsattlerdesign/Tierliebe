@@ -5,6 +5,8 @@ extends HousingData
 ## Hier haengt die Lampe hinter der Mitte (Meter), so breit ist sie.
 @export var lamp_back := 0.12
 @export var lamp_width := 0.72
+## So viel Platz ist darin fuer Fische (Summe von AnimalData.tank_space).
+@export var room_for := 5
 
 
 ## Das Wasser im Modell ist nur fuer das Symbol da; im Spiel tritt WaterBody an seine Stelle.

@@ -14,7 +14,7 @@ var relationships: Relationships
 var homes: Array[PetHome] = []
 var shown: StringName
 
-var _chooser := HBoxContainer.new()
+var _chooser := HFlowContainer.new()
 var _cards := VBoxContainer.new()
 var _title: Label
 
@@ -55,7 +55,7 @@ func _ready() -> void:
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(gap)
-	_chooser.add_theme_constant_override("separation", 10)
+	_chooser.alignment = FlowContainer.ALIGNMENT_END
 	head.add_child(_chooser)
 	var close_button := Button.new()
 	close_button.text = "×"
@@ -107,13 +107,20 @@ func refresh() -> void:
 			box.remove_child(child)
 			child.queue_free()
 	_title.text = "Freunde von %s" % _home(shown).pet_name
+	# Viele Tiere: kleinere Bilder in mehreren Reihen
+	var size := 76.0 if homes.size() <= 5 else 52.0
+	var gap := 10 if homes.size() <= 5 else 6
+	_chooser.add_theme_constant_override("h_separation", gap)
+	_chooser.add_theme_constant_override("v_separation", gap)
+	_chooser.custom_minimum_size.x = minf(homes.size(), 5.0 if size > 60.0 else 7.0) * (size + gap)
 	for home in homes if homes.size() > 1 else []:
 		var button := Button.new()
-		button.custom_minimum_size = Vector2(76, 76)
+		button.custom_minimum_size = Vector2.ONE * size
+		button.tooltip_text = home.pet_name
 		button.icon = home.animal.portrait
 		button.expand_icon = true
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		UiLook.tint(button, UiLook.GOLD if home.id == shown else UiLook.SAND, UiLook.BROWN, 38, 7)
+		UiLook.tint(button, UiLook.GOLD if home.id == shown else UiLook.SAND, UiLook.BROWN, roundi(size / 2.0), 7 if size > 60.0 else 5)
 		button.pressed.connect(func() -> void: open(home.id))
 		_chooser.add_child(button)
 	var pairs := relationships.of(shown)

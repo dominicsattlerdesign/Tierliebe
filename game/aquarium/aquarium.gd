@@ -1,7 +1,10 @@
 class_name Aquarium
 extends Enclosure
 ## Das Aquarium als Zuhause: Becken in vier Groessen, Wasser, Bodengrund, Technik und Licht. Welche Fischart darin
-## lebt, steht wie bei jedem Tier in AnimalData.
+## lebt, steht wie bei jedem Tier in AnimalData. Weitere Fische ziehen als TankMate dazu, wenn sie zueinander passen.
+
+## Ein Fisch im Becken wurde angetippt, den man gerade nicht besucht.
+signal fish_tapped(home: PetHome)
 
 ## Lichtstimmungen; die mit lamp gibt es nur mit der farbigen Aquariumbeleuchtung.
 const LIGHTS: Array[Dictionary] = [
@@ -36,7 +39,12 @@ var _glow := ShaderMaterial.new()
 var _filter_due := 0.0
 var _stone_due := 0.0
 var _chest_due := 6.0
-var _mouth_bubbles: Array[float] = []
+## Blasen aus dem Maul, die noch kommen: [Zeitpunkt, Fisch].
+var _mouth_bubbles: Array[Array] = []
+## Fische, die beim Besitzer des Beckens eingezogen sind.
+var _mates: Array[TankMate] = []
+## In diesem Becken weichen die Pflanzen gerade einem Fisch aus (sie teilen sich ein Material).
+static var _stirs_leaves: Aquarium
 var _wipe_quiet := 0.0
 var _clock := 0.0
 
@@ -49,13 +57,8 @@ func connect_parts(camera: Camera3D) -> void:
 	super(camera)
 	_glow.shader = preload("res://game/aquarium/caustics_glow.gdshader")
 	_glow.set_shader_parameter(&"caustics", preload("res://game/aquarium/caustics.png"))
-	for mesh in pet.skeleton.find_children("*_body", "MeshInstance3D", true, false):
-		(mesh as MeshInstance3D).material_overlay = _glow
+	_dress(pet)
 	feeding_place().splashed.connect(func(at: Vector2) -> void: water.ripple(at))
-	pet.life.player.animation_started.connect(func(clip: StringName) -> void:
-		if clip == &"bubbles":
-			for at: float in [0.55, 0.95, 1.35, 1.75]:
-				_mouth_bubbles.append(_clock + at))
 	needs.changed.connect(func(need: StringName, _value: float) -> void:
 		if need == &"water":
 			_show_dirt())
@@ -67,7 +70,91 @@ func feeding_place() -> FishFeeding:
 
 
 func _make_map() -> RoomMap:
-	return WaterMap.new(size, water.depth, animal.walk_radius)
+	return map_for(animal)
+
+
+## Das Becken mit den Augen dieser Fischart.
+func map_for(kind: AnimalData) -> WaterMap:
+	var own := WaterMap.new(size, water.depth, kind.walk_radius).suit(kind)
+	own.set_obstacles(furnishing.obstacles(), furnishing.gates())
+	return own
+
+
+# --- Mitbewohner -----------------------------------------------------------------------------------------------------
+
+func inmates() -> Array[PetHome]:
+	var all: Array[PetHome] = [self]
+	all.append_array(_mates)
+	return all
+
+
+## Belegter Platz (siehe TankData.room_for).
+func space_used() -> int:
+	return inmates().reduce(func(sum: int, fish: PetHome) -> int: return sum + fish.animal.tank_space, 0)
+
+
+## Was gegen einen neuen Fisch in diesem Becken spricht, als Satz fuer das Kind; leer = er darf einziehen.
+func objection(newcomer: AnimalData) -> String:
+	if newcomer.lives_alone:
+		return "Ein %s braucht ein Aquarium ganz für sich." % newcomer.title
+	for fish in inmates():
+		if fish.animal.lives_alone:
+			return "%s lebt lieber allein. Andere Fische passen nicht dazu." % fish.pet_name
+	if space_used() + newcomer.tank_space > tank.room_for:
+		return "Im Aquarium ist es schon voll. Ein größeres Aquarium hat mehr Platz."
+	return ""
+
+
+## Haben in dieser Groesse alle Platz?
+func holds_all(other: TankData) -> bool:
+	return space_used() <= other.room_for
+
+
+## Ein Fisch zieht ein.
+func take_in(mate: TankMate) -> void:
+	_mates.append(mate)
+	_dress(mate.pet)
+	feeding_place().eaters = inmates().size()
+	_reckon_schools()
+
+
+## Schwarmfische sind unter ihresgleichen zufriedener.
+func _reckon_schools() -> void:
+	for fish in inmates():
+		if fish.animal.school_from > 0:
+			var fellows := inmates().filter(func(other: PetHome) -> bool: return other.animal == fish.animal).size()
+			fish.needs.steady_pace[&"joy"] = 0.6 if fellows >= fish.animal.school_from else 1.0
+
+
+## Lichtspiel auf dem Ruecken und Blasen aus dem Maul.
+func _dress(fish: Pet) -> void:
+	for mesh in fish.skeleton.find_children("*_body", "MeshInstance3D", true, false):
+		(mesh as MeshInstance3D).material_overlay = _glow
+	fish.life.player.animation_started.connect(func(clip: StringName) -> void:
+		if clip == &"bubbles":
+			for at: float in [0.55, 0.95, 1.35, 1.75]:
+				_mouth_bubbles.append([_clock + at, fish]))
+
+
+## Fische weichen einander sanft aus, statt ineinander zu schwimmen.
+func _keep_apart(delta: float) -> void:
+	var fish := inmates()
+	for i in fish.size():
+		for k in i:
+			var one := fish[i].pet.model
+			var two := fish[k].pet.model
+			var way := one.position - two.position
+			var room := (fish[i].animal.walk_radius + fish[k].animal.walk_radius) * 0.95
+			# Uebereinander reicht weniger Abstand
+			var gap := Vector3(way.x, way.y * 1.5, way.z).length()
+			if gap >= room:
+				continue
+			var push := way / maxf(way.length(), 0.01) if way.length() > 0.02 else Vector3.RIGHT
+			push.y *= 0.4
+			var step := push * (1.0 - gap / room) * delta * 2.0
+			var share := float(fish[i].animal.tank_space) / (fish[i].animal.tank_space + fish[k].animal.tank_space)
+			one.position += step * (1.0 - share)
+			two.position -= step * share
 
 
 func _measure() -> void:
@@ -89,6 +176,16 @@ func _use_size() -> void:
 	if _bedding != null:
 		_gravel.lay(_bedding as GravelData, size)
 	_place_tech()
+	for mate in _mates:
+		mate.fit()
+
+
+func use_housing(new_housing: HousingData) -> void:
+	if new_housing != housing and not holds_all(new_housing as TankData):
+		care.said.emit("Darin hätten nicht alle Fische Platz.")
+		care.inventory.equip(housing)
+		return
+	super(new_housing)
 
 
 func use(item: ItemData) -> void:
@@ -179,7 +276,8 @@ func _reckon_water() -> void:
 func change_water() -> void:
 	water.change()
 	bubbles.blow(Vector3(size.x * 0.3, 0.3, 0), 14, 0.5)
-	pet.react(&"happy", 4.0)
+	for fish in inmates():
+		fish.pet.react(&"happy", 4.0)
 
 
 func _show_dirt() -> void:
@@ -214,29 +312,44 @@ func comes_close_for_care() -> bool:
 
 ## Tippen ans Glas oder ins Wasser macht den Fisch neugierig.
 func tapped(from: Vector3, direction: Vector3) -> bool:
-	if not pet.touch(from, direction).is_empty():
+	return tapped_by(self, from, direction)
+
+
+## visited = der Fisch, den man gerade besucht.
+func tapped_by(visited: PetHome, from: Vector3, direction: Vector3) -> bool:
+	var nearest: PetHome = null
+	var distance := INF
+	for fish in inmates():
+		var touched := fish.pet.touch(from, direction)
+		if not touched.is_empty() and touched.distance < distance:
+			nearest = fish
+			distance = touched.distance
+	if nearest == visited:
 		return false
+	if nearest != null:
+		fish_tapped.emit(nearest)
+		return true
 	var box := AABB(Vector3(-size.x / 2.0, 0.0, -size.y / 2.0), Vector3(size.x, water.depth, size.y))
 	var hit: Variant = box.intersects_ray(from, direction)
 	if hit == null:
 		return true
 	if (hit as Vector3).y > water.depth - 0.02:
 		water.ripple(Vector2(hit.x, hit.z))
-	if care.is_asleep():
-		care.wake()
+	if visited.care.is_asleep():
+		visited.care.wake()
 	else:
-		lure((hit as Vector3) + direction * 0.7)
+		lure((hit as Vector3) + direction * 0.7, visited)
 	return true
 
 
-## Lockt den Fisch an eine Stelle, die er sich ansehen soll.
-func lure(at: Vector3) -> void:
-	var look := brain.find(^"Investigate")
+## Lockt einen Fisch an eine Stelle, die er sich ansehen soll.
+static func lure(at: Vector3, fish: PetHome) -> void:
+	var look := fish.brain.find(^"Investigate")
 	look.ask(at)
-	if brain.is_doing(^"Investigate"):
-		brain._requested = look
-		brain.interrupt()
-	brain.request(^"Investigate")
+	if fish.brain.is_doing(^"Investigate"):
+		fish.brain._requested = look
+		fish.brain.interrupt()
+	fish.brain.request(^"Investigate")
 
 
 # --- Leben im Becken -------------------------------------------------------------------------------------------------
@@ -246,10 +359,17 @@ func _process(delta: float) -> void:
 	_clock += delta
 	if pet.model == null or tank == null:
 		return
-	(PropLook.material(&"leaf") as ShaderMaterial).set_shader_parameter(&"fish", Vector4(pet.model.global_position.x, pet.model.global_position.y, pet.model.global_position.z, 0.9 * scale_in_room))
-	while not _mouth_bubbles.is_empty() and _clock >= _mouth_bubbles[0]:
-		_mouth_bubbles.pop_front()
-		bubbles.blow(pet.mouth_position() + pet.model.basis.z * 0.08, 2, 0.04, 0.10)
+	var seen := inmates().filter(func(fish: PetHome) -> bool: return fish.is_visited)
+	if not seen.is_empty() or not is_instance_valid(_stirs_leaves):
+		_stirs_leaves = self
+	if _stirs_leaves == self:
+		var at: Vector3 = (seen[0] if not seen.is_empty() else self).pet.model.global_position
+		(PropLook.material(&"leaf") as ShaderMaterial).set_shader_parameter(&"fish", Vector4(at.x, at.y, at.z, 0.9 * scale_in_room))
+	if not _mates.is_empty():
+		_keep_apart(delta)
+	for puff: Array in _mouth_bubbles.filter(func(entry: Array) -> bool: return _clock >= entry[0]):
+		_mouth_bubbles.erase(puff)
+		bubbles.blow(puff[1].mouth_position() + puff[1].model.basis.z * 0.08, 2, 0.04, 0.10)
 	_filter_due -= delta
 	if _filter != null and _filter.bubbles > 0.0 and _filter_due <= 0.0:
 		_filter_due = 1.0 / _filter.bubbles
@@ -269,16 +389,23 @@ func _process(delta: float) -> void:
 
 
 func _on_furniture_changed() -> void:
-	map.set_obstacles(furnishing.obstacles(), furnishing.gates())
-	if brain.current != null:
-		if pet.walker.is_busy():
-			brain.interrupt()
-		var open := (map as WaterMap).nearest_open(pet.model.position)
-		if open.distance_to(pet.model.position) > 0.4 and not brain.is_doing(^"Hide"):
-			brain.interrupt()
-			lure(open)
+	make_way(self)
 	_reckon_water()
 	furniture_changed.emit()
+
+
+## Es wurde umgeraeumt: Ein Fisch, der jetzt mitten in etwas steckt, schwimmt heraus.
+static func make_way(fish: PetHome) -> void:
+	fish.map.set_obstacles(fish.furnishing.obstacles(), fish.furnishing.gates())
+	if fish.brain.current == null:
+		return
+	if fish.pet.walker.is_busy():
+		fish.brain.interrupt()
+	var here := fish.pet.model.position
+	var open := (fish.map as WaterMap).nearest_open(here)
+	if open.distance_to(here) > 0.4 and not fish.brain.is_doing(^"Hide"):
+		fish.brain.interrupt()
+		lure(open, fish)
 
 
 func to_save() -> Dictionary:

@@ -25,7 +25,7 @@ func price_of(item: ItemData) -> int:
 func check(item: ItemData) -> Result:
 	if item == null or not item.for_sale:
 		return Result.NOT_FOR_SALE
-	if not item.is_consumable() and not item.category in MANY and inventory.owns(item.id):
+	if not item.is_consumable() and not item.category in MANY and not (item is PetItemData and item.several) and inventory.owns(item.id):
 		return Result.ALREADY_OWNED
 	if inventory.coins < price_of(item):
 		return Result.TOO_EXPENSIVE

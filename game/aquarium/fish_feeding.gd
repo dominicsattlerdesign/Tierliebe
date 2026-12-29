@@ -6,6 +6,8 @@ extends FeedingPlace
 signal splashed(at: Vector2)
 
 const BITS := 6
+## So viele Stuecke mehr fuer jeden weiteren Fisch.
+const BITS_EACH := 3
 const FLOATS_FOR := Vector2(3.0, 9.0)
 const SINKS := 0.16
 
@@ -15,8 +17,12 @@ class Bit:
 	var wet := false
 	var floats_until := 0.0
 	var age := 0.0
+	## Dieser Fisch schwimmt gerade darauf zu.
+	var claimed_by: Object
 
 var bits: Array[Bit] = []
+## So viele Fische essen mit.
+var eaters := 1
 
 var _map: WaterMap
 var _drop := Vector2(NAN, NAN)
@@ -33,11 +39,15 @@ func use_map(map: WaterMap) -> void:
 func rebuild() -> void:
 	# Nach dem Laden liegt das restliche Futter schon im Wasser
 	if food != null and food_level > 0.0 and bits.is_empty() and _map != null:
-		_scatter(maxi(roundi(food_level * BITS), 1), true)
+		_scatter(maxi(roundi(food_level * portion()), 1), true)
 
 
 func has_food() -> bool:
 	return not bits.is_empty()
+
+
+func portion() -> int:
+	return BITS + BITS_EACH * (eaters - 1)
 
 
 func has_water() -> bool:
@@ -49,7 +59,7 @@ func fill_food(item: ItemData) -> bool:
 		return false
 	food = item
 	food_level = 1.0
-	_scatter(BITS, false)
+	_scatter(portion(), false)
 	_drop = Vector2(NAN, NAN)
 	changed.emit()
 	return true
@@ -100,9 +110,12 @@ func _process(delta: float) -> void:
 		bit.node.position = at
 
 
-func nearest_bit(to: Vector3) -> Bit:
+## Das naechste Stueck, auf das nicht schon ein anderer zuschwimmt; hoechstens so hoch ueber dem Boden.
+func nearest_bit(to: Vector3, eater: Object = null, below := INF) -> Bit:
 	var best: Bit = null
 	for bit in bits:
+		if bit.node.position.y > below or is_instance_valid(bit.claimed_by) and bit.claimed_by != eater:
+			continue
 		if best == null or bit.node.position.distance_to(to) < best.node.position.distance_to(to):
 			best = bit
 	return best
@@ -112,7 +125,7 @@ func nearest_bit(to: Vector3) -> Bit:
 func swallow(bit: Bit) -> bool:
 	bits.erase(bit)
 	bit.node.queue_free()
-	food_level = float(bits.size()) / BITS
+	food_level = float(bits.size()) / portion()
 	if bits.is_empty():
 		clear_food()
 	changed.emit()

@@ -10,7 +10,9 @@ const SKIP := ["water_fill", "water_stream", "foam", "window", "picture", "pictu
 ## Blick von oben statt von schraeg vorn.
 const FROM_ABOVE := ["rug_round", "rug_long", "toy_feather", "food_mat"]
 ## Portraets der Tiere.
-const PETS := {"pet_arctic_fox": "res://animals/arctic_fox/arctic_fox.tscn", "pet_hamster": "res://animals/hamster/hamster.tscn", "pet_goldfish": "res://animals/goldfish/goldfish.tscn", "pet_parrot": "res://animals/parrot/parrot.tscn"}
+const PETS := {"pet_arctic_fox": "res://animals/arctic_fox/arctic_fox.tscn", "pet_hamster": "res://animals/hamster/hamster.tscn", "pet_goldfish": "res://animals/goldfish/goldfish.tscn", "pet_parrot": "res://animals/parrot/parrot.tscn",
+		"pet_guppy": "res://animals/guppy/guppy.tscn", "pet_betta": "res://animals/betta/betta.tscn", "pet_neon": "res://animals/neon/neon.tscn", "pet_platy": "res://animals/platy/platy.tscn",
+		"pet_cory": "res://animals/cory/cory.tscn"}
 const FRONTAL := ["heart", "friends", "star", "drop", "moon", "coin", "hand", "bag", "note", "free_flight"]
 
 
@@ -128,7 +130,10 @@ func _portrait(icon: String, view: SubViewport, stage: Node3D, camera: Camera3D,
 		camera.look_at_from_position(Vector3(0.75, 0.85, 2.5), Vector3(0.0, 0.57, 0.1))
 	else:
 		# Der Fisch hat seinen Ursprung in der Mitte und ist lang statt hoch
-		camera.look_at_from_position(Vector3(1.75, 0.35, 2.2), Vector3(0.0, 0.0, -0.15))
+		pet.scale = Vector3.ONE / (pet.get_node(^"Model") as Node3D).scale.x
+		var long := 1.2 if icon == "pet_betta" else 1.05 if icon == "pet_guppy" else 1.0
+		var from := Vector3(2.6, 0.35, 1.05) if icon == "pet_neon" else Vector3(1.75, 0.35, 2.2)
+		camera.look_at_from_position(from * long, Vector3(0.0, 0.0, -0.15 * long * long))
 	for i in 12:
 		await process_frame
 	await RenderingServer.frame_post_draw

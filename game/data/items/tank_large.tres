@@ -8,7 +8,7 @@
 script = ExtResource("1")
 id = &"tank_large"
 title = "Großes Aquarium"
-description = "Viel Raum für Schloss, Höhle und Pflanzen."
+description = "Viel Raum für Schloss, Höhle und Pflanzen. Hier passt schon ein kleiner Schwarm hinein."
 category = 14
 price = 400
 icon = ExtResource("3")
@@ -21,3 +21,4 @@ inside = Vector3(1.6, 0.8, 0.84)
 glass_at = 0.5
 lamp_back = 0.168
 lamp_width = 0.72
+room_for = 10

@@ -18,6 +18,8 @@ var active := false:
 		if not value:
 			select(null)
 var selected: Furnishing.Placed
+## Wie viele Stueck davon irgendwo stehen (es kann zwei Aquarien geben); setzt der Raum.
+var count_placed: Callable = func(item: ItemData) -> int: return furnishing.count(item.id)
 
 var _home: PetHome
 var _grab := Vector2.ZERO
@@ -79,7 +81,7 @@ func marks() -> UseMarks:
 
 ## Wie viele Stueck davon noch nicht im Raum stehen.
 func in_storage(item: ItemData) -> int:
-	return inventory.count(item.id) - furnishing.count(item.id) if item is FurnitureData else 0
+	return inventory.count(item.id) - int(count_placed.call(item)) if item is FurnitureData else 0
 
 
 func select(piece: Furnishing.Placed) -> void:

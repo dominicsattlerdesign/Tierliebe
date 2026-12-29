@@ -7,7 +7,8 @@ signal closed
 signal said(text: String)
 ## Aus dem Inventar benutzen: Futter, Spielzeug, Pflege in die Hand oder Moebel aufstellen.
 signal use_wanted(item: ItemData)
-signal rename_wanted(item: PetItemData)
+signal rename_wanted(pet: PetBook.Entry)
+signal visit_wanted(pet: PetBook.Entry)
 
 const PETS := &"pets"
 
@@ -18,8 +19,8 @@ const NEED_ICONS: Dictionary[StringName, String] = {
 var inventory: Inventory
 var shop: Shop
 var book: PetBook
-## Lebensraum -> seine Einrichtung, fuer "Steht im Raum".
-var furnishings: Dictionary[StringName, Furnishing] = {}
+## Wie viele Stueck davon irgendwo stehen; setzt der Raum.
+var count_placed: Callable = func(_item: ItemData) -> int: return 0
 var habitats: Array[HabitatData] = []
 ## true = einkaufen, false = eigene Sachen ansehen.
 var selling := true
@@ -133,7 +134,12 @@ func refresh() -> void:
 		_add_tab(_tabs, ItemData.CATEGORY_NAMES[tab], tab == category, UiLook.TEAL, func() -> void: open(selling, tab))
 	for item in Catalog.in_category(category, habitat):
 		if item.for_sale if selling else inventory.owns(item.id):
-			_grid.add_child(_card(item))
+			if item is PetItemData and not selling:
+				# Jedes Tier bekommt seine eigene Karte
+				for pet in book.of_species(item.animal().id):
+					_grid.add_child(_card(item, pet))
+			else:
+				_grid.add_child(_card(item))
 	_empty.visible = _grid.get_child_count() == 0
 
 
@@ -150,7 +156,7 @@ func _add_tab(to: HBoxContainer, text: String, chosen: bool, color: Color, press
 	to.add_child(tab)
 
 
-func _card(item: ItemData) -> Control:
+func _card(item: ItemData, pet: PetBook.Entry = null) -> Control:
 	var card := PanelContainer.new()
 	card.custom_minimum_size = Vector2(246, 324)
 	card.add_theme_stylebox_override("panel", UiLook.box(Color.WHITE, 26, 14, 5))
@@ -162,26 +168,26 @@ func _card(item: ItemData) -> Control:
 	var picture := UiLook.picture(item.icon, 118)
 	column.add_child(picture)
 	var title := UiLook.label(item.title, 20, UiLook.BROWN, true)
-	if item is PetItemData and not selling:
-		title.text = ", ".join(book.of_species(item.animal().id).map(func(pet: PetBook.Entry) -> String: return pet.name))
+	if pet != null:
+		title.text = pet.name
 		title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
-	var text := UiLook.label(item.title if item is PetItemData and not selling else item.description, 15, UiLook.SOFT_BROWN)
+	var text := UiLook.label(item.title if pet != null else item.description, 15, UiLook.SOFT_BROWN)
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	text.custom_minimum_size.x = 210
 	column.add_child(text)
 	column.add_child(_effects(item))
-	column.add_child(_button(item))
-	if item is PetItemData and not selling:
+	column.add_child(_button(item, pet))
+	if pet != null:
 		var rename := Button.new()
 		rename.text = "Umbenennen"
 		rename.custom_minimum_size.y = 46
 		UiLook.tint(rename, UiLook.SAND, UiLook.BROWN, 23, 6)
 		rename.add_theme_font_size_override("font_size", 18)
-		rename.pressed.connect(func() -> void: rename_wanted.emit(item))
+		rename.pressed.connect(func() -> void: rename_wanted.emit(pet))
 		column.add_child(rename)
 	return card
 
@@ -193,6 +199,8 @@ func _effects(item: ItemData) -> Control:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if item.is_consumable():
 		row.add_child(UiLook.label("%d ×" % (item.portions if selling else inventory.count(item.id)), 17, UiLook.SOFT_BROWN, true))
+	if item is PetItemData and selling and item.several and inventory.owns(item.id):
+		row.add_child(UiLook.label("Du hast schon %d" % inventory.count(item.id), 17, UiLook.TEAL, true))
 	for need in item.effects:
 		row.add_child(UiLook.picture(UiLook.icon(NEED_ICONS[need]), 24))
 		# Pflege wirkt je Meter; dort sagt eine Zahl nichts
@@ -201,12 +209,16 @@ func _effects(item: ItemData) -> Control:
 	return row
 
 
-func _button(item: ItemData) -> Button:
+func _button(item: ItemData, pet: PetBook.Entry = null) -> Button:
 	var button := Button.new()
 	button.custom_minimum_size.y = 50
 	button.add_theme_font_override("font", UiLook.bold())
 	if selling:
 		_buy_button(button, item)
+	elif pet != null:
+		UiLook.tint(button, UiLook.TEAL, Color.WHITE, 25, 8)
+		button.text = "Besuchen"
+		button.pressed.connect(func() -> void: visit_wanted.emit(pet))
 	else:
 		_own_button(button, item)
 	return button
@@ -256,10 +268,7 @@ func _word(item: ItemData, key: StringName) -> String:
 
 func _own_button(button: Button, item: ItemData) -> void:
 	UiLook.tint(button, UiLook.TEAL, Color.WHITE, 25, 8)
-	if item is PetItemData:
-		button.text = "Besuchen"
-		button.pressed.connect(func() -> void: use_wanted.emit(item))
-	elif inventory.is_equipped(item):
+	if inventory.is_equipped(item):
 		var collar := item.slot == &"collar"
 		button.text = "Ablegen" if collar else _word(item, &"in_use") if item is BeddingData or item is HousingData or item is TechData else "Ist im Zimmer" if item is SurfaceData else "Steht im Raum"
 		button.disabled = not collar
@@ -275,8 +284,7 @@ func _own_button(button: Button, item: ItemData) -> void:
 		button.text = "Anlegen" if item.slot == &"collar" else "Aufstellen"
 		button.pressed.connect(func() -> void: inventory.equip(item))
 	elif item is FurnitureData:
-		var there := furnishings.get(item.habitat) as Furnishing
-		var left := inventory.count(item.id) - (there.count(item.id) if there != null else 0)
+		var left := inventory.count(item.id) - int(count_placed.call(item))
 		button.text = "Aufstellen" if left > 0 else "Steht im Raum" if item.habitat == &"living_room" else _word(item, &"standing")
 		button.disabled = left <= 0
 		button.pressed.connect(func() -> void: use_wanted.emit(item))

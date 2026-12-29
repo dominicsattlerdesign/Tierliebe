@@ -1,12 +1,13 @@
 # Tierliebe – 3D-Haustier-Simulator
 
 Ein Baby-Polarfuchs lebt in deinem Wohnzimmer: füttern, tränken, streicheln, bürsten, spielen, schlafen legen, einkaufen und einrichten.
-Im Tier-Shop gibt es dazu einen Hamster mit Käfig, einen Goldfisch mit Aquarium und einen Papagei mit Voliere.
+Im Tier-Shop gibt es dazu einen Hamster mit Käfig, einen Goldfisch mit Aquarium,
+fünf weitere Fischarten und einen Papagei mit Voliere.
 Der Papagei darf frei durchs Zimmer fliegen. Die Tiere begegnen sich von selbst und schließen Freundschaft.
 
 ![Wohnzimmer](docs/bilder/wohnzimmer.png)
 ![Hamsterkäfig](docs/bilder/hamsterkaefig.png)
-![Aquarium](docs/bilder/aquarium.png)
+![Aquarium](docs/bilder/aquarium_gemeinsam.png)
 ![Freiflug](docs/bilder/freiflug_vogelbaum.png)
 
 ## Starten

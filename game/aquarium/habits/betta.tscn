@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/pet/activities/habit.gd" id="habit"]
+[ext_resource type="Script" path="res://game/pet/activities/surface.gd" id="surface"]
+
+[node name="Habits" type="Node"]
+
+[node name="Flare" type="Node" parent="."]
+script = ExtResource("habit")
+clip = &"flare"
+likes = 0.2
+pause = 22.0
+effects = Dictionary[StringName, float]({&"joy": 1.5})
+
+[node name="Nest" type="Node" parent="."]
+script = ExtResource("surface")
+clip = &"bubbles"
+likes = 0.18
+pause = 38.0
+place = Vector2(0.24, -0.12)
+joy = 2.0

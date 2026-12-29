@@ -9,6 +9,10 @@ var look_step := 0.15
 
 ## Wasserstand ueber dem Boden.
 var depth := 2.7
+## Tiefste und hoechste Koerpermitte und die Schicht dazwischen, in der er sich am liebsten aufhaelt (siehe AnimalData).
+var from_ground := 0.5
+var from_surface := 0.55
+var layer := Vector2(0.0, 1.0)
 
 var _boxes: Array = []
 var _star := AStar3D.new()
@@ -32,11 +36,23 @@ func set_obstacles(obstacles: Array, gates: Array = []) -> void:
 
 ## Tiefste und hoechste Mitte eines schwimmenden Fischs.
 func lowest() -> float:
-	return 0.5
+	return from_ground
 
 
 func highest() -> float:
-	return depth - 0.55
+	return depth - from_surface
+
+
+## Dieselbe Hoehe, aber in seiner liebsten Schicht.
+func in_layer(height: float) -> float:
+	return clampf(height, lerpf(lowest(), highest(), layer.x), lerpf(lowest(), highest(), layer.y))
+
+
+func suit(animal: AnimalData) -> WaterMap:
+	from_ground = animal.from_ground
+	from_surface = animal.from_surface
+	layer = animal.layer
+	return self
 
 
 func _limit() -> Vector2:
@@ -61,10 +77,10 @@ func is_open(at: Vector3) -> bool:
 
 func random_open() -> Vector3:
 	for i in 40:
-		var at := contain(Vector3(randf_range(-0.5, 0.5) * size.x, randf_range(lowest(), highest()), randf_range(-0.5, 0.5) * size.y))
+		var at := contain(Vector3(randf_range(-0.5, 0.5) * size.x, lerpf(lowest(), highest(), randf_range(layer.x, layer.y)), randf_range(-0.5, 0.5) * size.y))
 		if is_open(at):
 			return at
-	return nearest_open(Vector3(0, highest(), 0))
+	return nearest_open(Vector3(0, in_layer(highest()), 0))
 
 
 func nearest_open(to: Vector3) -> Vector3:

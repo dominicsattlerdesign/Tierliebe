@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="AnimalData" format=3]
+
+[ext_resource type="Script" path="res://game/data/animal_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://animals/betta/betta.tscn" id="2"]
+[ext_resource type="Resource" path="res://game/data/habitats/aquarium_betta.tres" id="3"]
+[ext_resource type="Texture2D" path="res://game/icons/pet_betta.png" id="4"]
+[ext_resource type="Texture2D" path="res://game/icons/fish_food_flakes.png" id="5"]
+[ext_resource type="PackedScene" path="res://game/aquarium/habits/betta.tscn" id="6"]
+
+[resource]
+script = ExtResource("1")
+id = &"betta"
+title = "Kampffisch"
+nickname = "Saphir"
+name_ideas = Array[String](["Saphir", "Prinz", "Aurora", "Samt", "Orchidee", "Indigo", "Falter", "Mystik"])
+habitat = ExtResource("3")
+portrait = ExtResource("4")
+button_icons = Dictionary[StringName, Texture2D]({&"feed": ExtResource("5"), &"watch": ExtResource("4")})
+interactions = Array[StringName]([&"feed", &"watch", &"clean", &"water", &"gravel", &"light", &"sleep"])
+scene = ExtResource("2")
+skeleton_path = NodePath("Model/betta_rig/Skeleton3D")
+swims = true
+body_box = AABB(-0.4, -0.62, -1.12, 0.8, 1.28, 1.62)
+walk_radius = 0.5
+eat_reach = 0.57
+touch_zones = Dictionary[StringName, float]({&"head": 0.29, &"body": 0.31, &"tail_02": 0.2, &"fin_02": 0.26})
+head_zones = Array[StringName]([&"head"])
+asleep_pace = 0.3
+absence_pace = 0.6
+voice = &"blub"
+voice_pitch = 0.88
+habits = ExtResource("6")
+tank_space = 3
+lives_alone = true
+from_ground = 0.62
+from_surface = 0.68
+layer = Vector2(0.25, 1)
+collar_bone = &""

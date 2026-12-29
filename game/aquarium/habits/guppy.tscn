@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/pet/activities/dart.gd" id="dart"]
+[ext_resource type="Script" path="res://game/pet/activities/greet.gd" id="greet"]
+[ext_resource type="Script" path="res://game/pet/activities/habit.gd" id="habit"]
+[ext_resource type="Script" path="res://game/pet/activities/nibble.gd" id="nibble"]
+
+[node name="Habits" type="Node"]
+
+[node name="Dart" type="Node" parent="."]
+script = ExtResource("dart")
+likes = 0.17
+pause = 11.0
+times = Vector2i(2, 4)
+
+[node name="Dance" type="Node" parent="."]
+script = ExtResource("habit")
+clip = &"joy"
+likes = 0.17
+pause = 20.0
+effects = Dictionary[StringName, float]({&"joy": 1.5})
+
+[node name="Greet" type="Node" parent="."]
+script = ExtResource("greet")
+clip = &"joy"
+likes = 0.15
+pause = 32.0
+
+[node name="Nibble" type="Node" parent="."]
+script = ExtResource("nibble")
+likes = 0.14
+pause = 40.0

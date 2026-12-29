@@ -1,0 +1,64 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/pet/pet_brain.gd" id="brain"]
+[ext_resource type="Script" path="res://game/pet/activities/rest.gd" id="rest"]
+[ext_resource type="Script" path="res://game/pet/activities/wander.gd" id="wander"]
+[ext_resource type="Script" path="res://game/pet/activities/eat_flakes.gd" id="eat"]
+[ext_resource type="Script" path="res://game/pet/activities/beg.gd" id="beg"]
+[ext_resource type="Script" path="res://game/pet/activities/sleep.gd" id="sleep"]
+[ext_resource type="Script" path="res://game/pet/activities/visit_player.gd" id="visit_player"]
+[ext_resource type="Script" path="res://game/pet/activities/come.gd" id="come"]
+[ext_resource type="Script" path="res://game/pet/activities/enjoy.gd" id="enjoy"]
+[ext_resource type="Script" path="res://game/pet/activities/be_watched.gd" id="watch"]
+[ext_resource type="Script" path="res://game/pet/activities/hide.gd" id="hide"]
+[ext_resource type="Script" path="res://game/pet/activities/investigate.gd" id="investigate"]
+[ext_resource type="Script" path="res://game/pet/activities/habit.gd" id="habit"]
+
+[node name="Brain" type="Node"]
+script = ExtResource("brain")
+
+[node name="Rest" type="Node" parent="."]
+script = ExtResource("rest")
+
+[node name="Wander" type="Node" parent="."]
+script = ExtResource("wander")
+
+[node name="Eat" type="Node" parent="."]
+script = ExtResource("eat")
+
+[node name="Beg" type="Node" parent="."]
+script = ExtResource("beg")
+
+[node name="Sleep" type="Node" parent="."]
+script = ExtResource("sleep")
+
+[node name="VisitPlayer" type="Node" parent="."]
+script = ExtResource("visit_player")
+
+[node name="Come" type="Node" parent="."]
+script = ExtResource("come")
+
+[node name="Enjoy" type="Node" parent="."]
+script = ExtResource("enjoy")
+
+[node name="Watch" type="Node" parent="."]
+script = ExtResource("watch")
+
+[node name="Hide" type="Node" parent="."]
+script = ExtResource("hide")
+
+[node name="Investigate" type="Node" parent="."]
+script = ExtResource("investigate")
+
+[node name="BlowBubbles" type="Node" parent="."]
+script = ExtResource("habit")
+clip = &"bubbles"
+likes = 0.15
+pause = 20.0
+effects = Dictionary[StringName, float]({&"joy": 1.0})
+
+[node name="LookAround" type="Node" parent="."]
+script = ExtResource("habit")
+clip = &"inspect"
+likes = 0.13
+pause = 35.0

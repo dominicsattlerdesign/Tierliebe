@@ -22,7 +22,8 @@ func _missing() -> StringName:
 		return &"hunger"
 	if needs.is_low(&"thirst") and not world.feeding.has_water():
 		return &"thirst"
-	if needs.is_low(&"water"):
+	# Truebes Wasser meldet einer fuer alle im Becken
+	if needs.is_low(&"water") and (world.home as PetHome).host() == world.home:
 		return &"water"
 	return &""
 

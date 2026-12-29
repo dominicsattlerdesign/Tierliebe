@@ -8,7 +8,7 @@
 script = ExtResource("1")
 id = &"tank_medium"
 title = "Mittleres Aquarium"
-description = "Mehr Platz zum Schwimmen und Einrichten."
+description = "Mehr Platz zum Schwimmen und Einrichten. Platz für ein paar kleine Fische dazu."
 category = 14
 price = 240
 icon = ExtResource("3")
@@ -21,3 +21,4 @@ inside = Vector3(1.3, 0.7, 0.74)
 glass_at = 0.5
 lamp_back = 0.148
 lamp_width = 0.72
+room_for = 7

@@ -8,7 +8,7 @@
 script = ExtResource("1")
 id = &"tank_small"
 title = "Kleines Aquarium"
-description = "Ein gemütliches erstes Zuhause."
+description = "Ein gemütliches erstes Zuhause. Platz für den Goldfisch und ein, zwei kleine Freunde."
 category = 14
 price = 100
 icon = ExtResource("3")
@@ -21,3 +21,4 @@ inside = Vector3(1.0, 0.6, 0.62)
 glass_at = 0.5
 lamp_back = 0.124
 lamp_width = 0.72
+room_for = 5

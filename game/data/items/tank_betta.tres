@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="TankData" format=3]
+
+[ext_resource type="Script" path="res://game/data/tank_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/furniture/tank_betta.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/tank_betta.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"tank_betta"
+title = "Kampffisch-Aquarium"
+description = "Ein eigenes kleines Reich für einen Fisch, der gern allein lebt."
+category = 5
+price = 0
+for_sale = false
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"living_room"
+footprint = Vector2(1.06, 0.74)
+role = &"tank_betta"
+inside = Vector3(0.86, 0.6, 0.56)
+glass_at = 0.5
+lamp_back = 0.112
+lamp_width = 0.72
+room_for = 3

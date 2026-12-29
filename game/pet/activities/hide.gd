@@ -5,6 +5,9 @@ signal visited(piece: Furnishing.Placed)
 
 const INSIDE := 0.58
 
+## Dort ist er gerade drin oder auf dem Weg dorthin.
+var place: Furnishing.Placed
+
 var _quiet_until := 15.0
 var _clock := 0.0
 
@@ -18,7 +21,13 @@ func wish() -> float:
 
 
 func _places() -> Array[Furnishing.Placed]:
-	return world.furnishing.placed.filter(func(piece: Furnishing.Placed) -> bool: return piece.data.role in [&"hide", &"arch"] and _open_side(piece) != 0.0)
+	return world.furnishing.placed.filter(func(piece: Furnishing.Placed) -> bool: return piece.data.role in [&"hide", &"arch"] and _open_side(piece) != 0.0 and not _is_taken(piece))
+
+
+## Ein Versteck ist besetzt, solange ein anderer Fisch es besucht.
+func _is_taken(piece: Furnishing.Placed) -> bool:
+	return (world.home as PetHome).inmates().any(func(fish: PetHome) -> bool:
+		return fish != world.home and fish.brain.is_doing(^"Hide") and fish.brain.find(^"Hide").place == piece)
 
 
 ## Von welcher Seite er hineinkommt: 1 vorn, -1 hinten (nur Torbogen), 0 gar nicht.
@@ -41,6 +50,7 @@ func run() -> void:
 	if places.is_empty():
 		return
 	var piece: Furnishing.Placed = places.pick_random()
+	place = piece
 	var side := _open_side(piece)
 	if piece.data.role == &"arch" and side > 0.0 and randf() < 0.5 and _door(piece, -1.0) != Vector3.INF:
 		side = -1.0

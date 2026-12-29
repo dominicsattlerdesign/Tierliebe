@@ -15,7 +15,7 @@ func can_be_interrupted() -> bool:
 
 func run() -> void:
 	var spot := world.spot_near_player()
-	if not await swim_to(water.nearest_open(Vector3(spot.x, water.depth * 0.5, spot.y)), NAN, false, true):
+	if not await swim_to(water.nearest_open(Vector3(spot.x, water.in_layer(water.depth * 0.5), spot.y)), NAN, false, true):
 		return
 	await look_at_point(camera_spot())
 	pet.react(&"happy", 12.0)

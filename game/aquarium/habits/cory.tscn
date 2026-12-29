@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/pet/activities/forage.gd" id="forage"]
+[ext_resource type="Script" path="res://game/pet/activities/school.gd" id="school"]
+[ext_resource type="Script" path="res://game/pet/activities/surface.gd" id="surface"]
+
+[node name="Habits" type="Node"]
+
+[node name="Forage" type="Node" parent="."]
+script = ExtResource("forage")
+likes = 0.26
+pause = 8.0
+
+[node name="Gulp" type="Node" parent="."]
+script = ExtResource("surface")
+clip = &"bubbles"
+likes = 0.17
+pause = 34.0
+hurry = true
+
+[node name="School" type="Node" parent="."]
+script = ExtResource("school")
+pause = Vector2(14, 26)
+likes = 0.2
+breaks = 1.0
+spread = 0.55

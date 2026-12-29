@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/pet/activities/greet.gd" id="greet"]
+[ext_resource type="Script" path="res://game/pet/activities/nibble.gd" id="nibble"]
+
+[node name="Habits" type="Node"]
+
+[node name="Nibble" type="Node" parent="."]
+script = ExtResource("nibble")
+likes = 0.2
+pause = 18.0
+
+[node name="Greet" type="Node" parent="."]
+script = ExtResource("greet")
+clip = &"joy"
+likes = 0.21
+pause = 18.0

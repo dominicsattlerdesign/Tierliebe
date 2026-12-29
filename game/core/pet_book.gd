@@ -53,6 +53,14 @@ func add(species: StringName, suggestion: String) -> Entry:
 	return pet
 
 
+## Der erste Vorschlag, den noch kein Tier traegt.
+func unused(ideas: Array[String]) -> String:
+	for idea in ideas:
+		if not _pets.any(func(pet: Entry) -> bool: return pet.name == idea):
+			return idea
+	return "%s %d" % [ideas[0], _pets.size()] if not ideas.is_empty() else ""
+
+
 ## Der Eintrag des ersten Tiers dieser Art; wer noch keinen hat (alter Spielstand), bekommt ihn jetzt.
 func first_of(species: StringName, suggestion: String) -> Entry:
 	var known := of_species(species)

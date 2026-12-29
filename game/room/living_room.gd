@@ -66,6 +66,8 @@ func _ready() -> void:
 	state.parts.merge({"furniture": furnishing, "feeding": feeding, "toys": toys, "sounds": sounds, "friends": friends.relationships})
 	state.shop.hindrance = _hindrance
 	hud.panel.habitats = habitats
+	hud.panel.count_placed = _count_placed
+	hud.decorator.count_placed = _count_placed
 	hud.friends.meeting_wanted.connect(_bring_together)
 	friends.is_quiet = func() -> bool: return hud.decorator.active
 	friends.relationships.changed.connect(state.save_soon.unbind(2))
@@ -94,6 +96,8 @@ func _ready() -> void:
 	hud.hand.enclosure_tapped.connect(func(piece: Furnishing.Placed) -> void:
 		for other in homes:
 			if other is Enclosure and other.piece_in_room() == piece:
+				if current != other and current.host() == other:
+					return
 				if other == current and other.is_away():
 					(other as Aviary).call_home()
 				visit(other))
@@ -101,11 +105,16 @@ func _ready() -> void:
 	_move_in(home)
 	visit(home)
 	rig.snap()
-	for item in Catalog.in_category(ItemData.Category.PET, ItemPanel.PETS):
+	var pets := Catalog.in_category(ItemData.Category.PET, ItemPanel.PETS)
+	for item in pets:
 		if not item.for_sale and not state.inventory.owns(item.id):
 			state.inventory.add(item.id)
-		if state.inventory.owns(item.id):
-			_unlock(item as PetItemData)
+	# Wer in ein Aquarium mit einzieht, kommt nach dem, dem es gehoert
+	for joins: bool in [false, true]:
+		for item: PetItemData in pets:
+			if state.inventory.owns(item.id) and (item.animal().joins != &"") == joins:
+				for number in maxi(state.inventory.count(item.id), 1) if item.several else 1:
+					_unlock(item, number)
 	state.shop.bought.connect(_on_bought)
 	if asks_names:
 		for other in homes:
@@ -137,14 +146,17 @@ func _process(_delta: float) -> void:
 func visit(wanted: PetHome) -> void:
 	if wanted == current:
 		return
+	if current != null:
+		current.is_visited = false
 	current = wanted
+	current.is_visited = true
 	state.visited = current
 	sounds.visited = current
 	hud.use_home(current)
 	hud.hand.use_home(current)
 	hud.decorator.use_home(current)
 	see_through.pet = current.pet
-	see_through.enclosure = current as Enclosure
+	see_through.enclosure = current.host() as Enclosure
 	if current.is_enclosure():
 		rig.enter(current)
 	else:
@@ -166,7 +178,6 @@ func home_of(animal: StringName) -> PetHome:
 ## Ab hier gehoert ein Tier dazu.
 func _move_in(new_home: PetHome) -> void:
 	homes.append(new_home)
-	hud.panel.furnishings[new_home.animal.habitat.id] = new_home.furnishing
 	new_home.furniture_changed.connect(state.save_soon)
 	new_home.bond.grew.connect(state.save_soon.unbind(1))
 	hud.add_home(new_home)
@@ -175,11 +186,43 @@ func _move_in(new_home: PetHome) -> void:
 	new_home.brain.start()
 
 
-## Baut das Gehege eines gekauften Tieres auf und holt seinen Spielstand.
-func _unlock(item: PetItemData) -> PetHome:
+## Wie viele Stueck davon irgendwo stehen, im Zimmer und in allen Gehegen.
+func _count_placed(item: ItemData) -> int:
+	return homes.reduce(func(sum: int, other: PetHome) -> int: return sum + (other.furnishing.count(item.id) if other.host() == other else 0), 0)
+
+
+## Der Eintrag eines Tiers im Buch: das wievielte seiner Art (ab 0). Neue bekommen einen Namen, den noch keins hat.
+func _entry(animal: AnimalData, number: int) -> PetBook.Entry:
+	var known := state.book.of_species(animal.id)
+	return known[number] if number < known.size() else state.book.add(animal.id, animal.nickname if number == 0 else state.book.unused(animal.name_ideas))
+
+
+## Laesst einen Fisch ins Becken eines anderen einziehen.
+func _join(animal: AnimalData, number: int) -> PetHome:
+	var aquarium := home_of(animal.joins) as Aquarium
+	if aquarium == null:
+		return null
+	var mate: TankMate = load("res://game/aquarium/tank_mate.tscn").instantiate()
+	mate.move_into(aquarium)
+	mate.prepare(animal, state, _entry(animal, number))
+	aquarium.add_child(mate)
+	mate.connect_parts(rig.camera)
+	state.adopt(mate)
+	mate.settle()
+	aquarium.take_in(mate)
+	mate.pet.place(mate.map.random_point(), randf() * TAU)
+	_move_in(mate)
+	return mate
+
+
+## Baut das Gehege eines gekauften Tieres auf und holt seinen Spielstand. number = das wievielte seiner Art (ab 0).
+func _unlock(item: PetItemData, number := 0) -> PetHome:
 	var animal := item.animal()
-	if home_of(animal.id) != null:
-		return home_of(animal.id)
+	var known := homes.filter(func(other: PetHome) -> bool: return other.animal.id == animal.id)
+	if number < known.size():
+		return known[number]
+	if animal.joins != &"":
+		return _join(animal, number)
 	var habitat := animal.habitat
 	_place_enclosure(habitat)
 	var enclosure: Enclosure = (load(habitat.scene_path) as PackedScene).instantiate()
@@ -189,10 +232,12 @@ func _unlock(item: PetItemData) -> PetHome:
 	enclosure.connect_parts(rig.camera)
 	if not state.adopt(enclosure):
 		for id in habitat.start_items:
-			if not state.inventory.owns(id):
+			# Einrichtung bringt jedes Gehege selbst mit, alles andere gibt es nur einmal
+			if not state.inventory.owns(id) or Catalog.find(id).category in Shop.MANY:
 				state.inventory.add(id, habitat.start_items[id])
 		for id in habitat.start_equipped:
-			state.inventory.equip(Catalog.find(id))
+			if state.inventory.equipped(Catalog.find(id).slot) == null:
+				state.inventory.equip(Catalog.find(id))
 	for id in habitat.start_equipped:
 		if state.inventory.equipped(Catalog.find(id).slot) != null:
 			enclosure.use(state.inventory.equipped(Catalog.find(id).slot))
@@ -202,8 +247,10 @@ func _unlock(item: PetItemData) -> PetHome:
 		if equipped != null and equipped.fits_habitat(habitat.id):
 			enclosure.use(equipped))
 	enclosure.view_changed.connect(func() -> void:
-		if current == enclosure:
-			rig.enter(enclosure))
+		if current.host() == enclosure:
+			rig.enter(current))
+	if enclosure is Aquarium:
+		(enclosure as Aquarium).fish_tapped.connect(visit)
 	if enclosure is Aviary:
 		(enclosure as Aviary).stays_in = func() -> bool: return hud.decorator.active and current == enclosure
 	enclosure.pet.place(enclosure.map.nearest_free(Vector2(0, 0.3)), 0.2)
@@ -239,7 +286,11 @@ func _space_for(habitat: HabitatData) -> Array:
 ## Was einem Kauf im Weg steht, als Satz fuer das Kind.
 func _hindrance(item: ItemData) -> String:
 	if item is PetItemData:
-		var habitat: HabitatData = item.animal().habitat
+		var animal: AnimalData = item.animal()
+		var habitat := animal.habitat
+		if animal.joins != &"":
+			var aquarium := home_of(animal.joins) as Aquarium
+			return aquarium.objection(animal) if aquarium != null else "Zuerst braucht es ein Aquarium. Das bringt der Goldfisch mit."
 		if habitat.find_piece(furnishing) == null and _space_for(habitat).is_empty():
 			return habitat.word(&"no_space")
 	elif not homes.any(func(other: PetHome) -> bool: return item.fits_habitat(other.animal.habitat.id)):
@@ -247,20 +298,28 @@ func _hindrance(item: ItemData) -> String:
 	elif item.made_for != &"" and not homes.any(func(other: PetHome) -> bool: return other.animal.habitat.id == item.made_for):
 		return "Dafür brauchst du erst das passende Tier aus dem Tier-Shop."
 	elif item is HousingData:
-		for other in homes:
-			if other is Enclosure and item.fits_habitat(other.animal.habitat.id) and not other.has_space_for(item):
+		var fitting := homes.filter(func(other: PetHome) -> bool:
+			return other is Enclosure and item.fits_habitat(other.animal.habitat.id) and other.housing != null and other.housing.slot == item.slot)
+		if fitting.is_empty():
+			return "Dafür brauchst du erst das passende Tier aus dem Tier-Shop."
+		for other: Enclosure in fitting:
+			if other is Aquarium and not other.holds_all(item):
+				return "Darin hätten nicht alle Fische Platz."
+			if not other.has_space_for(item):
 				return other.animal.habitat.word(&"no_space")
 	return ""
 
 
 func _on_bought(item: ItemData) -> void:
 	if item is PetItemData:
-		var new_home := _unlock(item)
+		var new_home := _unlock(item, state.inventory.count(item.id) - 1 if item.several else 0)
 		visit(new_home)
 		new_home.pet.react(&"curious", 5.0)
 		new_home.effects.sparkle(&"heart", new_home.pet.head_position() + Vector3.UP * 0.3, 6)
 		state.save_now()
-		var welcome := func() -> void: hud.say("Das ist %s. Willkommen im neuen Zuhause!" % new_home.pet_name, 6.0)
+		var welcome := func() -> void:
+			hud.say("Das ist %s. Willkommen im neuen Zuhause!" % new_home.pet_name, 6.0)
+			_advise(new_home)
 		if asks_names and not new_home.profile.named:
 			hud.names.ask(new_home.profile, new_home.animal)
 			hud.names.finished.connect(func() -> void:
@@ -277,6 +336,11 @@ func _bring_together(a: StringName, b: StringName) -> void:
 		hud.say(hindered, 4.0)
 		return
 	var meeting := friends.current
+	if meeting.a.host() == meeting.b.host():
+		# Beide leben im selben Aquarium: dort zuschauen
+		visit(meeting.a)
+		hud.say(meeting.text(), 6.0)
+		return
 	visit(home)
 	var ends := [meeting.a, meeting.b].map(func(one: PetHome) -> Vector3:
 		return one.pet.model.global_position if one.is_enclosure() else one.to_global(one.meeting_point(meeting.partner(one))))
@@ -285,6 +349,14 @@ func _bring_together(a: StringName, b: StringName) -> void:
 	await meeting.ended
 	if current == home and rig.free:
 		rig.reset_view()
+
+
+## Schwarmfische brauchen Gesellschaft; das sagt das Spiel einmal beim Einzug.
+func _advise(newcomer: PetHome) -> void:
+	var wanted := newcomer.animal.school_from
+	var fellows := newcomer.inmates().filter(func(other: PetHome) -> bool: return other.animal == newcomer.animal).size()
+	if wanted > 0 and fellows < wanted:
+		hud.say("Das ist %s. %s mag Gesellschaft: Ab %d %sen ziehen sie im Schwarm." % [newcomer.pet_name, newcomer.pet_name, wanted, newcomer.animal.title], 7.0)
 
 
 func _on_stage_reached(a: StringName, b: StringName, stage: Relationships.Stage) -> void:

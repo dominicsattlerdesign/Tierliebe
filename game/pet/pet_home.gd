@@ -23,6 +23,8 @@ signal furniture_changed
 @export var size := Vector2(15.0, 11.0)
 
 var map: RoomMap
+## Schaut das Kind gerade nach ihm? Setzt der Raum.
+var is_visited := false
 ## Wer hier wohnt: ID, Tierart und Name.
 var profile: PetBook.Entry:
 	set(value):
@@ -35,9 +37,16 @@ var pet_name: String:
 
 
 ## Vor dem Einhaengen in den Baum: Tierart, Inventar und Shop kommen von aussen.
-func prepare(new_animal: AnimalData, state: GameState) -> void:
+func prepare(new_animal: AnimalData, state: GameState, entry: PetBook.Entry = null) -> void:
 	animal = new_animal
-	profile = state.book.first_of(animal.id, animal.nickname)
+	profile = entry if entry != null else state.book.first_of(animal.id, animal.nickname)
+	if animal.habits != null:
+		var habits := animal.habits.instantiate()
+		for habit: PetActivity in habits.get_children():
+			habits.remove_child(habit)
+			habit.owner = null
+			brain.add_activity(habit)
+		habits.free()
 	pet.animal = animal
 	for part: Node in [pet, rewards, care, feeding]:
 		part.set(&"inventory", state.inventory)
@@ -61,7 +70,20 @@ func connect_parts(camera: Camera3D) -> void:
 	pet.walker.room = map
 	pet.walker.ground = world.ground_height
 	furnishing.changed.connect(_on_furniture_changed)
+	var visit := brain.get_node_or_null(^"VisitPlayer")
+	if visit != null and visit.bond == null:
+		visit.bond = bond
 	care.sparkled.connect(effects.sparkle)
+
+
+## Wem das Zuhause gehoert, in dem es lebt; nur ein Mitbewohner im Aquarium nennt hier einen anderen.
+func host() -> PetHome:
+	return self
+
+
+## Alle, die dasselbe Zuhause teilen, es selbst eingeschlossen.
+func inmates() -> Array[PetHome]:
+	return [self]
 
 
 func _make_map() -> RoomMap:
@@ -108,7 +130,16 @@ func _arrange() -> void:
 ## Wo das Tier einem anderen am naechsten kommt, in den Koordinaten dieses Zuhauses. Jedes bleibt in seinem Zuhause;
 ## der Punkt darf deshalb auch ausserhalb liegen (PetWalker.go_near haelt es drinnen).
 func meeting_point(other: PetHome) -> Vector3:
-	var enclosure := other as Enclosure
+	if other.host() == host():
+		# Im selben Becken: in die Mitte zwischen beiden, jeder auf seiner Seite
+		var way := pet.model.position - other.pet.model.position
+		way.y = 0.0
+		way = way.normalized() if way.length() > 0.05 else Vector3.RIGHT * (1.0 if String(id) < String(other.id) else -1.0)
+		return (pet.model.position + other.pet.model.position) / 2.0 + way * (animal.eat_reach + other.animal.eat_reach) * 0.75
+	if is_enclosure():
+		# Wer frei herumlaeuft, kommt vors Gehege: dorthin schauen, wo er stehen wird
+		return to_local(other.pet.model.global_position if other.is_enclosure() else other.to_global(other.meeting_point(self)))
+	var enclosure := other.host() as Enclosure
 	if enclosure != null and enclosure.stands_in == furnishing and enclosure.piece_in_room() != null and not enclosure.is_away():
 		# Vor das Gehege, nicht hinein
 		var spot: Vector2 = world.beside(enclosure.piece_in_room(), 0.95).spot

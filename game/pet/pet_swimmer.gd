@@ -19,13 +19,15 @@ var _settle_from3 := Vector3.ZERO
 var _settle_pitch := 0.0
 ## Haltung am Ziel: Nase so weit nach oben (Bogenmass).
 var _nose_up := 0.0
+var _skeleton: Skeleton3D
+var _body_bone := -1
 
 var water: WaterMap:
 	get: return room as WaterMap
 
 
 func resting_height(at: Vector2) -> float:
-	return water.nearest_open(Vector3(at.x, water.depth * 0.5, at.y)).y if water != null else 0.0
+	return water.nearest_open(Vector3(at.x, water.in_layer(water.depth * 0.5), at.y)).y if water != null else 0.0
 
 
 ## Schwimmt genau dorthin. nose_up = Neigung am Ziel, etwa beim Fressen an der Oberflaeche.
@@ -47,7 +49,7 @@ func swim_to(to: Vector3, facing := NAN, exact := true, hurry := false, straight
 func go(to: Vector2, facing := NAN, exact := false, hurry := false, straight := false) -> void:
 	# Meist ungefaehr auf seiner Hoehe weiter, manchmal ganz woanders
 	var height := body.position.y + randf_range(-0.6, 0.6) if randf() < 0.6 else randf_range(water.lowest(), water.highest())
-	swim_to(water.nearest_open(Vector3(to.x, height, to.y)), facing, exact, hurry, straight)
+	swim_to(water.nearest_open(Vector3(to.x, water.in_layer(height), to.y)), facing, exact, hurry, straight)
 
 
 func go_near(toward: Vector3) -> void:
@@ -246,15 +248,25 @@ func _finish(ok: bool) -> void:
 	super(ok)
 
 
+## Wie weit sich der Koerper in der Animation gerade neigt und verschiebt, etwa beim Salto.
+func _body_tilt() -> Transform3D:
+	if _skeleton == null:
+		_skeleton = body.get_node(animal.skeleton_path)
+		_body_bone = _skeleton.find_bone(&"body")
+	var to_body := body.global_transform.affine_inverse() * _skeleton.global_transform
+	return to_body * _skeleton.get_bone_global_pose(_body_bone) * _skeleton.get_bone_global_rest(_body_bone).affine_inverse() * to_body.affine_inverse()
+
+
 ## Kein Teil des Fischs ragt durch Glas, Boden oder Oberflaeche.
 func _stay_in_water(delta: float) -> void:
 	var box := animal.body_box
 	var low := Vector3.ZERO
 	var high := Vector3.ZERO
 	var middle := box.get_center()
+	var tilt := _body_tilt()
 	for point: Vector3 in [Vector3(middle.x, 0, box.end.z), Vector3(box.position.x * 0.6, 0, box.position.z), Vector3(box.end.x * 0.6, 0, box.position.z),
 			Vector3(box.position.x, 0, 0.0), Vector3(box.end.x, 0, 0.0), Vector3(0, box.end.y, -0.2), Vector3(0, box.position.y, -0.2)]:
-		var turned := body.basis * point
+		var turned := body.basis * (tilt * point)
 		low = low.min(turned)
 		high = high.max(turned)
 	var half := water.size / 2.0

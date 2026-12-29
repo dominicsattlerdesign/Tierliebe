@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="AnimalData" format=3]
+
+[ext_resource type="Script" path="res://game/data/animal_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://animals/cory/cory.tscn" id="2"]
+[ext_resource type="Resource" path="res://game/data/habitats/aquarium.tres" id="3"]
+[ext_resource type="Texture2D" path="res://game/icons/pet_cory.png" id="4"]
+[ext_resource type="Texture2D" path="res://game/icons/fish_food_flakes.png" id="5"]
+[ext_resource type="PackedScene" path="res://game/aquarium/habits/cory.tscn" id="6"]
+
+[resource]
+script = ExtResource("1")
+id = &"cory"
+title = "Panzerwels"
+nickname = "Schnurri"
+name_ideas = Array[String](["Schnurri", "Krümel", "Moppi", "Bart", "Kiesel", "Wühli", "Pauli", "Knopf"])
+habitat = ExtResource("3")
+portrait = ExtResource("4")
+button_icons = Dictionary[StringName, Texture2D]({&"feed": ExtResource("5"), &"watch": ExtResource("4")})
+interactions = Array[StringName]([&"feed", &"watch", &"clean", &"water", &"gravel", &"light", &"sleep"])
+scene = ExtResource("2")
+skeleton_path = NodePath("Model/cory_rig/Skeleton3D")
+swims = true
+body_box = AABB(-0.29, -0.24, -0.5, 0.58, 0.66, 0.88)
+walk_radius = 0.31
+eat_reach = 0.38
+touch_zones = Dictionary[StringName, float]({&"head": 0.22, &"body": 0.24, &"tail_02": 0.14, &"fin_02": 0.15})
+head_zones = Array[StringName]([&"head"])
+asleep_pace = 0.3
+absence_pace = 0.6
+voice = &"blub"
+voice_pitch = 0.95
+habits = ExtResource("6")
+joins = &"goldfish"
+tank_space = 2
+from_ground = 0.27
+from_surface = 0.45
+layer = Vector2(0, 0.03)
+eats_from_ground = true
+collar_bone = &""
