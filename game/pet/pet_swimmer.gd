@@ -12,6 +12,8 @@ const LIFT_AT_ONCE := 1.5
 const PATIENCE := 1.5
 
 var _way: PackedVector3Array = []
+## Vorgegebener Weg, etwa durch einen Ring; leer = er sucht ihn selbst.
+var _course: PackedVector3Array = []
 var _target := Vector3.ZERO
 var _pitch := 0.0
 ## Laeuft gerade rise oder dive: wie weit insgesamt und wie viel davon schon.
@@ -33,6 +35,25 @@ var water: WaterMap:
 
 func resting_height(at: Vector2) -> float:
 	return water.nearest_open(Vector3(at.x, water.in_layer(water.depth * 0.5), at.y)).y if water != null else 0.0
+
+
+## Schwimmt genau diese Punkte ab.
+func swim_along(course: PackedVector3Array, hurry := false) -> void:
+	if is_busy():
+		_finish(false)
+	_course = course
+	swim_to(course[-1], NAN, false, hurry)
+
+
+## Der Weg von swim_along() hat sich verschoben; was schon hinter ihm liegt, bleibt dort.
+func bend(course: PackedVector3Array) -> void:
+	if _course.is_empty() or _way.size() > course.size():
+		return
+	_course = course
+	_target = course[-1]
+	_goal = Vector2(_target.x, _target.z)
+	for i in _way.size():
+		_way[i] = course[course.size() - _way.size() + i]
 
 
 ## Schwimmt genau dorthin. nose_up = Neigung am Ziel, etwa beim Fressen an der Oberflaeche.
@@ -69,6 +90,13 @@ func face(yaw: float) -> void:
 
 func _start() -> void:
 	_fit = 1.0
+	if not _course.is_empty():
+		_way = _course.duplicate()
+		if absf(_error3()) > TURN_IN_PLACE and not life.is_moving():
+			_begin_turn(_error3(), Phase.TURN)
+		else:
+			_set_out()
+		return
 	_way = PackedVector3Array([_target]) if _straight else water.find_way(body.position, _target)
 	if _here().distance_to(_goal) < (0.12 if _exact else CLOSE_ENOUGH) and _way.size() < 2:
 		_arrive()
@@ -271,6 +299,7 @@ func _left() -> float:
 
 
 func _finish(ok: bool) -> void:
+	_course = PackedVector3Array()
 	if not ok:
 		_nose_up = 0.0
 	super(ok)

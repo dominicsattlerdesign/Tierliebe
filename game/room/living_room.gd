@@ -92,8 +92,8 @@ func _ready() -> void:
 	hud.use_play(play)
 	guide.chosen.connect(func(item: ToyData) -> void:
 		# Wer gerade doest, wird fuer sein eigenes Spielzeug wach
-		if item != null and guide.toy.nest() != null and guide.toy.nest().care.is_asleep():
-			guide.toy.nest().care.wake())
+		if item != null and guide.toy.nest() != null and guide.toy.nest() == current.host() and current.care.is_asleep():
+			current.care.wake())
 	_keep_score()
 	furnishing.changed.connect(_read_ground)
 	toys.changed.connect(state.save_soon)
@@ -220,6 +220,7 @@ func visit(wanted: PetHome) -> void:
 	current.is_visited = true
 	state.visited = current
 	sounds.visited = current
+	toys.visited = current.host() as Enclosure
 	hud.use_home(current)
 	hud.hand.use_home(current)
 	hud.decorator.use_home(current)
@@ -253,7 +254,7 @@ func _read_ground() -> void:
 			enclosures.append(other)
 	toys.ground.read(furnishing, enclosures)
 	for enclosure in enclosures:
-		if not enclosure.open_above and not enclosure is Aquarium:
+		if not enclosure.open_above:
 			toys.read_home(enclosure)
 	toys.look_again()
 

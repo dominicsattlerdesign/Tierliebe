@@ -20,6 +20,10 @@ enum Kind { LURE, BALL, DRAG }
 @export var catch_text := ""
 ## Sieht in der Hand anders aus als am Boden, etwa die Angel.
 @export var held_model: PackedScene
+## Haengt nicht an einer Schnur, sondern sitzt fest am Stab.
+@export var stiff := false
+## So viele Luftblasen kommen je Sekunde heraus, wenn man es im Wasser haelt; schnell bewegt sind es mehr.
+@export var blows := 0.0
 ## Tierart -> wie sie damit spielt. Wer fehlt, spielt nicht damit.
 @export var styles: Dictionary[StringName, PlayStyle] = {}
 @export_group("Muenzen")

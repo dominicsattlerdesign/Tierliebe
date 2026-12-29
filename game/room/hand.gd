@@ -122,7 +122,7 @@ func _take_toy() -> bool:
 	if guide.is_holding():
 		return true
 	var ray := _ray_to(guide)
-	var found := guide.toy_under(ray[0], ray[1], home)
+	var found := guide.toy_under(ray[0], ray[1], home.host())
 	if found == null:
 		return false
 	if found == guide.toy:

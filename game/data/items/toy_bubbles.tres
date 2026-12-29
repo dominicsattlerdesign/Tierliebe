@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="ToyData" format=3]
+
+[ext_resource type="Script" path="res://game/data/toy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/aquarium/toy_bubbles.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/toy_bubbles.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/aquarium/toy_bubbles_held.glb" id="4"]
+[ext_resource type="Script" path="res://game/data/play_style.gd" id="s"]
+[ext_resource type="Resource" path="res://game/data/styles/bubbles_goldfish.tres" id="s_goldfish"]
+[ext_resource type="Resource" path="res://game/data/styles/bubbles_guppy.tres" id="s_guppy"]
+[ext_resource type="Resource" path="res://game/data/styles/bubbles_platy.tres" id="s_platy"]
+[ext_resource type="Resource" path="res://game/data/styles/bubbles_neon.tres" id="s_neon"]
+[ext_resource type="Resource" path="res://game/data/styles/bubbles_cory.tres" id="s_cory"]
+[ext_resource type="Resource" path="res://game/data/styles/bubbles_betta.tres" id="s_betta"]
+
+[resource]
+script = ExtResource("1")
+id = &"toy_bubbles"
+title = "Blasenstab"
+description = "Daraus steigen große Blasen auf. Fische lassen sie gern zerplatzen."
+category = 3
+price = 40
+model = ExtResource("2")
+icon = ExtResource("3")
+effects = Dictionary[StringName, float]({&"joy": 20.0, &"affection": 4.0})
+habitat = &"aquarium"
+kind = 0
+girth = 0.28
+hover = 0.5
+hint = "Blasenstab – Zieh ihn durchs Wasser, dann kommen viele Blasen."
+catch_text = "%s hat eine Blase zerplatzt!"
+held_model = ExtResource("4")
+stiff = true
+blows = 1.5
+styles = Dictionary[StringName, ExtResource("s")]({&"goldfish": ExtResource("s_goldfish"), &"guppy": ExtResource("s_guppy"), &"platy": ExtResource("s_platy"), &"neon": ExtResource("s_neon"), &"cory": ExtResource("s_cory"), &"betta": ExtResource("s_betta")})
+coins_catch = 3

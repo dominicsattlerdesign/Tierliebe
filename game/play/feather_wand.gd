@@ -10,6 +10,10 @@ const DAMPING := 6.5
 
 ## In der Voliere: Der Stab kommt von vorn durchs Gitter statt von oben.
 var is_low := false
+## Sitzt fest am Stab, etwa ein Ring: keine Schnur, der Stab geht senkrecht nach oben aus dem Wasser.
+var is_stiff := false
+## Dorthin schaut dann die Oeffnung, waagerecht.
+var axis := Vector3.RIGHT
 ## Wo die Feder ist.
 var lure := Vector3.ZERO
 
@@ -65,6 +69,19 @@ func flick(speed: Vector3) -> void:
 func follow(to: Vector3, toward_child: Vector3, delta: float, held_at := Vector3.INF) -> void:
 	delta = minf(delta, 0.04)
 	_clock += delta
+	if is_stiff:
+		var before := lure
+		lure = lure.lerp(to + Vector3.UP * 0.03 * sin(_clock * 1.7), 1.0 - exp(-12.0 * delta))
+		_speed = _speed.lerp((lure - before) / maxf(delta, 0.001), 1.0 - exp(-7.0 * delta))
+		# Fast quer zum Blick: So sieht das Kind die Fische hindurchschwimmen und den Ring trotzdem rund
+		axis = (toward_child.cross(Vector3.UP) * -0.9 + toward_child * 0.42).normalized()
+		# Unter Wasser zieht es den Stab beim Bewegen etwas schraeg
+		var up := (Vector3.UP + (_speed * 0.05).limit_length(0.22)).normalized()
+		_feather.transform = Transform3D(Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, atan2(axis.x, axis.z)), lure)
+		_rod.transform = _feather.transform
+		for piece in _string:
+			piece.visible = false
+		return
 	_tip = _tip.lerp(to + Vector3.UP * STRING, 1.0 - exp(-11.0 * delta))
 	if held_at != Vector3.INF:
 		lure = lure.lerp(held_at, 1.0 - exp(-18.0 * delta))

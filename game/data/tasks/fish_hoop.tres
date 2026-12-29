@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TaskData" format=3]
+
+[ext_resource type="Script" path="res://game/data/task_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/toy_hoop.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"fish_hoop"
+title = "Schwimmschule"
+description = "Lass Fische dreimal durch den Ring schwimmen."
+icon = ExtResource("2")
+size = 1
+group = &"play2"
+deed = &"caught"
+item = &"toy_hoop"
+target = 3.0

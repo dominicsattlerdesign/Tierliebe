@@ -24,8 +24,10 @@ var latest: LooseToy:
 var item: ItemData:
 	get: return latest.item if latest != null else null
 
-## Lebensraum -> Boden dort.
-var _inside: Dictionary[StringName, ToyGround] = {}
+## Das geschlossene Zuhause, das man gerade besucht. Gibt es zwei der gleichen Art (Aquarien), wird hier gespielt.
+var visited: Enclosure
+## Zuhause -> Boden dort.
+var _inside: Dictionary[Enclosure, ToyGround] = {}
 ## Aus dem Spielstand, aber das Zuhause dazu steht noch nicht.
 var _waiting: Array[Dictionary] = []
 var _nudge_in := -1.0
@@ -34,11 +36,10 @@ var _nudge_to := Vector3.ZERO
 
 ## Ein geschlossenes Zuhause ist da oder wurde umgeraeumt.
 func read_home(home: Enclosure) -> void:
-	var which := home.animal.habitat.id
-	if not _inside.has(which):
-		_inside[which] = ToyGround.new()
-	_inside[which].read_home(home)
-	var stored := _waiting.filter(func(entry: Dictionary) -> bool: return ground_for(Catalog.find(StringName(str(entry.id)))) != null)
+	if not _inside.has(home):
+		_inside[home] = ToyGround.new()
+	_inside[home].read_home(home)
+	var stored := _waiting.filter(func(entry: Dictionary) -> bool: return _ground_of(entry) != null)
 	for entry: Dictionary in stored:
 		_waiting.erase(entry)
 		_put_back(entry)
@@ -48,7 +49,23 @@ func read_home(home: Enclosure) -> void:
 func ground_for(which: ItemData) -> ToyGround:
 	if which == null or not which is ToyData or which.habitat in [ItemData.ANYWHERE, &"living_room"]:
 		return ground
-	return _inside.get(which.habitat)
+	if _inside.has(visited) and visited.animal.habitat.id == which.habitat:
+		return _inside[visited]
+	for home in _inside:
+		if home.animal.habitat.id == which.habitat:
+			return _inside[home]
+	return null
+
+
+## Wo etwas aus dem Spielstand lag; null = das Zuhause steht noch nicht.
+func _ground_of(entry: Dictionary) -> ToyGround:
+	var which := Catalog.find(StringName(str(entry.id)))
+	if not entry.has("home"):
+		return ground_for(which)
+	for home in _inside:
+		if String(home.id) == str(entry.home) and which.fits_habitat(home.animal.habitat.id):
+			return _inside[home]
+	return null
 
 
 func has_toy() -> bool:
@@ -67,10 +84,14 @@ func find(which: ItemData) -> LooseToy:
 
 
 ## Holt ein Spielzeug ins Zimmer; liegt es schon irgendwo, dann genau dieses.
-func bring(which: ItemData, at: Vector3) -> LooseToy:
+func bring(which: ItemData, at: Vector3, on := ground_for(which)) -> LooseToy:
 	var toy := find(which)
+	if toy != null and toy.ground != on:
+		# Es liegt noch im anderen Becken
+		put_away(toy)
+		toy = null
 	if toy == null:
-		toy = LooseToy.new(which, ground_for(which))
+		toy = LooseToy.new(which, on)
 		toy.landed.connect(func() -> void:
 			landed.emit()
 			changed.emit())
@@ -134,7 +155,10 @@ func _process(delta: float) -> void:
 
 func to_save() -> Dictionary:
 	return {"lying": _waiting + lying.map(func(toy: LooseToy) -> Dictionary:
-		return {"id": String(toy.item.id), "x": snappedf(toy.position.x, 0.001), "z": snappedf(toy.position.z, 0.001), "yaw": snappedf(rad_to_deg(toy.rotation.y), 0.1)})}
+		var entry := {"id": String(toy.item.id), "x": snappedf(toy.position.x, 0.001), "z": snappedf(toy.position.z, 0.001), "yaw": snappedf(rad_to_deg(toy.rotation.y), 0.1)}
+		if toy.nest() != null:
+			entry["home"] = String(toy.nest().id)
+		return entry)}
 
 
 ## Bis Prototyp 34 gab es nur ein Spielzeug: {id, x, z}.
@@ -146,13 +170,13 @@ func from_save(saved: Dictionary) -> void:
 		var stored := Catalog.find(StringName(str(entry.get("id", "")))) if entry is Dictionary else null
 		if stored == null or stored.category != ItemData.Category.TOY or stored is FurnitureData:
 			continue
-		if ground_for(stored) == null:
+		if _ground_of(entry) == null:
 			_waiting.append(entry)
 		else:
 			_put_back(entry)
 
 
 func _put_back(entry: Dictionary) -> void:
-	var toy := bring(Catalog.find(StringName(str(entry.id))), Vector3.ZERO)
+	var toy := bring(Catalog.find(StringName(str(entry.id))), Vector3.ZERO, _ground_of(entry))
 	toy.rotation.y = deg_to_rad(float(entry.get("yaw", 0.0)))
 	toy.position = Vector3(float(entry.get("x", 0.0)), toy.rest_height(), float(entry.get("z", 0.0)))

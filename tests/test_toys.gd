@@ -12,7 +12,7 @@ var _save := "user://test_t%d.json" % OS.get_process_id()
 
 
 func _initialize() -> void:
-	var parts: Array[Callable] = [_test_hand, _test_ground, _test_reactions, _test_moods, _test_coins, _test_tasks, _test_small_homes]
+	var parts: Array[Callable] = [_test_hand, _test_ground, _test_reactions, _test_moods, _test_coins, _test_tasks, _test_small_homes, _test_fish]
 	var wanted := OS.get_cmdline_user_args()
 	for i in parts.size():
 		if wanted.is_empty() or str(i + 1) in wanted:
@@ -138,7 +138,7 @@ func _test_hand() -> void:
 	_check("Federangel" in tiles and "Spielball" in tiles and "Spielzeugmaus" in tiles, "Inventar zeigt das Spielzeug (%s)" % ", ".join(tiles))
 	for habitat: StringName in [&"living_room", &"cat_corner", &"guinea_pen", &"hamster_cage", &"aviary", &"aquarium"]:
 		var sold := Catalog.in_category(ItemData.Category.TOY, habitat).filter(func(item: ItemData) -> bool: return item is ToyData)
-		_check(sold.size() == (0 if habitat == &"aquarium" else 7 if habitat in [&"hamster_cage", &"aviary"] else 5), "%s: %d Spielzeuge zum Selberfuehren im Shop" % [habitat, sold.size()])
+		_check(sold.size() == (2 if habitat == &"aquarium" else 7 if habitat in [&"hamster_cage", &"aviary"] else 5), "%s: %d Spielzeuge zum Selberfuehren im Shop" % [habitat, sold.size()])
 	room.rig.set_view(0, 40, 9)
 	await _wait(3.0)
 	for data: ToyData in [Catalog.find(FEATHER), Catalog.find(MOUSE), Catalog.find(BALL)]:
@@ -889,3 +889,116 @@ func _play_inside(room: LivingRoom, home: Enclosure, id: StringName) -> void:
 		_check(top > 1.0, "%s: geht auch nach oben (%.1f)" % [id, top])
 	else:
 		_check(top < ToyGround.LIFT_OVER + data.girth + 0.05, "%s: bleibt am Boden (%.1f)" % [id, top])
+
+
+# --- 8: Aquarium -----------------------------------------------------------------------------------------------------
+
+func _test_fish() -> void:
+	print("Fische spielen mit")
+	var room := await _open_room([&"goldfish"])
+	for pet: StringName in [&"neon", &"guppy", &"betta"]:
+		room.state.shop.buy(Catalog.find(StringName("pet_" + pet)))
+		await _wait(0.2)
+	var hoop := Catalog.find(&"toy_hoop") as ToyData
+	var wand := Catalog.find(&"toy_bubbles") as ToyData
+	_check(room.state.inventory.owns(&"toy_hoop"), "der Goldfisch bringt den Schwimmring mit")
+	room.state.shop.buy(wand)
+	for animal in [&"goldfish", &"guppy", &"platy", &"neon", &"cory", &"betta"]:
+		var data: AnimalData = load("res://game/data/animals/%s.tres" % animal)
+		_check(&"play" in data.interactions and hoop.styles.has(animal) and wand.styles.has(animal), "%s hat den Knopf und spielt mit beidem" % data.title)
+	var tank := room.home_of(&"goldfish") as Aquarium
+	var betta := room.home_of(&"betta") as Aquarium
+	_check(room.hud.tray.inventory.owned(ItemData.Category.TOY, &"aquarium").size() == 2, "im Aquarium gibt es nur Wasserspielzeug")
+	for fish in [tank, room.home_of(&"neon"), betta]:
+		room.visit(fish)
+		await _play_in_water(room, fish, hoop)
+	room.visit(tank)
+	await _play_in_water(room, tank, wand)
+	# Groesseres Becken: Es geht weiter
+	room.state.shop.buy(Catalog.find(&"tank_large"))
+	room.state.inventory.equip(Catalog.find(&"tank_large"))
+	await _wait(1.0)
+	room.hand().hold(hoop)
+	_check(room.guide.toy.ground.size == tank.size and tank.tank.id == &"tank_large", "auch im grossen Becken")
+	room.guide._goal = Vector2(-1.0, 0.9)
+	await _wait(1.0)
+	_check(room.guide.lay_down(), "Ablegen auf dem Kies")
+	var lying := room.toys.find(hoop)
+	await _wait(0.4)
+	_check(lying.position.y > 0.2, "es sinkt langsam (%.2f)" % lying.position.y)
+	_check(await _until(8.0, func() -> bool: return lying.is_resting()) and lying.position.y < 0.05, "und liegt dann am Boden")
+	# Beim Kampffisch genommen, zieht es dorthin um
+	room.visit(betta)
+	var from := room.guide.to_local(lying.global_position + Vector3(0, 0.6, 0.6))
+	_check(room.guide.toy_under(from, (room.guide.to_local(lying.global_position) - from).normalized(), betta) == null, "vom anderen Becken aus nicht zu greifen")
+	room.hand().hold(hoop)
+	_check(room.guide.toy.nest() == betta and room.toys.lying.filter(func(toy: LooseToy) -> bool: return toy.item == hoop).size() == 1, "der Ring wechselt das Becken, statt sich zu verdoppeln")
+	_check(not room.play.can_reach(tank, room.guide.toy) and not room.play._notices(room.play.player_of(tank), room.guide.toy), "die Fische im anderen Becken bemerken ihn nicht")
+	await _wait(1.0)
+	room.guide.finish()
+	var there := room.toys.find(hoop)
+	await _until(8.0, func() -> bool: return there.is_resting())
+	var spot := there.spot()
+	await _close_room(room)
+	room = await _open_room()
+	await _until(10.0, func() -> bool: return room.toys.find(hoop) != null)
+	there = room.toys.find(hoop)
+	_check(there != null and there.nest() == room.home_of(&"betta") and there.spot().distance_to(spot) < 0.02, "liegt nach dem Neustart im selben Becken")
+	await _close_room(room)
+
+
+func _play_in_water(room: LivingRoom, home: PetHome, data: ToyData) -> void:
+	for fish in home.inmates():
+		var player := room.play.player_of(fish)
+		player.interest = 1.0
+		player.is_bored = false
+		for need: StringName in [&"energy", &"hunger"]:
+			fish.needs.set_value(need, 95.0)
+		fish.needs.set_value(&"joy", 50.0)
+	var got := {"rounds": 0, "catches": 0, "others": 0}
+	var on_round := func(who: PetHome, _toy: ToyData, _hit: bool) -> void: got.rounds += int(who == home)
+	var on_catch := func(who: PetHome, _toy: ToyData) -> void:
+		got.catches += int(who == home)
+		got.others += int(who.host() != home.host())
+	room.play.round_done.connect(on_round)
+	room.play.caught.connect(on_catch)
+	room.hand().hold(data)
+	var toy := room.guide.toy
+	var tank := home.host() as Aquarium
+	_check(toy != null and toy.nest() == tank, "%s im Becken von %s" % [data.title, home.pet_name])
+	var coins := room.state.inventory.coins
+	var outside := 0
+	var dry := 0
+	var inside_things := 0
+	var most_at_once := 0
+	var i := 0
+	while i < 40 * 30 or i < 120 * 30 and (got.catches == 0 or got.rounds == 0):
+		i += 1
+		var t := i / 30.0
+		if fmod(t, 9.0) < 3.5:
+			var target := Vector3(cos(t * 0.9) * tank.size.x * 0.6, 1.4 + sin(t * 0.6) * 1.6, 0.7)
+			var eye := Vector3(1.0, 3.2, 11.0)
+			room.guide.point_at(eye, (target - eye).normalized())
+		await process_frame
+		var at := room.guide.bait(toy)
+		outside += int(absf(at.x) > tank.size.x / 2.0 - 0.7 or absf(at.z) > tank.size.y / 2.0 - 0.6 or at.y > tank.water.depth - 0.6 or at.y < 0.3)
+		inside_things += int(toy.ground.blocks.any(func(block: ToyGround.Block) -> bool: return block.apart(toy.spot()) <= 0.0 and toy.position.y < block.top - 0.08))
+		var passing := 0
+		for fish in home.inmates():
+			var here := fish.pet.model.position
+			dry += int(absf(here.x) > tank.size.x / 2.0 or absf(here.z) > tank.size.y / 2.0 or here.y > tank.water.depth or here.y < 0.0)
+			passing += int((room.play.player_of(fish).activity as ChaseInWater).is_passing)
+		most_at_once = maxi(most_at_once, passing)
+	room.play.round_done.disconnect(on_round)
+	room.play.caught.disconnect(on_catch)
+	room.guide.put_away()
+	_check(outside == 0 and inside_things == 0, "%s: bleibt im Wasser und geht durch keine Deko (%d, %d)" % [data.title, outside, inside_things])
+	_check(dry == 0, "alle Fische bleiben im Becken")
+	_check(got.catches >= 1 and got.rounds >= 1 and got.others == 0, "%s mit %s: %d geschafft, %d Runden" % [home.pet_name, data.title, got.catches, got.rounds])
+	_check(room.state.inventory.coins > coins and home.needs.value(&"joy") > 52.0, "Muenzen (+%d) und Freude (%.0f)" % [room.state.inventory.coins - coins, home.needs.value(&"joy")])
+	if data == Catalog.find(&"toy_hoop"):
+		_check(most_at_once == 1, "immer nur einer im Ring")
+	else:
+		_check(not tank.bubbles._slow.is_empty(), "Blasen steigen auf")
+	await _wait(1.0)
+	_check(not home.inmates().any(func(fish: PetHome) -> bool: return (room.play.player_of(fish).activity as ChaseInWater).is_passing), "nach dem Wegraeumen schwimmt keiner mehr an")

@@ -72,13 +72,13 @@ func _keep_fresh(toy: LooseToy) -> void:
 	_fresh_until = _clock + FRESH
 
 
-## Ein Tier zieht ein. Kennt kein Spielzeug seine Art, spielt es nicht mit (Fische).
+## Ein Tier zieht ein. Kennt kein Spielzeug seine Art, spielt es nicht mit.
 func add_home(home: PetHome) -> void:
 	if not Catalog.all().any(func(item: ItemData) -> bool: return item is ToyData and item.styles.has(home.animal.id)):
 		return
 	var player := Player.new()
 	player.home = home
-	player.activity = ChaseToy.new()
+	player.activity = ChaseInWater.new() if home.animal.swims else ChaseToy.new()
 	player.activity.name = "ChaseToy"
 	player.activity.home = home
 	player.activity.play = self
@@ -107,7 +107,7 @@ func bait_in(home: PetHome, toy: LooseToy) -> Vector3:
 func can_reach(home: PetHome, toy: LooseToy) -> bool:
 	if toy.nest() != null:
 		# An der Schnur kommt er ueberall heran; auf einem Moebel liegt es unerreichbar
-		return toy.nest() == home and not home.is_away() and (toy.ground.air > 0.0 or toy.ground.height_at(toy.spot(), toy.radius()) < 0.05)
+		return toy.nest() == home.host() and not home.is_away() and (toy.ground.air > 0.0 or toy.ground.height_at(toy.spot(), toy.radius()) < 0.05)
 	var there: PetHome = toys.ground.enclosure_at(toy.spot())
 	if home.is_away():
 		return there == null and toy.position.y < 0.3
@@ -122,7 +122,7 @@ func _notices(player: Player, toy: LooseToy) -> bool:
 	if data == null or not data.styles.has(home.animal.id):
 		return false
 	if toy.nest() != null:
-		return toy.nest() == home
+		return toy.nest() == home.host()
 	var far := toys.to_local(home.pet.model.global_position).distance_to(toy.position)
 	return far < data.notice * (1.7 if home.is_visited else 1.0) or can_reach(home, toy) and home.is_enclosure()
 

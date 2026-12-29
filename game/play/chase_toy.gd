@@ -361,15 +361,7 @@ func _swoop() -> bool:
 			play.struck(home, toy, true, _tiring())
 			home.effects.sparkle(&"star", _bait(), 3)
 	flyer.via = Vector3.INF
-	_hit = struck
-	if is_instance_valid(toy):
-		if not struck:
-			play.struck(home, toy, false, _tiring())
-		for need in toy.item.effects:
-			needs.add(need, toy.item.effects[need] * SHARE * (1.0 if struck else 0.5))
-	needs.add(&"energy", -ENERGY)
-	if struck:
-		pet.react(&"happy", 5.0)
+	_count(struck)
 	return not cancelled
 
 
@@ -484,15 +476,21 @@ func _strike(what: Dictionary) -> bool:
 				_react_of_toy(what)
 		await brain.ticked
 	pet.walker.hop = 0.0
+	_count(struck)
+	return not cancelled
+
+
+## Der Versuch ist vorbei: Freude, Muehe und was PlayTime davon wissen muss. Ein Treffer ist dort schon gemeldet.
+func _count(struck: bool) -> void:
 	_hit = struck
-	if is_instance_valid(toy) and not struck:
-		play.struck(home, toy, false, _tiring())
-	for need in toy.item.effects if is_instance_valid(toy) else {}:
-		needs.add(need, toy.item.effects[need] * SHARE * (1.0 if struck else 0.5))
+	if is_instance_valid(toy):
+		if not struck:
+			play.struck(home, toy, false, _tiring())
+		for need in toy.item.effects:
+			needs.add(need, toy.item.effects[need] * SHARE * (1.0 if struck else 0.5))
 	needs.add(&"energy", -ENERGY)
 	if struck:
 		pet.react(&"happy", 5.0)
-	return not cancelled
 
 
 func _tiring() -> float:

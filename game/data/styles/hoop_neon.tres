@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="PlayStyle" format=3]
+
+[ext_resource type="Script" path="res://game/data/play_style.gd" id="1"]
+[ext_resource type="Script" path="res://game/data/play_move.gd" id="2"]
+
+[sub_resource type="Resource" id="watch"]
+script = ExtResource("2")
+id = &"watch"
+steps = PackedStringArray("near:1.0", "watch:1.0")
+weight = 0.4
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+id = &"look"
+steps = PackedStringArray("near:1.0", "clip:inspect")
+weight = 0.5
+
+[sub_resource type="Resource" id="through"]
+script = ExtResource("2")
+id = &"through"
+steps = PackedStringArray("through")
+weight = 1.8
+
+[sub_resource type="Resource" id="salto"]
+script = ExtResource("2")
+id = &"salto"
+steps = PackedStringArray("through", "clip:joy")
+weight = 0.6
+special = "%s schwimmt durch den Ring und schlägt einen Salto!"
+
+[sub_resource type="Resource" id="twice"]
+script = ExtResource("2")
+id = &"twice"
+steps = PackedStringArray("through", "through")
+weight = 1.0
+special = "%s schwimmt gleich zweimal hindurch!"
+
+[sub_resource type="Resource" id="follow"]
+script = ExtResource("2")
+id = &"follow"
+steps = PackedStringArray("follow:3")
+weight = 0.5
+
+[resource]
+script = ExtResource("1")
+keen = 0.95
+alone = false
+notices = "%s flitzt sofort herbei!"
+moves = Array[ExtResource("2")]([SubResource("watch"), SubResource("look"), SubResource("through"), SubResource("salto"), SubResource("twice"), SubResource("follow")])

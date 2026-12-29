@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="PlayStyle" format=3]
+
+[ext_resource type="Script" path="res://game/data/play_style.gd" id="1"]
+[ext_resource type="Script" path="res://game/data/play_move.gd" id="2"]
+
+[sub_resource type="Resource" id="watch"]
+script = ExtResource("2")
+id = &"watch"
+steps = PackedStringArray("near:1.0", "watch:1.0")
+weight = 0.4
+
+[sub_resource type="Resource" id="pop"]
+script = ExtResource("2")
+id = &"pop"
+steps = PackedStringArray("pop:1")
+weight = 1.6
+
+[sub_resource type="Resource" id="three"]
+script = ExtResource("2")
+id = &"three"
+steps = PackedStringArray("pop:3")
+weight = 0.8
+special = "%s lässt drei Blasen hintereinander platzen!"
+
+[sub_resource type="Resource" id="blow"]
+script = ExtResource("2")
+id = &"blow"
+steps = PackedStringArray("near:0.9", "clip:bubbles")
+weight = 0.5
+special = "%s pustet selbst Blasen!"
+
+[sub_resource type="Resource" id="joy"]
+script = ExtResource("2")
+id = &"joy"
+steps = PackedStringArray("clip:joy")
+weight = 0.3
+
+[sub_resource type="Resource" id="follow"]
+script = ExtResource("2")
+id = &"follow"
+steps = PackedStringArray("follow:3")
+weight = 0.4
+
+[resource]
+script = ExtResource("1")
+keen = 0.8
+alone = false
+notices = "%s hat die Blasen entdeckt!"
+moves = Array[ExtResource("2")]([SubResource("watch"), SubResource("pop"), SubResource("three"), SubResource("blow"), SubResource("joy"), SubResource("follow")])

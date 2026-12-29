@@ -194,6 +194,10 @@ und einen Eintrag in `GameState.parts`. Gekauftes wird sofort gespeichert; Gegen
 alles rechnet in dessen eigenen Metern (`ToyGround.read_home`, `ToyBox.ground_for`). Eine `LURE` lässt sich in der Voliere auch nach oben
 führen; der Schritt `swoop` lässt einen Vogel hindurchfliegen. `is_low` an `FeatherWand` legt den Stab schräg durchs Gitter.
 
+**Fürs Aquarium:** `habitat` auf `aquarium`, Art `LURE`, `stiff = true` (fester Stab ohne Schnur). `blows` lässt Blasen aufsteigen. Fische
+spielen mit `ChaseInWater`; zusätzliche Schritte sind `through` (durch den Ring), `pop:3` (Blasen zerplatzen) und `follow:3`. Gibt es zwei
+Becken, liegt ein Spielzeug immer in dem, das man besucht (`ToyBox.visited`).
+
 ### Tagesaufgabe
 
 Eine `.tres` in `game/data/tasks` mit Skript `task_data.gd`: welche Tat zählt (`deeds.gd`), wie oft, mit welchem Tier oder Gegenstand.

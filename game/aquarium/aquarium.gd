@@ -39,6 +39,7 @@ var _glow := ShaderMaterial.new()
 var _filter_due := 0.0
 var _stone_due := 0.0
 var _chest_due := 6.0
+var _wand_due := 0.0
 ## Blasen aus dem Maul, die noch kommen: [Zeitpunkt, Fisch].
 var _mouth_bubbles: Array[Array] = []
 ## Fische, die beim Besitzer des Beckens eingezogen sind.
@@ -350,6 +351,14 @@ static func lure(at: Vector3, fish: PetHome) -> void:
 		fish.brain._requested = look
 		fish.brain.interrupt()
 	fish.brain.request(^"Investigate")
+
+
+## Aus dem Blasenstab des Kindes steigen grosse, langsame Blasen auf, die Fische zerplatzen lassen.
+func blow_from(at: Vector3, per_second: float, delta: float) -> void:
+	_wand_due -= delta * per_second
+	if _wand_due <= 0.0:
+		_wand_due = randf_range(0.7, 1.3)
+		bubbles.blow(at, 1, 0.14, 0.33, randf_range(0.34, 0.48))
 
 
 # --- Leben im Becken -------------------------------------------------------------------------------------------------

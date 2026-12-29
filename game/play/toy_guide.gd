@@ -2,7 +2,7 @@ class_name ToyGuide
 extends Node3D
 ## Die Hand des Kindes am Spielzeug: nimmt es auf, fuehrt es durchs Zimmer, wirft es und legt es ab. Weiss nichts von
 ## Tieren und nichts von Maus oder Finger; RoomHand sagt nur, wohin gezeigt wird. Orte im Wohnzimmer; mit Spielzeug fuer
-## Kaefig oder Voliere legt sich dieser Knoten dorthin und rechnet in deren Metern.
+## Kaefig, Voliere oder Aquarium legt sich dieser Knoten dorthin und rechnet in deren Metern.
 
 ## Ein Spielzeug ist dran; null = keins mehr.
 signal chosen(item: ToyData)
@@ -112,6 +112,7 @@ func _grab() -> void:
 	if item().held_model != null and _wand == null:
 		_wand = FeatherWand.new(item().held_model)
 		_wand.is_low = toy.ground.air > 0.0
+		_wand.is_stiff = item().stiff
 		add_child(_wand)
 		_wand.start_at(toy.position + Vector3.UP * 0.3)
 	toy.visible = _wand == null
@@ -216,6 +217,11 @@ func _release() -> void:
 		_wand = null
 
 
+## Wohin die Oeffnung eines Rings schaut, in der Welt.
+func axis_in_world() -> Vector3:
+	return (global_basis * (_wand.axis if _wand != null else Vector3.RIGHT)).normalized()
+
+
 ## Ein Tier hat danach geschlagen oder laesst es los.
 func flick(speed: Vector3) -> void:
 	if _wand != null:
@@ -276,6 +282,8 @@ func _move(delta: float) -> void:
 		toy.rotation.y = lerp_angle(toy.rotation.y, atan2(moved.x, moved.y) + 0.12 * sin(_clock * 17.0), 1.0 - exp(-12.0 * delta))
 	if _wand != null:
 		_wand.follow(Vector3(next.x, y + item().hover, next.y), _toward_child(), delta)
+		if item().blows > 0.0 and toy.ground.is_water():
+			(toy.nest() as Aquarium).blow_from(_wand.lure, item().blows * (1.0 + minf(toy.pace, 2.5) * 0.6), delta)
 
 
 ## Der naechste Punkt auf dem Weg um ein hohes Moebel; INF = freie Bahn.
@@ -321,4 +329,4 @@ func _show_marker() -> void:
 	var size := maxf(item().girth * 1.5, 0.17) * (1.0 + 0.05 * sin(_clock * 4.0))
 	_marker_look.albedo_color = Color(FREE if free else BLOCKED, 0.9)
 	_marker.scale = Vector3(size, size * 0.25, size)
-	_marker.position = Vector3(toy.position.x, toy.ground.height_at(toy.spot(), item().girth, toy.position.y + 0.02) + 0.055, toy.position.z)
+	_marker.position = Vector3(toy.position.x, toy.ground.height_at(toy.spot(), item().girth, toy.position.y + 0.02) + (0.055 if not toy.ground.is_water() else 0.13), toy.position.z)

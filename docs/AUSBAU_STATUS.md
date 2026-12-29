@@ -178,7 +178,25 @@ Geprüft mit `tests/test_toys.gd` (sechs Teile) und allen früheren Prüfungen. 
   Stupsen gaben bisher keine Freude
 - **Unverändert:** alle Tiermodelle und Animationen
 
-Geprüft mit `tests/test_toys.gd` (siebter Teil) und allen früheren Prüfungen. Auf dem Handy nicht gemessen.
+Geprüft mit `tests/test_toys.gd` (siebter Teil) und allen früheren Prüfungen. Läuft auf dem Handy laut Test flüssig.
+
+## Fische spielen mit (Prototyp 37)
+
+![Der Goldfisch schwimmt durch den Ring](bilder/spielen_fisch_ring.png)
+
+![Fische jagen Blasen](bilder/spielen_fisch_blasen.png)
+
+- **Knopf „Spielen“ bei allen sechs Fischarten**, auch im Becken des Kampffischs. Zwei Spielzeuge, die man von oben ins Wasser hält; sie
+  folgen dem Finger auch nach oben und unten
+- **Schwimmring** (35 Münzen, der erste kommt mit neuen Aquarien): Die Fische nehmen Anlauf und schwimmen hindurch, auch zweimal oder mit
+  Salto. Bei mehreren kommt einer nach dem anderen dran
+- **Blasenstab** (40): Bunte Blasen steigen auf, schneller bewegt sind es mehr. Die Fische schwimmen hin und lassen sie platzen
+- **Es bleibt drin:** kein Fisch und kein Spielzeug verlässt das Becken; abgelegt sinkt es langsam auf den Kies. Bei zwei Becken wandert es
+  in das, das man gerade besucht
+- **Münzen, Lust, Speichern:** dieselben Regeln wie bei allem Spielzeug; zwei neue Tagesaufgaben (jetzt 24)
+- **Unverändert:** alle Tiermodelle und Animationen
+
+Geprüft mit `tests/test_toys.gd` (achter Teil) und allen früheren Prüfungen. Auf dem Handy nicht gemessen.
 
 ## Architektur in Kürze
 
@@ -191,5 +209,5 @@ Geprüft mit `tests/test_toys.gd` (siebter Teil) und allen früheren Prüfungen.
 | `PetBook`, `Relationships` | arbeiten nur mit IDs, brauchen für neue Tiere nichts |
 | `ToyData`, `PlayStyle`, `PlayMove` | ein Spielzeug und wie jede Tierart damit spielt; neue brauchen nur `.tres`-Dateien |
 | `ToyGuide`, `ToyGround`, `LooseToy` | Hand, Boden mit Hindernissen, Bewegung des Spielzeugs |
-| `PlayTime`, `ChaseToy` | wer etwas entdeckt und Lust hat; was es dann tut |
+| `PlayTime`, `ChaseToy`, `ChaseInWater` | wer etwas entdeckt und Lust hat; was es dann tut |
 | `Deeds`, `CoinBook`, `DailyTasks` | was geschah, was es wert ist (einzige Stelle, die Münzen verdienen lässt), Tagesaufgaben |

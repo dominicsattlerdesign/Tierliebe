@@ -484,8 +484,60 @@ def bit_treat():
     return [cut(STAR * .19, .06, mat("plush_bit", "F0708A"), bevel=.018, k=2)]
 
 
+def _hoop(turn, center, r=.66):
+    """Bunter Schwimmring mit Streifen und Herz. turn dreht (x, y, 0) in die gewuenschte Ebene."""
+    parts = []
+    for k in range(8):
+        a = np.linspace(k * np.pi / 4, (k + 1) * np.pi / 4, 7)
+        parts.append(tube([turn(np.cos(q) * r, np.sin(q) * r, 0) + center for q in a], .070, mat("plain_hoop%d" % (k % 2), (CORAL, CREAM)[k % 2]), n=14, k=2))
+    for k in range(8):
+        q = k * np.pi / 4
+        parts.append(ball(.165, mat("plain_hoopknob", GOLD), turn(np.cos(q) * r, np.sin(q) * r, 0) + center, n=(14, 10)))
+    return parts
+
+
+def _grip(at, along):
+    along = np.array(along, float)
+    at = np.array(at, float)
+    return [tube([at, at + along * .42], .052, mat("fabric_grip", TEAL), n=12, k=1), ball(.15, mat("plain_knob", GOLD), at + along * .46, n=(14, 10))]
+
+
+def toy_hoop():
+    """Schwimmring am Stab, flach auf dem Boden liegend."""
+    flat = lambda x, y, z: np.array([x, y, z])
+    return _hoop(flat, np.array([-.25, 0, .085])) + [tube([(.41, 0, .085), (.95, 0, .06)], .036, mat("wood_stick", "C08A54"), n=10, k=1)] + _grip((.88, 0, .06), (1, 0, 0))
+
+
+def toy_hoop_held():
+    """In der Hand: "lure" ist der Ring um den Ursprung (Oeffnung nach vorn), "rod" der Stab nach oben aus dem Wasser."""
+    up = lambda x, y, z: np.array([x, z, y])
+    return {"lure": _hoop(up, np.zeros(3)), "rod": [tube([(0, 0, .68), (0, 0, 2.7)], .036, mat("wood_stick", "C08A54"), n=10, k=1)] + _grip((0, 0, 2.6), (0, 0, 1))}
+
+
+def _blower(turn, center):
+    """Kleiner Doppelring mit Perlen, aus dem die Blasen kommen."""
+    r = .20
+    parts = [tube([turn(np.cos(q) * r, np.sin(q) * r, 0) + center for q in np.linspace(0, 2 * np.pi, 24, False)], .042, mat("plain_blower", TEAL), True, n=12)]
+    for k, c in enumerate((GOLD, CORAL, CREAM, GOLD, CORAL)):
+        q = np.pi / 2 + (k + 1) * np.pi / 3
+        parts.append(ball(.105, mat("plain_bead%d" % (k % 3), c), turn(np.cos(q) * (r + .055), np.sin(q) * (r + .055), 0) + center, n=(12, 8)))
+    return parts
+
+
+def toy_bubbles():
+    """Blasenstab, flach auf dem Boden liegend, mit zwei Blasen."""
+    flat = lambda x, y, z: np.array([x, y, z])
+    clear = mat("glass_blob", "BFEAF2", .45)
+    return _blower(flat, np.array([-.42, 0, .06])) + [tube([(-.20, 0, .06), (.50, 0, .06)], .034, mat("wood_stick", "C08A54"), n=10, k=1)] + _grip((.40, 0, .06), (1, 0, 0)) + [ball(.17, clear, (-.62, .16, .27), n=(16, 12)), ball(.11, clear, (-.36, .02, .36), n=(14, 10))]
+
+
+def toy_bubbles_held():
+    up = lambda x, y, z: np.array([x, z, y])
+    return {"lure": _blower(up, np.zeros(3)), "rod": [tube([(0, 0, .22), (0, 0, 2.9)], .034, mat("wood_stick", "C08A54"), n=10, k=1)] + _grip((0, 0, 2.8), (0, 0, 1))}
+
+
 ROOM = [tank_small, tank_medium, tank_large, tank_premium, tank_betta]
 INSIDE = [deco_stones, deco_cave, deco_castle, deco_chest, deco_coral, deco_shells, plant_elodea, plant_small, plant_large, plant_floating,
-          filter_simple, filter_premium, light_simple, light_color, bubbler, sponge, glass_magnet, pebble,
+          filter_simple, filter_premium, light_simple, light_color, bubbler, sponge, glass_magnet, pebble, toy_hoop, toy_hoop_held, toy_bubbles, toy_bubbles_held,
           gravel_white, gravel_color, gravel_dark, gravel_sand, fish_food_simple, fish_food_flakes, fish_food_premium, fish_food_treat,
           bit_simple, bit_flakes, bit_premium, bit_treat]

@@ -9,6 +9,8 @@ signal bounced(speed: float)
 const GRAVITY := 7.0
 ## In den kleinen Metern eines Kaefigs faellt es sonst wie in Zeitlupe.
 const GRAVITY_INSIDE := 15.0
+## Im Wasser sinkt es langsam zu Boden.
+const SINKS := 1.1
 
 var item: ItemData
 var ground: ToyGround
@@ -82,6 +84,8 @@ func _process(delta: float) -> void:
 
 
 func _fly(delta: float) -> void:
+	if ground.is_water():
+		speed = Vector3(speed.x, maxf(speed.y + GRAVITY_INSIDE * delta - 4.0 * delta, -SINKS), speed.z)
 	speed.y -= (GRAVITY if nest() == null else GRAVITY_INSIDE) * delta
 	var next := position + speed * delta
 	var bottom := position.y - rest_height()

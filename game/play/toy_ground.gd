@@ -2,7 +2,7 @@ class_name ToyGround
 extends RefCounted
 ## Der Boden, wie ihn ein Spielzeug sieht: das Zimmer, die oben offenen Gehege als Stufen und alle Moebel als Kloetze.
 ## Alle Orte in den Koordinaten des Wohnzimmers. Hand (ToyGuide) und rollendes Spielzeug (LooseToy) fragen beide hier.
-## Geschlossene Zuhause (Hamsterkaefig, Voliere) haben einen eigenen, in ihren eigenen Metern (read_home).
+## Geschlossene Zuhause (Hamsterkaefig, Voliere, Aquarium) haben einen eigenen, in ihren eigenen Metern (read_home).
 
 ## Darueber hebt die Hand das Spielzeug hinweg; um Hoeheres muss es herum.
 const LIFT_OVER := 0.95
@@ -48,6 +48,8 @@ var hanging: Array[Block] = []
 var home: Enclosure
 ## So hoch darf Spielzeug an der Schnur steigen; 0 = es bleibt dicht ueber dem Boden.
 var air := 0.0
+## Abstand zu den Waenden, laengs X und Z. Im Wasser braucht es daneben noch Platz fuer einen Fisch.
+var margin := Vector2.ONE * WALL
 
 ## Wege um alles, was zu hoch zum Hinwegheben ist.
 var _around: RoomMap
@@ -78,12 +80,17 @@ func read(furnishing: Furnishing, enclosures: Array[Enclosure]) -> void:
 func read_home(new_home: Enclosure) -> void:
 	home = new_home
 	size = home.size
-	air = (home as Aviary).height - 0.75 if home is Aviary else 0.0
+	air = 0.0
+	if home is Aviary:
+		air = (home as Aviary).height - 0.75
+	elif home is Aquarium:
+		air = (home as Aquarium).water.depth - 0.8
+		margin = Vector2(1.25, 0.85)
 	blocks.clear()
 	hanging.clear()
 	var tall := []
 	for piece in home.furnishing.placed:
-		if piece.data.flat:
+		if piece.data.flat or piece.data.floats:
 			continue
 		var is_up := piece.data.is_up()
 		var block := _add(piece.spot, piece.data.footprint, piece.yaw, piece.bounds.end.y)
@@ -93,8 +100,15 @@ func read_home(new_home: Enclosure) -> void:
 			hanging.append(block)
 		elif block.top > LIFT_OVER:
 			tall.append([block.center, block.half * 2.0, block.yaw])
+	for fixed: Array in home.furnishing.reserved:
+		_add(fixed[0], fixed[1], fixed[2], fixed[3])
+		tall.append(fixed.slice(0, 3))
 	_around = RoomMap.new(size, 0.2)
 	_around.set_obstacles(tall)
+
+
+func is_water() -> bool:
+	return home is Aquarium
 
 
 ## Was der Hand in dieser Hoehe im Weg ist und nicht ueberflogen werden kann.
@@ -132,7 +146,7 @@ func _add(center: Vector2, footprint: Vector2, yaw: float, top: float) -> Block:
 
 
 func keep_inside(at: Vector2) -> Vector2:
-	var limit := size / 2.0 - Vector2.ONE * WALL
+	var limit := size / 2.0 - margin
 	return at.clamp(-limit, limit)
 
 
