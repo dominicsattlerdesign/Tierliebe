@@ -7,6 +7,10 @@ signal watched(other: PetHome)
 
 ## Tierart, die es spannend findet.
 @export var neighbour: StringName
+## Weitere; von allen, die da sind, sucht es sich jedes Mal eins aus.
+@export var also: Array[StringName] = []
+## Damit meldet es sich, wenn drueben nichts los ist.
+@export var call_clip: StringName = &"wheek"
 @export var pause := 40.0
 ## So lange schaut es hoechstens zu.
 @export var patience := 14.0
@@ -17,6 +21,9 @@ var homes: Array[PetHome] = []
 
 var _quiet_until := 20.0
 var _heard_until := 0.0
+var _heard: PetHome
+## Wem es als Naechstes zuschaut.
+var _chosen: PetHome
 var _clock := 0.0
 
 
@@ -26,7 +33,8 @@ func _process(delta: float) -> void:
 
 ## Ein Ton von nebenan macht es neugierig.
 func hear(from: PetHome) -> void:
-	if from.animal.id == neighbour:
+	if _is_interesting(from):
+		_heard = from
 		_heard_until = _clock + 6.0
 		_quiet_until = minf(_quiet_until, _clock + 1.0)
 
@@ -41,6 +49,7 @@ func wish() -> float:
 func run() -> void:
 	_quiet_until = _clock + pause
 	var other := _neighbour()
+	_chosen = null
 	if other == null:
 		return
 	pet.react(&"curious", 8.0)
@@ -67,7 +76,7 @@ func _look_on(other: PetHome) -> void:
 			greeted = true
 			var lively := _is_lively(other)
 			pet.react(&"happy", 5.0)
-			await perform(&"joy" if lively and not needs.is_low(&"joy") else &"wheek" if randf() < 0.5 else &"sniff")
+			await perform(&"joy" if lively and not needs.is_low(&"joy") else call_clip if randf() < 0.5 else &"sniff")
 			left -= 3.0
 	if not cancelled:
 		needs.add(&"joy", 4.0)
@@ -79,10 +88,20 @@ func _is_lively(other: PetHome) -> bool:
 
 
 func _neighbour() -> PetHome:
-	for other in homes:
-		if other.animal.id == neighbour:
-			return other
-	return null
+	if _clock < _heard_until and _is_there(_heard):
+		return _heard
+	if not _is_there(_chosen):
+		var there := homes.filter(func(other: PetHome) -> bool: return _is_interesting(other) and _is_there(other))
+		_chosen = null if there.is_empty() else there.pick_random()
+	return _chosen
+
+
+func _is_interesting(other: PetHome) -> bool:
+	return other != home and (other.animal.id == neighbour or other.animal.id in also)
+
+
+func _is_there(other: PetHome) -> bool:
+	return is_instance_valid(other) and other.pet.life != null and other.pet.life.posture != &"sleep"
 
 
 func _spot_of(other: PetHome) -> Vector2:

@@ -67,6 +67,15 @@ func perform(clip: StringName) -> bool:
 	return await act_done()
 
 
+## Wie perform(), nur bewegt es sich dabei (siehe PetClimber.move_along).
+func perform_moving(clip: StringName, course: Callable) -> bool:
+	if cancelled:
+		return false
+	(pet.walker as PetClimber).move_along(clip, course)
+	var ok: bool = await pet.walker.finished
+	return ok and not cancelled
+
+
 ## Wartet, bis der eben begonnene Auftritt (auch Fressen und Trinken) vorbei ist.
 func act_done() -> bool:
 	var patience := 7.0

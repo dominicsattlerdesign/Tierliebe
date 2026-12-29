@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MeetingData" format=3]
+
+[ext_resource type="Script" path="res://game/data/meeting_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cat_fish_window"
+animal_a = &"cat"
+animal_b = &"goldfish"
+from_value = 0.0
+to_value = 100.0
+weight = 1.0
+gain = 3.0
+steps_a = Array[String](["go", "look", "meet", "clip:peek", "sit", "mood:warm", "wait:6"])
+steps_b = Array[String](["go", "look", "meet", "clip:inspect", "mood:warm", "clip:bubbles", "wait:1"])
+tells = "%a schaut verträumt zu, wie %b Blasen macht."

@@ -68,7 +68,8 @@ func _process(delta: float) -> void:
 	_clock += delta
 	if current != null:
 		current.seconds += delta
-		var together := current.seconds < 2.0 or current.a.brain.is_doing(^"Meet") or current.b.brain.is_doing(^"Meet")
+		# Wer noch eine Bewegung zu Ende bringt, kommt gleich
+		var together := current.seconds < 2.0 or [current.a, current.b].any(func(home: PetHome) -> bool: return home.brain.is_doing(^"Meet") or home.brain.is_about_to(^"Meet"))
 		if not together or current.seconds > LONGEST:
 			current.break_off()
 		return

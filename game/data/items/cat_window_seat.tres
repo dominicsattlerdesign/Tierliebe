@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/cat_window_seat.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/cat/cat_window_seat.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"cat_window_seat"
+title = "Fensterliege"
+description = "Der beste Platz, um nach draußen zu schauen."
+category = 5
+price = 95
+icon = ExtResource("3")
+habitat = &"cat_corner"
+model = ExtResource("2")
+effects = Dictionary[StringName, float]({&"joy": 8.0})
+footprint = Vector2(2.0, 1.95)
+role = &"climb"
+optional = true
+perches = Array[Vector3]([Vector3(-0.4, 0.89, 0.6), Vector3(0, 1.74, -0.34)])
+perches_flat = true

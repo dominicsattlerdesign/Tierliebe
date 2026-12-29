@@ -40,6 +40,8 @@ func connect_parts(camera: Camera3D) -> void:
 	super(camera)
 	if feeding is CageFeeding:
 		(feeding as CageFeeding).map = map
+	if pet.walker is PetClimber:
+		(pet.walker as PetClimber).pieces = func() -> Array[Furnishing.Placed]: return furnishing.placed
 	# Das Tier ist kleiner im Bild, als seine eigenen Meter vermuten lassen
 	var quality := pet.model.get_node_or_null(^"FurQuality") as FurQuality
 	if quality != null:
@@ -211,7 +213,7 @@ func looks_through(screen: Furnishing.Placed, eye: Vector3) -> bool:
 func _on_furniture_changed() -> void:
 	super()
 	# Steht das Tier jetzt mitten in einem Moebel, rueckt es daneben
-	if brain.current != null and not map.is_free(pet.spot()) and map.door_of(pet.spot()) == Vector2.INF:
+	if brain.current != null and not pet.walker.is_perched() and not map.is_free(pet.spot()) and map.door_of(pet.spot()) == Vector2.INF:
 		pet.place(map.nearest_free(pet.spot()), pet.model.rotation.y)
 		brain.interrupt()
 

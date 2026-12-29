@@ -21,7 +21,7 @@ static var _heights: Dictionary[StringName, Vector2] = {}
 @export var hangs := false
 ## Haken, an denen es haengt.
 @export var hooks: Array[Vector3] = []
-## Sitzplaetze fuer Voegel: Oberkante der Stange. Stangen laufen laengs X.
+## Sitzplaetze fuer Voegel: Oberkante der Stange. Stangen laufen laengs X. Fuer Kletterer: der Weg hinauf, Stufe fuer Stufe.
 @export var perches: Array[Vector3] = []
 ## Die Sitzplaetze sind flach (Brett, Sofalehne): Die Zehen greifen nicht, und der Schwanz haengt nicht herab.
 @export var perches_flat := false
@@ -93,6 +93,8 @@ func heights() -> Vector2:
 		var box := PropLook.bounds(node)
 		node.free()
 		var top := INF if hangs else box.end.y
+		for solid in solids:
+			top = maxf(top, solid.end.y)
 		for perch in perches:
 			top = maxf(top, perch.y + (HEADROOM_IN_ROOM if habitat == &"living_room" or role == &"aviary" else HEADROOM))
 		_heights[id] = Vector2(box.position.y if is_up() else 0.0, top)

@@ -105,6 +105,15 @@ func was_placed() -> void:
 	pass
 
 
+## Sitzt es gerade oben auf einem Moebel?
+func is_perched() -> bool:
+	return false
+
+
+func _follow_ground(delta: float) -> void:
+	body.position.y = move_toward(body.position.y, ground.call(body.position), delta * 0.35)
+
+
 static func yaw_to(from: Vector2, to: Vector2) -> float:
 	return atan2(to.x - from.x, to.y - from.y)
 
@@ -162,7 +171,7 @@ func _process(delta: float) -> void:
 		next = room.keep_inside(next)
 		body.position.x = next.x
 		body.position.z = next.y
-	body.position.y = move_toward(body.position.y, ground.call(body.position), delta * 0.35)
+	_follow_ground(delta)
 	if _phase == Phase.IDLE:
 		return
 	_time += delta

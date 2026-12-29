@@ -17,7 +17,7 @@ game/
   room/       Wohnzimmer: living_room (verdrahtet alles), room_shell, room_map, furnishing, decorator, feeding_place, toy_box, hand, follow_camera,
               room_shell baut den Raum, surface_maker Tapeten und Böden,
               see_through (Möbel vor dem Tier werden durchscheinend), room_sounds (alle Töne)
-              enclosure (Gehege als Möbel im Zimmer), hamster_cage.tscn, guinea_pen.tscn, cage_feeding (Napf und Tränke als Möbel)
+              enclosure (Gehege als Möbel im Zimmer), hamster_cage.tscn, guinea_pen.tscn, cat_corner.tscn, cage_feeding (Napf und Tränke als Möbel)
   ui/         Oberfläche: hud, item_panel (Shop und Inventar), tray, need_badge, friends_panel, name_dialog, name_tags, look (Farben und Formen)
   props/      prop_look: gemeinsame Materialien aller Dinge
   models/, icons/, audio/, fonts/   erzeugte Modelle, Symbole und Töne, Schrift Fredoka (OFL)
@@ -26,6 +26,7 @@ tools/render_icons.gd   rendert die Symbole aus den 3D-Modellen
 tools/make_sounds.py   erzeugt alle Töne und die Musik (nur numpy)
 tests/test_game.gd   prüft die Spielregeln, tests/test_hamster_home.gd alles rund um den Hamster,
                      tests/test_guinea_home.gd alles rund um das Meerschweinchen,
+                     tests/test_cat_home.gd alles rund um die Katze (Teile 1 bis 4 auch gleichzeitig),
                      tests/test_goldfish_home.gd alles rund um den Goldfisch, tests/test_parrot_home.gd um den Papagei,
                      tests/test_friends.gd die Freundschaften der Tiere, tests/test_names_room.gd Namen, Zimmergröße und Umzug,
                      tests/test_free_flight.gd den Freiflug (Teile 1 bis 4 auch gleichzeitig),
@@ -83,6 +84,10 @@ Das stillt nur den kleinen Hunger, satt wird es am Napf. Wohnt nebenan ein Hamst
 schaut ihm zu (`WatchNeighbour`); Töne des Hamsters machen es neugierig, ein schlafender Hamster hat seine Ruhe. Beide bleiben
 immer in ihren eigenen Gehegen, ihre Sachen passen nicht ins jeweils andere.
 
+**Katze:** gibt es im Tier-Shop für 420 Münzen, zusammen mit der Katzenecke. „Kratzen“ schickt sie an Säule, Brett oder Stamm
+(`Scratch`), „Klettern“ hinauf auf ein Möbel (`Climb`); wie sie hinaufkommt, regelt `PetClimber`. Ans Spielzeug schleicht sie sich an
+(`stalk.gd`). Die Nachbarn schaut sie sich von ihrer Ecke aus an, gern von oben, und antwortet auf Töne. Sie verlässt ihr Podest nie.
+
 ## Bedürfnisse
 
 Alle Werte laufen von 0 bis 100, und **100 ist immer gut** (satt, wach, sauber). Der volle Ring heißt also: alles bestens.
@@ -132,6 +137,9 @@ Fisch schwimmen darf; `floats` = liegt auf dem Wasser; Rolle `hide` = Höhle, `a
 **Ding für den Käfig** ebenso, mit `habitat = &"hamster_cage"`; Modelle in `propkit/hamster.py`, gebaut in Hamster-Metern.
 `entrance` ist der Abstand der Tür von der Mitte (Häuser, Räder), `passage` der Abstand der Tunnelöffnungen, `play_clip` die Animation am Spielzeug.
 Fürs Meerschweinchen: `habitat = &"guinea_pen"`, Modelle in `propkit/guinea.py`, `role = &"hay"` für Raufen.
+Für die Katze: `habitat = &"cat_corner"`, Modelle in `propkit/cat.py`. `perches` sind die Plätze vom untersten zum obersten: bis einen
+Meter Höhe springt sie, liegt schon der erste höher, klettert sie vorn am Stamm hinauf. `play_clip` `scratch` oder `knead` mit `use_from`
+macht ein Möbel zum Kratzplatz.
 
 **Ding für die Voliere** ebenso, mit `habitat = &"aviary"`; Modelle in `propkit/aviary.py`, gebaut in Papageien-Metern. `perches` sind
 Sitzplätze, `hangs` und `hooks` hängen es an die Decke.

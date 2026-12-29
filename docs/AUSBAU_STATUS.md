@@ -6,7 +6,7 @@
 | 2 | Papagei: Freiflug, Landeplätze, Sitz- und Kletterdinge | fertig (Prototyp 29) |
 | 3 | Aquarium: fünf neue Fischarten, Haltungsregeln | fertig (Prototyp 30) |
 | 4 | Langhaar-Meerschweinchen mit eigenem Gehege, Namen nur beim Antippen | fertig (Prototyp 31) |
-| 5 | Katze mit eigenem Bereich | offen |
+| 5 | Katze mit eigenem Bereich | fertig (Prototyp 33) |
 
 ## Phase 1
 
@@ -96,11 +96,33 @@ Sekunde auf dem Handy.
 
 Geprüft mit `tests/test_loading.gd`. Auf dem Handy nicht gemessen.
 
+## Phase 5
+
+![Katzenecke](bilder/katzenecke.png)
+
+![Klettern, Kratzen, Schlafen, Spielen](bilder/katze_klettern.png)
+
+- **Modell:** silbergrau getigert mit grünen Augen, Fell, Wimpern und Mund wie beim Polarfuchs, eigenes Skelett, 65 Animationen;
+  neu dabei: Liegen, Einrollen, Schleichen, Springen, Klettern, Kratzen, Treteln, Tatzeln, Schnurren und Miauen. Quelle:
+  `blender_src/cat/`
+- **Katzenecke:** 3,4 mal 3 Meter Podest am zweiten Fenster, ohne Zaun; die Katze verlässt es nicht, und der Papagei landet dort nicht
+- **Shop:** 420 Münzen; 24 Artikel nur für die Katzenecke, alle Möbel lassen sich aufstellen und wieder wegräumen
+- **Klettern:** auf Kratzbäume, Fensterliege und Kletterwand Stufe um Stufe, am Kletterstamm hinauf; oben sitzen, liegen, schlafen
+- **Pflege:** Füttern, Trinken, Streicheln, Bürsten, Spielen, Kratzen, Klettern, Schlafen; sechs Bedürfnisse wie bei den anderen
+- **Nachbarn:** beobachtet Papagei, Goldfisch, Hamster, Meerschweinchen und Fuchs von ihrer Ecke aus und antwortet auf Töne;
+  gejagt wird nur Spielzeug
+- **Freundschaft:** sieben eigene Begegnungen, jeder bleibt dabei in seinem Bereich
+- **Für alle Tiere:** Worum man ein Tier bittet, lässt es nicht mehr für einen kleinen Schluck Wasser liegen (`pet_brain.gd`)
+
+Geprüft mit `tests/test_cat.gd`, `tests/test_cat_home.gd` und allen früheren Prüfungen. Nicht gemessen: Bilder pro Sekunde auf
+dem Handy.
+
 ## Architektur in Kürze
 
 | Teil | Wie es weitergeht |
 |---|---|
 | `PetHome` / `Enclosure` | je Tier ein Zuhause; Meerschweinchen und Katze benutzen dasselbe |
 | `PetFlyer`, `FlightMap` | fliegen in Voliere und Zimmer; jedes Möbel mit `perches` ist ein Landeplatz, auch für spätere Vögel |
+| `PetClimber` | springt und klettert auf jedes Möbel mit `perches`; ein Tier braucht dafür nur `climbs = true` und die Clips |
 | `Aquarium`, `TankMate` | ein Becken mit mehreren Bewohnern; `PetHome.host()` und `inmates()` gelten für jedes Tier |
 | `PetBook`, `Relationships` | arbeiten nur mit IDs, brauchen für neue Tiere nichts |

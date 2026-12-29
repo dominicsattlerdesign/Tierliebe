@@ -2,11 +2,12 @@
 
 Ein Baby-Polarfuchs lebt in deinem Wohnzimmer: füttern, tränken, streicheln, bürsten, spielen, schlafen legen, einkaufen und einrichten.
 Im Tier-Shop gibt es dazu einen Hamster mit Käfig, ein Langhaar-Meerschweinchen mit
-Gehege, einen Goldfisch mit Aquarium, fünf weitere Fischarten und einen Papagei mit Voliere.
+Gehege, eine Katze mit eigener Katzenecke, einen Goldfisch mit Aquarium, fünf weitere Fischarten und einen Papagei mit Voliere.
 Der Papagei darf frei durchs Zimmer fliegen. Die Tiere begegnen sich von selbst und schließen Freundschaft.
 
 ![Wohnzimmer](docs/bilder/wohnzimmer.png)
 ![Hamsterkäfig](docs/bilder/hamsterkaefig.png)
+![Katzenecke](docs/bilder/katzenecke.png)
 ![Aquarium](docs/bilder/aquarium_gemeinsam.png)
 ![Freiflug](docs/bilder/freiflug_vogelbaum.png)
 
@@ -86,6 +87,8 @@ godot --headless --fixed-fps 30 --path . --script res://tests/test_goldfish_home
 ```bash
 godot --headless --path . --script res://tests/test_hamster.gd
 godot --headless --path . --script res://tests/test_guinea_pig.gd
+godot --headless --fixed-fps 30 --path . --script res://tests/test_cat.gd
+godot --headless --fixed-fps 30 --path . --script res://tests/test_cat_home.gd
 godot --headless --fixed-fps 30 --path . --script res://tests/test_goldfish.gd
 ```
 

@@ -22,7 +22,7 @@ func _initialize() -> void:
 	var start := Time.get_ticks_msec()
 	panel.open(true, ItemData.Category.PET, ItemPanel.PETS)
 	print("  geoeffnet in %d ms" % (Time.get_ticks_msec() - start))
-	_check(pets.size() == 9, "neun Tiere zu kaufen")
+	_check(pets.size() == 10, "zehn Tiere zu kaufen")
 	_check(pets.all(func(item: PetItemData) -> bool: return not ResourceLoader.has_cached(item.animal().scene_path)), "der Shop laedt kein einziges Tiermodell")
 	var before := panel._grid.get_child(0)
 	room.state.inventory.earn(1)

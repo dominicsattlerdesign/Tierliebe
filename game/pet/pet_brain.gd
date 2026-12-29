@@ -7,6 +7,8 @@ signal activity_changed(activity: PetActivity)
 
 ## So viel dringender muss etwas sein, damit das Tier mittendrin aufhoert.
 const INTERRUPT_LEAD := 0.35
+## Ein Wunsch des Kindes zaehlt mindestens so viel: Grosser Hunger geht vor, ein kleiner Schluck Wasser kann warten.
+const ASKED_HOLDS := 0.35
 
 @export var pet: Pet
 @export var world: PetWorld
@@ -76,6 +78,11 @@ func is_doing(activity: NodePath) -> bool:
 	return current != null and current == get_node_or_null(activity)
 
 
+## Kommt das als Naechstes, sobald die laufende Bewegung zu Ende ist?
+func is_about_to(activity: NodePath) -> bool:
+	return _requested != null and _requested == get_node_or_null(activity)
+
+
 func _process(delta: float) -> void:
 	ticked.emit(delta)
 	_check_in -= delta
@@ -83,7 +90,9 @@ func _process(delta: float) -> void:
 		_check_in = 1.0
 		if current.can_be_interrupted() and not current.cancelled and _requested == null:
 			var best := _best()
-			if best != current and _wish(best) > _wish(current) + INTERRUPT_LEAD:
+			# Worum das Kind gebeten hat, laesst es nur fuer etwas Dringendes liegen
+			var holds := maxf(_wish(current), ASKED_HOLDS) if _asked_for else _wish(current)
+			if best != current and _wish(best) > holds + INTERRUPT_LEAD:
 				interrupt()
 
 

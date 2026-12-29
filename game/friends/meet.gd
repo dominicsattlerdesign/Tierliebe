@@ -3,7 +3,8 @@ extends PetActivity
 ## Begegnet einem anderen Tier: spielt die Schritte aus MeetingData. Meetings gibt dieses Verhalten jedem Tier von
 ## aussen mit; es ist fuer alle Tierarten dasselbe.
 
-const PATIENCE := 26.0
+## So lange wartet es (Sekunden), bis das andere durch sein Gehege herangelaufen ist.
+const PATIENCE := 50.0
 
 var home: PetHome
 var gaze: GazeLayer

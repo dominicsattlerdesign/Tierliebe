@@ -127,6 +127,32 @@ def guinea_pig():
     save("hay", mix(2.8, [(.30 + i * .16, noise(.17, 1800, 8000) * np.sin(np.pi * t_(.17) / .17) ** 1.4 * v) for i, v in enumerate((.5, .9, 1, .6))] + [(1.1 + i / 5, noise(.06, 900, 3600) * env(t_(.06), .003, .014) * v) for i, v in enumerate(rng.uniform(.5, 1, 8))]), .13)
 
 
+def cat():
+    # Katze: helles Maunzen eines Kaetzchens, tiefes Schnurren, Krallen auf Sisal
+    def meow(f, s, v=1., top=1.55):
+        t = t_(s)
+        k = np.interp(t, np.linspace(0, s, 6), (1, 1.25, top, top * .97, 1.2, .92))
+        ph = 2 * np.pi * np.cumsum(f * k * (1 + .012 * np.sin(2 * np.pi * 6.5 * t))) / SR
+        mouth = np.sin(np.pi * np.clip(t / s, 0, 1)) ** .8                     # Der Mund geht auf: mehr Obertoene
+        x = np.sin(ph) + (.15 + .50 * mouth) * np.sin(2 * ph) + .32 * mouth * np.sin(3 * ph) + .12 * mouth * np.sin(4 * ph)
+        return (x + .04 * noise(s, 1500, 5000)) * np.sin(np.pi * np.clip(t / s, 0, 1)) ** .55 * v
+    def brr(f, s, v=1.):
+        t = t_(s)
+        return gliss((f, f * 1.3, f * 1.5), s, .04) * (.55 + .45 * np.sin(2 * np.pi * 26 * t)) * v
+    save("meow_happy_1", mix(.55, [(0, brr(520, .20)), (.21, meow(620, .30))]), .17)
+    save("meow_happy_2", meow(680, .34, top=1.4), .16)
+    save("meow_happy_3", mix(.62, [(0, brr(480, .18, .8)), (.24, brr(560, .24))]), .17)
+    save("meow_sad", mix(1.3, [(0, meow(600, .95, top=1.35))]), .16)
+    save("meow_yawn", meow(520, .85, top=1.25), .09)
+    save("meow_call", mix(1.3, [(.22, meow(610, .70))]), .18)
+    s = 3.6
+    t = t_(s)
+    puff = np.clip(np.sin(2 * np.pi * 25 * t), 0, 1) ** 1.6                    # 25 Stoesse je Sekunde, im Ein- und Ausatmen
+    breath = .35 + .65 * np.abs(np.sin(np.pi * t / 1.2)) ** .7
+    save("purr", (noise(s, 60, 420) * 1.2 + .5 * np.sin(2 * np.pi * 75 * t)) * puff * breath * np.clip(t / .4, 0, 1) * np.clip((s - t) / .5, 0, 1), .20)
+    save("scratch", mix(3.6, [(.62 + i * .295, noise(.20, 1400, 5200) * (1 + .7 * np.sin(2 * np.pi * 70 * t_(.20))) * np.sin(np.pi * t_(.20) / .20) ** 1.2 * v) for i, v in enumerate(rng.uniform(.6, 1, 8))]), .13)
+
+
 def goldfish():
     # Goldfisch: blubbernde, runde Laute; dazu Blasen, Tropfen und das Wischen auf der Scheibe
     def blub(f0, f1, s, v=1.):
@@ -285,3 +311,4 @@ hamster()  # zuletzt, damit der Zufall fuer Musik und Fuchs gleich bleibt
 goldfish()
 parrot()
 guinea_pig()
+cat()

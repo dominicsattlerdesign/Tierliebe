@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/cat_tree_big.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/cat/cat_tree_big.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"cat_tree_big"
+title = "Großer Kratzbaum"
+description = "Drei Etagen, ganz oben ein Korb mit Ohren."
+category = 5
+price = 150
+icon = ExtResource("3")
+habitat = &"cat_corner"
+model = ExtResource("2")
+effects = Dictionary[StringName, float]({&"joy": 9.0})
+footprint = Vector2(2.15, 1.8)
+role = &"climb"
+optional = true
+perches = Array[Vector3]([Vector3(-0.52, 0.71, 0.32), Vector3(0.52, 1.38, 0.1), Vector3(-0.2, 2.05, -0.32)])
+perches_flat = true

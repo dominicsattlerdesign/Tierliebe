@@ -39,7 +39,9 @@ func _ready() -> void:
 
 
 func feed(item: ItemData) -> bool:
-	if world.feeding.has_food():
+	if world.feeding is CageFeeding and world.feeding.food_bowl_item() == null:
+		said.emit("Stell erst einen Napf auf.")
+	elif world.feeding.has_food():
 		said.emit(_word(&"still_food"))
 	elif needs.value(&"hunger") > 92.0:
 		said.emit("%s ist pappsatt." % pet_name)
@@ -53,6 +55,9 @@ func feed(item: ItemData) -> bool:
 
 
 func give_water() -> void:
+	if world.feeding is CageFeeding and world.feeding.water_bowl_item() == null:
+		said.emit("Stell erst einen Wassernapf auf.")
+		return
 	world.feeding.fill_water()
 	poured.emit(&"water")
 	sparkled.emit(&"star", world.feeding.water_position() + Vector3.UP * 0.2, 3)
@@ -90,6 +95,26 @@ func use_toys() -> void:
 ## Laesst es am Heu zupfen.
 func offer_hay() -> void:
 	_send(^"NibbleHay", &"hay", "Stell erst eine Heuraufe auf.")
+
+
+## Schickt es an den Kratzbaum oder ans Kratzbrett.
+func scratch() -> void:
+	_ask_to(^"Scratch", "Stell erst etwas zum Kratzen auf.")
+
+
+## Schickt es hinauf auf ein Moebel.
+func climb() -> void:
+	_ask_to(^"Climb", "Stell erst etwas zum Klettern auf.")
+
+
+func _ask_to(activity: NodePath, missing: String) -> void:
+	if not brain.find(activity).is_possible():
+		said.emit(missing)
+	elif needs.is_low(&"energy"):
+		said.emit("%s ist zu müde dafür." % pet_name)
+	else:
+		brain.find(activity).ask()
+		brain.request(activity)
 
 
 ## Setzt es auf die Schaukel.

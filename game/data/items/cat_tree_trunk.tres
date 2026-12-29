@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/cat_tree_trunk.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/cat/cat_tree_trunk.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"cat_tree_trunk"
+title = "Kletterstamm"
+description = "Ein echter Baumstamm. Hier wird geklettert und gekratzt!"
+category = 5
+price = 120
+icon = ExtResource("3")
+habitat = &"cat_corner"
+model = ExtResource("2")
+effects = Dictionary[StringName, float]({&"joy": 9.0})
+footprint = Vector2(1.4, 1.4)
+role = &"climb"
+optional = true
+perches = Array[Vector3]([Vector3(0, 1.86, -0.1)])
+perches_flat = true
+use_from = 1.25
+play_clip = &"scratch"

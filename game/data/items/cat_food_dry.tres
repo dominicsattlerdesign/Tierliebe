@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/data/item_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/cat_food_dry.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/cat/cat_food_dry.glb" id="2"]
+[ext_resource type="PackedScene" path="res://game/models/cat/cat_fill_dry.glb" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"cat_food_dry"
+title = "Knusperfutter"
+description = "Kleine Kroketten für jeden Tag."
+category = 1
+price = 12
+icon = ExtResource("3")
+habitat = &"cat_corner"
+model = ExtResource("2")
+fill_model = ExtResource("4")
+effects = Dictionary[StringName, float]({&"hunger": 34.0, &"thirst": -4.0})
+portions = 5

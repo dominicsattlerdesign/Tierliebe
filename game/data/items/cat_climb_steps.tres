@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/cat_climb_steps.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/cat/cat_climb_steps.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"cat_climb_steps"
+title = "Kletterwand"
+description = "Drei Stufen im Zickzack hinauf."
+category = 5
+price = 110
+icon = ExtResource("3")
+habitat = &"cat_corner"
+model = ExtResource("2")
+effects = Dictionary[StringName, float]({&"joy": 8.0})
+footprint = Vector2(2.55, 1.15)
+role = &"climb"
+optional = true
+perches = Array[Vector3]([Vector3(-0.76, 0.75, 0.02), Vector3(0.04, 1.39, 0.02), Vector3(0.8, 2.01, 0.02)])
+perches_flat = true

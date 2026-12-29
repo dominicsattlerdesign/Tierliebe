@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/cat_bed_donut.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/cat/cat_bed_donut.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"cat_bed_donut"
+title = "Kuschelnest"
+description = "Rund, flauschig und warm."
+category = 7
+price = 60
+icon = ExtResource("3")
+habitat = &"cat_corner"
+model = ExtResource("2")
+footprint = Vector2(1.6, 1.6)
+role = &"bed"
+optional = true
+surface_height = 0.06

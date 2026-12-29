@@ -15,16 +15,22 @@ func _initialize() -> void:
 	if part in ["", "1"]:
 		await _test_models()
 		await _test_rules()
+		_clean_up()
 	if part in ["", "2"]:
 		await _test_life()
+		_clean_up()
 	if part in ["", "3"]:
 		await _test_save()
 		await _test_betta()
+	_clean_up()
+	print("ERGEBNIS: %s" % ("OK" if _failed == 0 else "%d Fehler" % _failed))
+	quit(mini(_failed, 1))
+
+
+func _clean_up() -> void:
 	for ending: String in ["", ".bak", ".new"]:
 		if FileAccess.file_exists(_save + ending):
 			DirAccess.remove_absolute(_save + ending)
-	print("ERGEBNIS: %s" % ("OK" if _failed == 0 else "%d Fehler" % _failed))
-	quit(mini(_failed, 1))
 
 
 func _check(ok: bool, what: String) -> void:

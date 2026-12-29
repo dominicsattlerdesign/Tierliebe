@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="HabitatData" format=3]
+
+[ext_resource type="Script" path="res://game/data/habitat_data.gd" id="1"]
+[ext_resource type="Script" path="res://game/data/camera_view.gd" id="2"]
+
+[sub_resource type="Resource" id="view"]
+script = ExtResource("2")
+yaw_deg = 14.0
+pitch_deg = 24.0
+distance = 4.9
+min_distance = 1.1
+max_distance = 7.6
+min_pitch_deg = 4.0
+max_pitch_deg = 80.0
+look_height = 0.45
+pan_limit = Vector2(1.4, 1.2)
+follow_between = Vector2(2.0, 4.9)
+far_share = 0.0
+close_distance = 2.2
+close_pitch_deg = 17.0
+decorate_distance = 6.4
+decorate_pitch_deg = 52.0
+shadow_distance = 9.0
+
+[resource]
+script = ExtResource("1")
+id = &"cat_corner"
+title = "Katze"
+categories = Array[int]([5, 7, 9, 0, 3, 12, 1, 4])
+placeable = Array[int]([5, 7, 9, 0, 3, 12])
+scene_path = "res://game/room/cat_corner.tscn"
+piece = &"cat_corner"
+piece_near = Vector2(6.0, 2.7)
+piece_turn = -90.0
+start_items = Dictionary[StringName, int]({&"brush": 1, &"cat_bed_donut": 1, &"cat_bowl_fish": 1, &"cat_bowl_water": 1, &"cat_food_dry": 5, &"cat_scratch_post": 1, &"cat_toy_mouse": 1, &"cat_toy_ball": 1, &"cat_tree_small": 1, &"cat_tunnel_play": 1, &"cat_deco_grass": 1})
+start_layout = Array[Array]([["cat_tree_small", 2.05, -1.95, 0.0], ["cat_bed_donut", -2.25, -1.85, 0.0], ["cat_scratch_post", 0.2, -2.2, 0.0], ["cat_deco_grass", -0.95, -2.35, 0.0], ["cat_tunnel_play", -0.8, 2.0, 0.0], ["cat_bowl_fish", 2.75, 0.2, 0.0], ["cat_bowl_water", 2.75, 1.15, 0.0], ["cat_toy_mouse", 1.45, 0.75, -35.0], ["cat_toy_ball", -2.7, 0.1, 0.0]])
+view = SubResource("view")
+words = Dictionary[StringName, String]({&"in_use": "In der Katzenecke", &"standing": "Steht in der Katzenecke", &"no_space": "Im Zimmer ist kein Platz für die Katzenecke. Räum erst etwas weg."})

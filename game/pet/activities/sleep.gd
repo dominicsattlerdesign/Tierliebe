@@ -40,12 +40,14 @@ func _wants_nap() -> bool:
 func run() -> void:
 	var shortest := randf_range(nap.x, nap.y) if _wants_nap() and not _asked else 8.0
 	var goal := 99.0 if _asked or needs.is_low(&"energy") else 90.0
+	var chosen := _asked
 	_asked = false
 	if needs.value(&"energy") < 60.0:
 		pet.life.gesture(&"yawn")
 		if not await wait(2.4):
 			return
-	var bed := world.bed()
+	# Eine Katze rollt sich auch gern dort oben ein, wo sie gerade sitzt
+	var bed := {} if pet.walker.is_perched() and not chosen else world.bed()
 	if not bed.is_empty():
 		if not await walk_to(bed.spot, bed.yaw, true):
 			return

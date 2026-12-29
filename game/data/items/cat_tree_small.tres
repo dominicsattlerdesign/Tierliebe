@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/cat_tree_small.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/cat/cat_tree_small.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"cat_tree_small"
+title = "Kleiner Kratzbaum"
+description = "Zwei weiche Stufen zum Hüpfen und Dösen."
+category = 5
+price = 70
+icon = ExtResource("3")
+habitat = &"cat_corner"
+model = ExtResource("2")
+effects = Dictionary[StringName, float]({&"joy": 6.0})
+footprint = Vector2(1.95, 1.4)
+role = &"climb"
+optional = true
+perches = Array[Vector3]([Vector3(-0.4, 0.71, 0.12), Vector3(0.4, 1.36, -0.12)])
+perches_flat = true

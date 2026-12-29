@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/cat_toy_yarn.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/cat/cat_toy_yarn.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"cat_toy_yarn"
+title = "Wollknäuel"
+description = "Ein langer Faden hängt schon heraus."
+category = 3
+price = 18
+icon = ExtResource("3")
+habitat = &"cat_corner"
+model = ExtResource("2")
+effects = Dictionary[StringName, float]({&"joy": 9.0})
+footprint = Vector2(0.7, 0.7)
+role = &"toy"
+optional = true
+rolls = true
+play_clip = &"bat"

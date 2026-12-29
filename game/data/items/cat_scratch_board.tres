@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/cat_scratch_board.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/cat/cat_scratch_board.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"cat_scratch_board"
+title = "Kratzbrett"
+description = "Geschwungene Wellpappe zum Krallenwetzen."
+category = 5
+price = 30
+icon = ExtResource("3")
+habitat = &"cat_corner"
+model = ExtResource("2")
+effects = Dictionary[StringName, float]({&"joy": 4.0})
+footprint = Vector2(0.85, 1.3)
+role = &"scratch"
+optional = true
+use_from = 0.72
+play_clip = &"knead"

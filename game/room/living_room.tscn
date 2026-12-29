@@ -48,6 +48,7 @@
 [ext_resource type="Resource" path="res://game/data/habitats/aquarium.tres" id="45"]
 [ext_resource type="Resource" path="res://game/data/habitats/aviary.tres" id="46"]
 [ext_resource type="Resource" path="res://game/data/habitats/guinea_pen.tres" id="47g"]
+[ext_resource type="Resource" path="res://game/data/habitats/cat_corner.tres" id="47c"]
 
 [ext_resource type="Resource" path="res://game/room/living_room_view.tres" id="48"]
 
@@ -86,7 +87,7 @@ sounds = NodePath("Sounds")
 hud = NodePath("Hud")
 see_through = NodePath("SeeThrough")
 friends = NodePath("Friends")
-habitats = Array[ExtResource("42")]([ExtResource("43"), ExtResource("44"), ExtResource("47g"), ExtResource("45"), ExtResource("46")])
+habitats = Array[ExtResource("42")]([ExtResource("43"), ExtResource("44"), ExtResource("47g"), ExtResource("47c"), ExtResource("45"), ExtResource("46")])
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("env")

@@ -30,6 +30,8 @@ var scene: PackedScene:
 @export var swims := false
 ## Kann fliegen (PetFlyer); auf dem Boden laeuft es kurze Strecken.
 @export var flies := false
+## Springt und klettert auf Moebel (PetClimber).
+@export var climbs := false
 ## Nur Schwimmer: so weit reicht der Koerper samt Flossen von der Mitte aus (links/rechts, unten/oben, Schwanz/Nase).
 @export var body_box := AABB(Vector3(-0.42, -0.5, -0.95), Vector3(0.84, 1.05, 1.52))
 ## Halber Platzbedarf beim Gehen in Metern.

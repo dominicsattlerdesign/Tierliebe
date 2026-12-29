@@ -25,8 +25,11 @@ func run() -> void:
 		await posture(&"stand")
 	var sat := pet.life.posture == &"sit"
 	var time := 0.0
+	var purrs := pet.life.player.has_animation(&"purr")
 	while _clock < _until and not cancelled:
 		time += await brain.ticked
+		if purrs and time > 1.2 and not pet.life.is_acting():
+			pet.life.gesture(&"purr")
 		if time > 6.0 and not sat:
 			sat = true
 			await posture(&"sit")

@@ -38,7 +38,7 @@ func _ready() -> void:
 	life.random_gestures = [&"lick"] as Array[StringName]
 	for bone in animal.touch_zones:
 		_zone_bones[bone] = skeleton.find_bone(bone)
-	walker = PetSwimmer.new() if animal.swims else PetFlyer.new() if animal.flies else PetWalker.new()
+	walker = PetSwimmer.new() if animal.swims else PetFlyer.new() if animal.flies else PetClimber.new() if animal.climbs else PetWalker.new()
 	walker.animal = animal
 	walker.name = "Walker"
 	walker.life = life

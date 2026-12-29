@@ -1,0 +1,303 @@
+extends SceneTree
+## Prueft die Katze im Spiel: Shop, Kauf, Katzenecke, Beduerfnisse, Klettern, Kratzen, Neugier auf Nachbarn, Namen, Spielstand.
+##   godot --headless --fixed-fps 30 --path . --script res://tests/test_cat_home.gd [-- 1|2|3|4]
+
+const ROOM := "res://game/room/living_room.tscn"
+const CORNER := &"cat_corner"
+const CAT := &"cat"
+
+var _failed := 0
+var _save := "user://test_c%d.json" % OS.get_process_id()
+
+
+func _initialize() -> void:
+	var parts: Array[Callable] = [_test_buying, _test_life, _test_climbing, _test_neighbours]
+	var wanted := OS.get_cmdline_user_args()
+	for i in parts.size():
+		if wanted.is_empty() or str(i + 1) in wanted:
+			await parts[i].call()
+	for ending: String in ["", ".bak", ".new"]:
+		if FileAccess.file_exists(_save + ending):
+			DirAccess.remove_absolute(_save + ending)
+	print("ERGEBNIS: %s" % ("OK" if _failed == 0 else "%d Fehler" % _failed))
+	quit(mini(_failed, 1))
+
+
+func _check(ok: bool, what: String) -> void:
+	print("  [%s] %s" % ["ok" if ok else "FEHLER", what])
+	if not ok:
+		_failed += 1
+
+
+func _open_room() -> LivingRoom:
+	var room: LivingRoom = load(ROOM).instantiate()
+	room.get_node("State").save_path = _save
+	room.asks_names = false
+	root.add_child(room)
+	await process_frame
+	await process_frame
+	return room
+
+
+func _close_room(room: LivingRoom) -> void:
+	room.state.save_now()
+	room.queue_free()
+	await process_frame
+
+
+func _until(limit: float, done: Callable) -> bool:
+	var frames := int(limit * 30.0)
+	while frames > 0 and not done.call():
+		await process_frame
+		frames -= 1
+	return done.call()
+
+
+func _wait(seconds: float) -> void:
+	for i in int(seconds * 30.0):
+		await process_frame
+
+
+## Raum mit gekaufter Katze, auf Wunsch auch mit anderen Tieren.
+func _open_with_cat(others: Array[StringName] = []) -> LivingRoom:
+	for ending: String in ["", ".bak", ".new"]:
+		if FileAccess.file_exists(_save + ending):
+			DirAccess.remove_absolute(_save + ending)
+	var room := await _open_room()
+	room.state.inventory.earn(9000)
+	for other in others:
+		room.state.shop.buy(Catalog.find(&"pet_" + other))
+		room.home_of(other).world.hour = func() -> float: return 12.0
+	room.state.shop.buy(Catalog.find(&"pet_cat"))
+	room.home_of(CAT).world.hour = func() -> float: return 12.0
+	room.friends._next_in = 1e6
+	return room
+
+
+func _content(home: PetHome) -> void:
+	for need in home.needs.list:
+		home.needs.set_value(need.id, 95.0)
+
+
+## Bleibt sie auf ihrem Podest? Auch hoch oben gilt der Rand.
+func _is_inside(home: PetHome) -> bool:
+	var at := home.pet.spot()
+	return absf(at.x) < (home as Enclosure).size.x / 2.0 and absf(at.y) < (home as Enclosure).size.y / 2.0
+
+
+func _test_buying() -> void:
+	print("Shop")
+	for wanted: Array in [[ItemData.Category.FURNITURE, 7], [ItemData.Category.BED, 3], [ItemData.Category.TUNNEL, 2], [ItemData.Category.BOWL, 3], [ItemData.Category.TOY, 4], [ItemData.Category.FOOD, 3], [ItemData.Category.DECOR, 2]]:
+		var sold := Catalog.in_category(wanted[0], CORNER).filter(func(item: ItemData) -> bool: return item.for_sale and item.price > 0 and item.habitat == CORNER)
+		_check(sold.size() == wanted[1] and sold.all(func(item: ItemData) -> bool: return item.icon != null), "%s: %d" % [ItemData.CATEGORY_NAMES[wanted[0]], sold.size()])
+	print("Kaufen")
+	var room := await _open_with_cat()
+	var shop := room.state.shop
+	var home := room.home_of(CAT) as Enclosure
+	_check(home != null and room.current == home and home.pet.walker is PetClimber, "sie ist da, kann klettern, und man ist gleich dort")
+	_check(not room.homes[0].pet.walker is PetClimber, "der Polarfuchs bleibt am Boden")
+	var piece := room.furnishing.find(CORNER)
+	_check(room.furnishing.fits(piece.data, piece.spot, piece.yaw, piece), "die Katzenecke steht frei (%s)" % piece.spot)
+	for role: StringName in [&"bed", &"climb", &"scratch", &"tunnel", &"food_bowl", &"water", &"toy"]:
+		_check(home.furnishing.find_role(role) != null, "Grundausstattung: %s" % role)
+	_check(home.furnishing.placed.all(func(p: Furnishing.Placed) -> bool: return home.furnishing.fits(p.data, p.spot, p.yaw, p)), "nichts ueberschneidet sich")
+	_check(shop.buy(Catalog.find(&"pet_cat")) != Shop.Result.OK, "nicht zweimal kaufen")
+	print("Einrichten")
+	for item in Catalog.all():
+		if item.habitat != CORNER or not item is FurnitureData or not item.for_sale:
+			continue
+		if not room.state.inventory.owns(item.id):
+			_check(shop.buy(item) == Shop.Result.OK, "gekauft: %s" % item.title)
+		for other in home.furnishing.placed.duplicate():
+			home.furnishing.remove(other)
+		var stands := home.furnishing.place(item, home.furnishing.find_space(item, Vector2(0, 0.3)))
+		_check(stands != null and not item.is_essential(), "aufgestellt: %s" % item.title)
+		home.furnishing.remove(stands)
+		_check(home.furnishing.placed.is_empty() and room.state.inventory.owns(item.id), "und wieder weggeraeumt")
+	_check(home.pet.is_inside_tree() and home.care != null, "auch in der leeren Ecke geht es weiter")
+	for button: Callable in [home.care.climb, home.care.scratch, home.care.use_toys, home.care.give_water, home.care.send_to_bed]:
+		button.call()
+		await _wait(0.3)
+	home.care.wake()
+	for id: StringName in [&"cat_tree_big", &"cat_cave", &"cat_bowl_ears"]:
+		home.furnishing.place(Catalog.find(id), home.furnishing.find_space(Catalog.find(id), Vector2(0, 0.3)))
+	print("Name")
+	_check(home.pet_name == "Mimi", "Vorschlag Mimi")
+	home.profile.rename("Tiger") if home.profile.has_method(&"rename") else home.profile.set(&"name", "Tiger")
+	home.needs.set_value(&"hunger", 44.0)
+	home.bond.points = 31.0
+	home.brain.request(^"Climb")
+	await _until(40.0, func() -> bool: return home.pet.walker.is_perched())
+	var where := piece.spot
+	await _close_room(room)
+	print("Laden")
+	room = await _open_room()
+	home = room.home_of(CAT)
+	_check(home != null and home.pet_name == "Tiger", "Name bleibt")
+	_check(home.furnishing.placed.size() == 3 and home.bond.points >= 31.0 and absf(home.needs.value(&"hunger") - 44.0) < 1.5, "Einrichtung, Freundschaft und Hunger bleiben (%d, %.0f)" % [home.furnishing.placed.size(), home.needs.value(&"hunger")])
+	_check(room.furnishing.find(CORNER).spot.distance_to(where) < 0.01 and _is_inside(home), "die Katzenecke steht noch da, sie sitzt darin")
+	await _close_room(room)
+
+
+func _test_life() -> void:
+	print("Alltag")
+	var room := await _open_with_cat()
+	var home := room.home_of(CAT)
+	var needs := home.needs
+	var brain := home.brain
+	_check(needs.list.size() == 6, "Hunger, Durst, Muedigkeit, Froehlichkeit, Sauberkeit, Zuneigung")
+	for need in needs.list:
+		needs.set_value(need.id, 60.0)
+	_check(home.care.feed(Catalog.find(&"cat_food_dry")), "Napf fuellen")
+	_check(await _until(40.0, func() -> bool: return needs.value(&"hunger") > 80.0), "sie frisst (%.0f)" % needs.value(&"hunger"))
+	needs.set_value(&"thirst", 40.0)
+	home.care.give_water()
+	_check(await _until(40.0, func() -> bool: return needs.value(&"thirst") > 70.0), "sie trinkt (%.0f)" % needs.value(&"thirst"))
+	await _until(12.0, func() -> bool: return not brain.is_doing(^"Drink"))
+	brain.request(^"ExploreTunnel")
+	var tunnel := home.furnishing.find_role(&"tunnel")
+	_check(await _until(40.0, func() -> bool: return home.pet.spot().distance_to(tunnel.spot) < 0.25), "sie laeuft durch den Tunnel")
+	await _until(20.0, func() -> bool: return not brain.is_doing(^"ExploreTunnel"))
+	needs.set_value(&"joy", 50.0)
+	home.care.use_toys()
+	var toy := home.furnishing.placed.filter(func(p: Furnishing.Placed) -> bool: return p.data.role == &"toy").map(func(p: Furnishing.Placed) -> float: return p.node.position.y)
+	_check(await _until(40.0, func() -> bool: return home.pet.life.current_act() == &"sneak"), "sie schleicht sich ans Spielzeug an")
+	_check(await _until(40.0, func() -> bool: return needs.value(&"joy") > 53.0), "Spielen macht froh")
+	await _until(20.0, func() -> bool: return not brain.is_doing(^"UseToy"))
+	await _wait(1.0)
+	_check(home.furnishing.placed.filter(func(p: Furnishing.Placed) -> bool: return p.data.role == &"toy").map(func(p: Furnishing.Placed) -> float: return p.node.position.y) == toy, "das Spielzeug liegt wieder am Boden")
+	needs.set_value(&"joy", 50.0)
+	home.care.scratch()
+	_check(await _until(40.0, func() -> bool: return home.pet.life.current_act() == &"scratch"), "sie kratzt an der Saeule")
+	_check(await _until(15.0, func() -> bool: return needs.value(&"joy") > 51.0), "Kratzen macht froh")
+	await _until(20.0, func() -> bool: return not brain.is_doing(^"Scratch"))
+	needs.set_value(&"affection", 50.0)
+	needs.set_value(&"cleanliness", 50.0)
+	var hit := {"zone": &"spine", "position": home.pet.head_position(), "normal": Vector3.UP}
+	for tool: ItemData in [null, Catalog.find(&"brush")]:
+		for i in 60:
+			home.care.stroke(tool, 0.03, 1.0 / 30.0, hit)
+			await process_frame
+	_check(needs.value(&"affection") > 51.0 and needs.value(&"cleanliness") > 51.0, "Streicheln und Buersten wirken (%.0f, %.0f)" % [needs.value(&"affection"), needs.value(&"cleanliness")])
+	needs.set_value(&"energy", 50.0)
+	home.care.send_to_bed()
+	_check(await _until(50.0, func() -> bool: return home.care.is_asleep()) and home.pet.spot().distance_to(home.furnishing.find_role(&"bed").spot) < 0.5, "sie rollt sich im Nest zusammen")
+	home.care.wake()
+	_check(await _until(15.0, func() -> bool: return not home.care.is_asleep()), "aufwecken geht")
+	await _close_room(room)
+
+
+func _test_climbing() -> void:
+	print("Klettern")
+	var room := await _open_with_cat()
+	var home := room.home_of(CAT)
+	var walker := home.pet.walker as PetClimber
+	_content(home)
+	for id: StringName in [&"cat_tree_small", &"cat_tree_big", &"cat_tree_trunk", &"cat_window_seat", &"cat_climb_steps"]:
+		var item: FurnitureData = Catalog.find(id)
+		home.brain.interrupt()
+		await _until(5.0, func() -> bool: return not walker.is_leaping())
+		home.furnishing.clear()
+		await _wait(0.2)
+		home.pet.place(Vector2(-2.2, 2.0), 0.0)
+		var piece := home.furnishing.place(item, Vector2.ZERO)
+		_check(walker.seats().size() == item.perches.size(), "%s: alle %d Plaetze erreichbar" % [item.title, item.perches.size()])
+		home.brain.process_mode = Node.PROCESS_MODE_DISABLED
+		var top := PetFlyer.Seat.of(piece, item.perches.size() - 1)
+		walker.climb_to(top)
+		var clips := {}
+		var jump := 0.0
+		var last := home.pet.model.position
+		var up := false
+		for i in 1200:
+			await process_frame
+			clips[home.pet.life.current_act()] = true
+			jump = maxf(jump, last.distance_to(home.pet.model.position))
+			last = home.pet.model.position
+			if walker.seat != null and walker.seat.index == top.index and not walker.is_busy():
+				up = true
+				break
+		_check(up and home.pet.model.position.distance_to(top.pose().origin) < 0.02, "sitzt ganz oben (%.2f)" % home.pet.model.position.y)
+		_check(clips.has(&"climb") == (item.perches[0].y > PetClimber.JUMP_UP) and jump < 0.4, "%s, ohne zu springen im Bild (%.2f)" % ["am Stamm hinauf" if clips.has(&"climb") else "Stufe um Stufe", jump])
+		walker.go(Vector2(-2.2, 2.0))
+		_check(await _until(40.0, func() -> bool: return not walker.is_busy()) and home.pet.model.position.y < 0.05 and home.pet.spot().distance_to(Vector2(-2.2, 2.0)) < 0.3, "und wieder herunter")
+		home.brain.process_mode = Node.PROCESS_MODE_INHERIT
+	print("Unterbrechen")
+	home.furnishing.clear()
+	var tree := home.furnishing.place(Catalog.find(&"cat_tree_big"), Vector2.ZERO)
+	home.care.climb()
+	_check(await _until(40.0, func() -> bool: return walker.is_leaping()), "der Knopf Klettern wirkt")
+	home.brain.interrupt()
+	_check(await _until(4.0, func() -> bool: return not walker.is_leaping()), "ein Sprung wird immer zu Ende gebracht")
+	home.care.climb()
+	await _until(40.0, func() -> bool: return walker.is_perched())
+	await _wait(0.5)
+	home.furnishing.remove(tree)
+	_check(await _until(6.0, func() -> bool: return not walker.is_perched() and not walker.is_leaping() and home.pet.model.position.y < 0.05), "Baum weg: sie kommt sanft am Boden an")
+	home.furnishing.place(Catalog.find(&"cat_tree_big"), Vector2.ZERO)
+	home.brain.request(^"Climb")
+	await _until(40.0, func() -> bool: return walker.is_perched())
+	home.furnishing.place(Catalog.find(&"cat_bowl_fish"), home.furnishing.find_space(Catalog.find(&"cat_bowl_fish"), Vector2(2, 1.5)))
+	home.needs.set_value(&"hunger", 30.0)
+	home.care.feed(Catalog.find(&"cat_food_dry"))
+	_check(await _until(60.0, func() -> bool: return home.needs.value(&"hunger") > 50.0) and home.pet.model.position.y < 0.05, "zum Fressen springt sie herunter")
+	await _close_room(room)
+
+
+func _test_neighbours() -> void:
+	print("Neugier auf die Nachbarn")
+	var room := await _open_with_cat([&"parrot", &"goldfish", &"hamster", &"guinea_pig"])
+	var home := room.home_of(CAT)
+	var walker := home.pet.walker as PetClimber
+	var watch := home.brain.find(^"WatchNeighbour")
+	for each in room.homes:
+		_content(each)
+	watch._quiet_until = watch._clock + 100.0
+	_check(watch.wish() == 0.0, "nicht staendig")
+	for other: StringName in [&"parrot", &"hamster", &"guinea_pig"]:
+		watch._quiet_until = watch._clock + 100.0
+		room.friends.heard(room.home_of(other), {&"parrot": "chirp_1", &"hamster": "squeak_happy_1", &"guinea_pig": "wheek_1"}[other])
+		watch._clock += 2.0
+		_check(watch.wish() >= 0.3, "ein Ton macht sie neugierig: %s (%.2f)" % [other, watch.wish()])
+		home.brain.request(^"WatchNeighbour")
+		await _until(6.0, func() -> bool: return home.brain.is_doing(^"WatchNeighbour"))
+		var looked := false
+		for i in 1800:
+			await process_frame
+			if not home.brain.is_doing(^"WatchNeighbour"):
+				break
+			looked = looked or home.get_node(NodePath(str(home.get_path_to(home.pet.skeleton)) + "/GazeLayer")).is_watching()
+		_check(looked and _is_inside(home), "schaut hin und bleibt in ihrer Ecke")
+	print("Freunde")
+	for other: StringName in [&"arctic_fox", &"parrot", &"goldfish", &"hamster", &"guinea_pig"]:
+		var meetings := MeetingData.for_pair(CAT, other, 0.0)
+		_check(not meetings.is_empty() and meetings.all(func(data: MeetingData) -> bool: return data.suits(CAT, other) == 3), "eigene Begegnung mit %s" % other)
+	for other: StringName in [&"goldfish", &"parrot", &"arctic_fox"]:
+		for each in room.homes:
+			_content(each)
+		var pair := room.friends.relationships.between(CAT, other)
+		var value := pair.value
+		var why: String = room.friends.bring_together(CAT, other)
+		var inside := true
+		var frames := 2700
+		while frames > 0 and room.friends.current != null:
+			await process_frame
+			frames -= 1
+			inside = inside and _is_inside(home)
+		_check(why == "" and frames > 0 and pair.value > value and inside, "Begegnung mit %s, jeder bleibt bei sich (%.1f) %s" % [other, pair.value, why])
+	print("Drei Minuten fuer sich")
+	var inside := true
+	var others := true
+	var high := 0
+	var done := {}
+	for i in 5400:
+		await process_frame
+		inside = inside and _is_inside(home)
+		high += 1 if walker.is_perched() else 0
+		done[home.brain.current.name if home.brain.current != null else &""] = true
+		for each in room.homes:
+			if each != home and each.pet.model.global_position.distance_to(home.pet.model.global_position) < 0.35:
+				others = false
+	_check(inside, "sie bleibt in der Katzenecke (%s)" % [done.keys()])
+	_check(others, "und kommt keinem zu nahe; %.0f s sass sie oben" % (high / 30.0))
+	await _close_room(room)
