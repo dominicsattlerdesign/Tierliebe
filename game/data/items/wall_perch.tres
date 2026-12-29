@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/furniture/wall_perch.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/wall_perch.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"wall_perch"
+title = "Wandstange"
+description = "Eine Sitzstange mit Herz für die Wand."
+category = 19
+price = 75
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"living_room"
+made_for = &"aviary"
+effects = Dictionary[StringName, float]({&"joy": 2.0})
+footprint = Vector2(0.74, 0.47)
+perches = Array[Vector3]([Vector3(0, 1.75, 0)])
+solids = Array[AABB]([AABB(-0.34, 1.62, -0.24, 0.68, 0.12, 0.27)])
+mounted = true

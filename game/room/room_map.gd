@@ -3,6 +3,8 @@ extends RefCounted
 ## Grundriss des Raums: wo das Tier gehen darf und wie es hinkommt. Koordinaten sind (x, z) in Metern.
 
 const CELL := 0.2
+## Was so hoch haengt, darunter passt jedes Tier hindurch.
+const PASS_UNDER := 1.25
 
 var size := Vector2(15.0, 11.0)
 
@@ -28,6 +30,7 @@ func _init(room_size: Vector2, walk_radius: float) -> void:
 ## obstacles: Stellflaechen als [Mitte, Groesse, Drehung], gates: Tueren als [Mitte drinnen, Punkt davor].
 func set_obstacles(obstacles: Array, gates: Array = []) -> void:
 	_gates = gates
+	obstacles = obstacles.filter(func(box: Array) -> bool: return box.size() < 5 or box[4] < PASS_UNDER)
 	_obstacles = obstacles
 	for x in range(_grid.region.position.x, _grid.region.end.x):
 		for y in range(_grid.region.position.y, _grid.region.end.y):

@@ -25,6 +25,8 @@ var placed: Array[Placed] = []
 var ceiling := 0.0
 ## Wasserhoehe, auf der Schwimmpflanzen liegen.
 var float_height := 0.0
+## Fenster, Tueren und Bilder, neben denen an der Wand Haengendes bleiben muss: [Mitte, Groesse, Drehung, unten, oben].
+var on_walls: Array = []
 ## Belegte Stellen ohne Moebel, etwa der Filter: [Mitte, Groesse, Drehung, Hoehe].
 var reserved: Array = []
 
@@ -97,12 +99,19 @@ func count(id: StringName) -> int:
 
 ## Passt es dort hin, ohne in Waende oder andere Moebel zu ragen? Teppiche duerfen ueberall liegen.
 func fits(data: FurnitureData, spot: Vector2, yaw: float, ignore: Placed = null) -> bool:
+	yaw = yaw_at(data, spot, yaw)
 	var corners := _corners(data, spot, yaw)
 	for corner in corners:
 		if absf(corner.x) > room_size.x / 2.0 - WALL_GAP or absf(corner.y) > room_size.y / 2.0 - WALL_GAP:
 			return false
 	if data.flat:
 		return true
+	if data.mounted:
+		if spot.distance_to(clamp_to_room(data, spot, yaw)) > 0.02:
+			return false
+		for taken: Array in on_walls:
+			if data.heights().x < taken[4] and data.heights().y > taken[3] and not Geometry2D.intersect_polygons(corners, _box(taken[0], taken[1], taken[2])).is_empty():
+				return false
 	for taken: Array in reserved:
 		if not data.floats and not Geometry2D.intersect_polygons(corners, _box(taken[0], taken[1], taken[2])).is_empty():
 			return false
@@ -115,18 +124,41 @@ func fits(data: FurnitureData, spot: Vector2, yaw: float, ignore: Placed = null)
 
 ## Haengendes darf ueber Niedrigem haengen.
 func _meet(a: FurnitureData, b: FurnitureData) -> bool:
-	if not a.hangs and not b.hangs:
+	if not a.is_up() and not b.is_up():
 		return true
 	return a.heights().x < b.heights().y and b.heights().x < a.heights().y
 
 
 ## Der naechste erlaubte Ort innerhalb der Waende.
 func clamp_to_room(data: FurnitureData, spot: Vector2, yaw: float) -> Vector2:
+	if data.mounted:
+		return _on_wall(data, spot)
 	var reach := Vector2.ZERO
 	for corner in _corners(data, Vector2.ZERO, yaw):
 		reach = reach.max(corner.abs())
 	var limit := (room_size / 2.0 - reach - Vector2.ONE * (WALL_GAP + 0.001)).max(Vector2.ZERO)
 	return spot.clamp(-limit, limit)
+
+
+## An der Wand bestimmt die naechste Wand die Drehung.
+func yaw_at(data: FurnitureData, spot: Vector2, yaw: float) -> float:
+	return _wall_near(spot) if data.mounted else yaw
+
+
+## Hinten, links oder rechts; vorn schaut das Kind herein.
+func _wall_near(spot: Vector2) -> float:
+	var back := spot.y + room_size.y / 2.0
+	var side := room_size.x / 2.0 - absf(spot.x)
+	return 0.0 if back <= side else PI / 2 if spot.x < 0.0 else -PI / 2
+
+
+func _on_wall(data: FurnitureData, spot: Vector2) -> Vector2:
+	var yaw := _wall_near(spot)
+	var along := (room_size.x if yaw == 0.0 else room_size.y) / 2.0 - data.footprint.x / 2.0 - WALL_GAP - 0.001
+	var off := data.footprint.y / 2.0 + WALL_GAP + 0.001
+	if yaw == 0.0:
+		return Vector2(clampf(spot.x, -along, along), off - room_size.y / 2.0)
+	return Vector2((room_size.x / 2.0 - off) * -signf(yaw), clampf(spot.y, -along, along))
 
 
 ## Irgendein freier Platz, moeglichst nah an near; NAN-Vektor, wenn der Raum voll ist.
@@ -147,7 +179,7 @@ func find_space(data: FurnitureData, near: Vector2, yaw := 0.0, ignore: Placed =
 ## Stellflaechen, um die das Tier herumgeht.
 func obstacles() -> Array:
 	return placed.filter(func(piece: Placed) -> bool: return not piece.data.flat and not piece.data.floats and not piece.data.soft) \
-			.map(func(piece: Placed) -> Array: return [piece.spot, piece.data.footprint, piece.yaw, piece.bounds.end.y, piece.bounds.position.y if piece.data.hangs else 0.0]) + reserved
+			.map(func(piece: Placed) -> Array: return [piece.spot, piece.data.footprint, piece.yaw, piece.bounds.end.y, piece.bounds.position.y if piece.data.is_up() else 0.0]) + reserved
 
 
 ## Tueren von Haeuschen und Laufraedern fuer RoomMap.
@@ -192,6 +224,7 @@ func from_save(saved: Dictionary) -> void:
 
 
 func _put(piece: Placed, spot: Vector2, yaw: float) -> void:
+	yaw = yaw_at(piece.data, spot, yaw)
 	piece.spot = spot
 	piece.yaw = wrapf(yaw, -PI, PI)
 	piece.node.position = Vector3(spot.x, height_of(piece.data), spot.y)

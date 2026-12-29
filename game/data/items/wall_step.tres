@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/furniture/wall_step.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/wall_step.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"wall_step"
+title = "Sitzbrettchen"
+description = "Eine kleine Plattform an der Wand mit weicher Matte."
+category = 19
+price = 65
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"living_room"
+made_for = &"aviary"
+effects = Dictionary[StringName, float]({&"joy": 2.0})
+footprint = Vector2(0.62, 0.44)
+perches = Array[Vector3]([Vector3(0, 1.455, 0)])
+solids = Array[AABB]([AABB(-0.3, 1.28, -0.22, 0.6, 0.16, 0.44)])
+mounted = true
+perches_flat = true

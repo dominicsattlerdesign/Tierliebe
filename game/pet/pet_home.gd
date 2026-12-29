@@ -108,11 +108,21 @@ func _arrange() -> void:
 ## der Punkt darf deshalb auch ausserhalb liegen (PetWalker.go_near haelt es drinnen).
 func meeting_point(other: PetHome) -> Vector3:
 	var enclosure := other as Enclosure
-	if enclosure != null and enclosure.stands_in == furnishing and enclosure.piece_in_room() != null:
+	if enclosure != null and enclosure.stands_in == furnishing and enclosure.piece_in_room() != null and not enclosure.is_away():
 		# Vor das Gehege, nicht hinein
 		var spot: Vector2 = world.beside(enclosure.piece_in_room(), 0.95).spot
 		return Vector3(spot.x, 0.0, spot.y)
 	return to_local(other.pet.model.global_position)
+
+
+## Ist das Tier gerade ausserhalb seines Geheges unterwegs?
+func is_away() -> bool:
+	return false
+
+
+## Die Einrichtung, zwischen der es gerade ist.
+func surroundings() -> Furnishing:
+	return furnishing
 
 
 ## Im Wohnzimmer zu Hause oder in einem eigenen Gehege?

@@ -2,11 +2,12 @@
 
 Ein Baby-Polarfuchs lebt in deinem Wohnzimmer: füttern, tränken, streicheln, bürsten, spielen, schlafen legen, einkaufen und einrichten.
 Im Tier-Shop gibt es dazu einen Hamster mit Käfig, einen Goldfisch mit Aquarium und einen Papagei mit Voliere.
-Die Tiere begegnen sich von selbst und schließen Freundschaft.
+Der Papagei darf frei durchs Zimmer fliegen. Die Tiere begegnen sich von selbst und schließen Freundschaft.
 
 ![Wohnzimmer](docs/bilder/wohnzimmer.png)
 ![Hamsterkäfig](docs/bilder/hamsterkaefig.png)
 ![Aquarium](docs/bilder/aquarium.png)
+![Freiflug](docs/bilder/freiflug_vogelbaum.png)
 
 ## Starten
 
@@ -87,6 +88,10 @@ godot --headless --fixed-fps 30 --path . --script res://tests/test_goldfish.gd
 
 ```bash
 godot --headless --fixed-fps 30 --path . --script res://tests/test_parrot_home.gd
+```
+
+```bash
+godot --headless --fixed-fps 30 --path . --script res://tests/test_free_flight.gd
 ```
 
 ```bash

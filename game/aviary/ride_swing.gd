@@ -19,7 +19,7 @@ func ask() -> void:
 
 
 func wish() -> float:
-	if _clock < _quiet_until or needs.is_low(&"energy") or world.furnishing.find_role(&"swing") == null:
+	if _clock < _quiet_until or needs.is_low(&"energy") or aviary.surroundings().find_role(&"swing") == null:
 		return 0.0
 	return 0.21 if needs.value(&"joy") < 80.0 else 0.14
 
@@ -28,11 +28,11 @@ func run() -> void:
 	_quiet_until = _clock + 50.0
 	var pumps := 5 if _asked else 3
 	_asked = false
-	var found := world.furnishing.with_role(&"swing")
+	var found := aviary.surroundings().with_role(&"swing")
 	if found.is_empty():
 		return
 	var swing: Furnishing.Placed = found.pick_random()
-	if not await fly_to(PetFlyer.Seat.of(swing)):
+	if not await fly_to(PetFlyer.Seat.of(swing, 0, 1.0 / aviary.scale_in_room if aviary.is_out else 1.0)):
 		return
 	pet.react(&"happy", 14.0)
 	var hanging := swing.node as HangingPiece

@@ -29,14 +29,15 @@ var _shapes: Dictionary[Mesh, TriangleMesh] = {}
 
 func _process(delta: float) -> void:
 	var pieces := furnishing.placed.duplicate()
-	if enclosure != null:
+	var inside := enclosure != null and not enclosure.is_away()
+	if inside:
 		pieces.append_array(enclosure.furnishing.placed)
 		pieces.append_array(enclosure.posts)
 		pieces.append_array(enclosure.screens)
 	for piece: Furnishing.Placed in pieces:
 		var blocks := _in_the_way(piece) if piece.data != null else enclosure.looks_through(piece, rig.camera.global_position) if piece in enclosure.screens else _post_in_the_way(piece)
 		# Fisch und Vogel sind staendig unterwegs
-		var swims := (pet.animal.swims or pet.animal.flies) and piece.data != null and piece.data.habitat == pet.animal.habitat.id
+		var swims := piece.data != null and _is_airy(piece)
 		if swims:
 			_linger[piece] = LINGER if blocks else maxf(_linger.get(piece, 0.0) - delta, 0.0)
 			blocks = _linger[piece] > 0.0
@@ -85,10 +86,15 @@ func _in_the_way(piece: Furnishing.Placed) -> bool:
 	var bounds := piece.bounds.grow(-minf(0.04, minf(size.x, minf(size.y, size.z)) * 0.4))
 	for point in _body_points(0.25):
 		var hit := bounds.intersects_segment(eye, to_piece * point) != null
-		if hit and (pet.animal.swims or pet.animal.flies) and piece.data.habitat == pet.animal.habitat.id:
+		if hit and _is_airy(piece):
 			hit = _really_hit(piece, rig.camera.global_position, point)
 		hidden += int(hit)
 	return hidden >= 2
+
+
+## Sitzt und schwimmt das Tier staendig mitten darin? Dann zaehlt nur, was es wirklich verdeckt.
+func _is_airy(piece: Furnishing.Placed) -> bool:
+	return (pet.animal.swims or pet.animal.flies) and (piece.data.habitat == pet.animal.habitat.id or piece.data.made_for == pet.animal.habitat.id)
 
 
 ## Trifft die Sicht wirklich Stein, oder geht sie durch den Torbogen oder ueber die Mauer hinweg?

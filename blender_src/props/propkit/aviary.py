@@ -49,7 +49,8 @@ def _aviary(size, body, trim, post, bars, knob, leg, tray, crown):
     z0 = .47
     for name, sx, sy in (("fl", -1, -1), ("fr", 1, -1), ("bl", -1, 1), ("br", 1, 1)):
         out["post_" + name] = [tube([(sx * x, sy * y, z0 - .01), (sx * x, sy * y, top + .01)], .024, post, n=12, k=1)]
-    out["side_front"] = _bars((-x, -y), (x, -y), z0, top, bars) + _door(y, z0, trim, knob)
+    out["side_front"] = _front(x, y, z0, top, bars, trim)
+    out["side_front_door"] = _door(y, z0, trim, bars, knob)
     out["side_back"] = _backdrop(w, y, z0, top) + _bars((-x, y - .012), (x, y - .012), z0, top, bars, .185)
     out["side_left"] = _bars((-x, -y), (-x, y), z0, top, bars)
     out["side_right"] = _bars((x, -y), (x, y), z0, top, bars)
@@ -76,11 +77,41 @@ def _backdrop(w, y, z0, top):
     return p
 
 
-def _door(y, z0, trim, knob):
-    """Tuerchen in der Vorderseite mit Herzriegel."""
-    a, b, r = .21, z0 + .02, .012
-    arch = [(-a, -y - .012, b), (-a, -y - .012, b + .42), (-a * .72, -y - .012, b + .56), (0, -y - .012, b + .62), (a * .72, -y - .012, b + .56), (a, -y - .012, b + .42), (a, -y - .012, b)]
-    return [tube(arch, r, trim, n=8, k=3), tube([(-a, -y - .012, b), (a, -y - .012, b)], r, trim, n=8, k=1), cut(HEART * .075, .024, knob, (a - .005, -y - .024, b + .30), bevel=.007)]
+DOOR_WIDE = .21
+
+
+def _arch(y, b, a=DOOR_WIDE):
+    k = a / DOOR_WIDE
+    return [(-a, -y - .012, b), (-a, -y - .012, b + .42), (-a * .72, -y - .012, b + .56 * k ** .3), (0, -y - .012, b + .62 * k ** .3), (a * .72, -y - .012, b + .56 * k ** .3), (a, -y - .012, b + .42), (a, -y - .012, b)]
+
+
+def _arch_height(x, b):
+    q = smooth(_arch(0, b)[1:6], 8)
+    return float(np.interp(x, q[:, 0], q[:, 2]))
+
+
+def _front(x, y, z0, z1, bars, trim, step=.092, r=.0062):
+    """Vorderseite mit offenem Tuerbogen; das Tuerchen selbst ist ein eigenes Teil."""
+    n = max(int(round(2 * x / step)), 2)
+    out = []
+    for i in range(1, n):
+        q = -x + 2 * x * i / n
+        out.append(tube([(q, -y, _arch_height(q, z0 + .02) if abs(q) < DOOR_WIDE else z0), (q, -y, z1)], r, bars, n=6, k=1))
+    for t in (.36, .70):
+        z = z0 + (z1 - z0) * t
+        if z < z0 + .64:
+            out += [tube([(s * DOOR_WIDE, -y, z), (s * x, -y, z)], r * 1.15, bars, n=6, k=1) for s in (-1, 1)]
+        else:
+            out.append(tube([(-x, -y, z), (x, -y, z)], r * 1.15, bars, n=6, k=1))
+    return out + [tube(_arch(y, z0 + .02), .012, trim, n=8, k=3)]
+
+
+def _door(y, z0, trim, bars, knob):
+    """Tuerchen mit Herzriegel; die Angel ist links."""
+    b, a = z0 + .035, DOOR_WIDE - .022
+    out = [tube(_arch(y, b, a), .009, trim, n=8, k=3), tube([(-a, -y - .012, b), (a, -y - .012, b)], .009, trim, n=8, k=1), tube([(-a, -y - .012, b + .30), (a, -y - .012, b + .30)], .007, bars, n=6, k=1)]
+    out += [tube([(x, -y - .012, b), (x, -y - .012, _arch_height(x, z0 + .02) - .012)], .006, bars, n=6, k=1) for x in (-.115, -.04, .04, .115)]
+    return out + [cut(HEART * .075, .024, knob, (a - .005, -y - .024, b + .30), bevel=.007)]
 
 
 def _hoop(w, d, z, material, tip):
@@ -151,10 +182,10 @@ def _bark(points, radius, seed):
     return ob
 
 
-def _leaf(at, size, yaw, tilt, color, name="fabric_leaf"):
+def _leaf(at, size, yaw, tilt, color, name="fabric_leaf", k=3):
     """Dickes, freundliches Blatt mit Mittelrippe."""
     out = np.array([(0, -.5), (.2, -.3), (.30, 0), (.2, .32), (0, .5), (-.2, .32), (-.30, 0), (-.2, -.3)]) * size
-    ob = cut(out, size * .09, mat(name, color), bevel=size * .035, k=3)
+    ob = cut(out, size * .09, mat(name, color), bevel=size * .035, k=k)
     for v in ob.data.vertices:
         v.co.z += size * .5
         v.co.y -= size * .28 * (v.co.z / size) ** 2 - size * .5 * (v.co.x / size) ** 2

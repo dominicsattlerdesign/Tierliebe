@@ -20,4 +20,8 @@ func fly_to(seat: PetFlyer.Seat, toward := Vector2.INF) -> bool:
 func some_seat() -> PetFlyer.Seat:
 	var all := aviary.seats().filter(func(seat: PetFlyer.Seat) -> bool:
 		return flyer.seat == null or seat.piece != flyer.seat.piece or seat.index != flyer.seat.index)
-	return null if all.is_empty() else all.pick_random()
+	if all.is_empty():
+		return null
+	# Auf Aesten, Stangen und Schaukeln sitzt er lieber als auf Sofa und Regal
+	var favourites := all.filter(func(seat: PetFlyer.Seat) -> bool: return seat.piece.data.category != ItemData.Category.FURNITURE and seat.piece.data.role != &"aviary")
+	return favourites.pick_random() if not favourites.is_empty() and randf() < 0.65 else all.pick_random()

@@ -3,7 +3,9 @@ extends RoomMap
 ## Der freie Raum im Wasser. Wie RoomMap, nur mit Hoehe: Wege fuehren auch ueber und unter Hindernissen hindurch.
 ## Orte sind (x, y, z) in Metern des Aquariums, y = 0 ist die Oberkante des Bodengrunds.
 
-const GRID := 0.42
+## Maschenweite des Netzes und Schrittweite beim Vorausschauen.
+var grid := 0.42
+var look_step := 0.15
 
 ## Wasserstand ueber dem Boden.
 var depth := 2.7
@@ -111,7 +113,7 @@ func find_way(from: Vector3, to: Vector3) -> PackedVector3Array:
 
 
 func sees(from: Vector3, to: Vector3) -> bool:
-	var steps := ceili(from.distance_to(to) / 0.15)
+	var steps := ceili(from.distance_to(to) / look_step)
 	for i in range(1, steps):
 		if not is_open(from.lerp(to, float(i) / steps)):
 			return false
@@ -135,7 +137,7 @@ func _build() -> void:
 	var limit := _limit()
 	_from = Vector3(-limit.x, lowest(), -limit.y)
 	var span := Vector3(limit.x, highest(), limit.y) - _from
-	_count = Vector3i((span / GRID).ceil()) + Vector3i.ONE
+	_count = Vector3i((span / grid).ceil()) + Vector3i.ONE
 	var step := span / Vector3((_count - Vector3i.ONE).max(Vector3i.ONE))
 	for x in _count.x:
 		for y in _count.y:

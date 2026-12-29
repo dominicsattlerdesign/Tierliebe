@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/furniture/room_swing.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/room_swing.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"room_swing"
+title = "Ringschaukel"
+description = "Eine große Schaukel fürs Zimmer. Zum Schaukeln antippen!"
+category = 19
+price = 110
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"living_room"
+made_for = &"aviary"
+effects = Dictionary[StringName, float]({&"joy": 6.0})
+footprint = Vector2(0.72, 0.5)
+perches = Array[Vector3]([Vector3(0, 1.72, 0)])
+solids = Array[AABB]([AABB(-0.22, 1.65, -0.03, 0.44, 0.05, 0.06)])
+hangs = true
+role = &"swing"
+optional = true
+hooks = Array[Vector3]([Vector3(0, 2.45, 0)])

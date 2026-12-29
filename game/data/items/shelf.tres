@@ -14,3 +14,5 @@ category = 5
 price = 190
 model = ExtResource("2")
 icon = ExtResource("3")
+perches = Array[Vector3]([Vector3(-0.35, 2.075, 0.03), Vector3(0.35, 2.075, 0.03)])
+perches_flat = true

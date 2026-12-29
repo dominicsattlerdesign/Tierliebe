@@ -19,3 +19,5 @@ footprint = Vector2(2.4, 1.44)
 role = &"aviary"
 inside = Vector3(2.2, 1.8, 1.24)
 glass_at = 0.42
+perches = Array[Vector3]([Vector3(-0.7, 2.265, 0.645), Vector3(0.7, 2.265, 0.645)])
+perches_flat = true

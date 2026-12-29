@@ -56,6 +56,30 @@ func hang(height: float) -> void:
 		rope.position = Vector3(hook.x, (ceiling + hook.y) / 2.0, hook.z)
 		_model.add_child(rope)
 		_ropes.append(rope)
+		if data.habitat == &"living_room":
+			_ropes.append(_rosette(rope, shape))
+
+
+## Holzscheibe, an der das Seil unter der Zimmerdecke haengt.
+func _rosette(rope: MeshInstance3D, string: CylinderMesh) -> MeshInstance3D:
+	string.top_radius = 0.008
+	string.bottom_radius = 0.008
+	var disc := MeshInstance3D.new()
+	var shape := CylinderMesh.new()
+	shape.top_radius = 0.075
+	shape.bottom_radius = 0.055
+	shape.height = 0.035
+	shape.radial_segments = 24
+	shape.rings = 1
+	var look := StandardMaterial3D.new()
+	look.resource_name = "rope"
+	look.albedo_color = Color("c99260") * PropLook.CALM
+	look.roughness = 0.6
+	disc.mesh = shape
+	disc.set_surface_override_material(0, look)
+	disc.position = rope.position + Vector3.UP * string.height / 2.0
+	_model.add_child(disc)
+	return disc
 
 
 ## Gibt ihm einen Schubs, in Bogenmass je Sekunde.

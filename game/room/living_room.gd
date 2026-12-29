@@ -59,6 +59,8 @@ func _ready() -> void:
 	if OS.has_feature("mobile"):
 		_ease_for_phones()
 	home.size = shell.size
+	furnishing.ceiling = shell.HEIGHT - 0.04
+	furnishing.on_walls = shell.taken
 	home.connect_parts(rig.camera)
 	state.homes.append(home)
 	state.parts.merge({"furniture": furnishing, "feeding": feeding, "toys": toys, "sounds": sounds, "friends": friends.relationships})
@@ -92,6 +94,8 @@ func _ready() -> void:
 	hud.hand.enclosure_tapped.connect(func(piece: Furnishing.Placed) -> void:
 		for other in homes:
 			if other is Enclosure and other.piece_in_room() == piece:
+				if other == current and other.is_away():
+					(other as Aviary).call_home()
 				visit(other))
 	hud.visit_wanted.connect(visit)
 	_move_in(home)
@@ -200,6 +204,8 @@ func _unlock(item: PetItemData) -> PetHome:
 	enclosure.view_changed.connect(func() -> void:
 		if current == enclosure:
 			rig.enter(enclosure))
+	if enclosure is Aviary:
+		(enclosure as Aviary).stays_in = func() -> bool: return hud.decorator.active and current == enclosure
 	enclosure.pet.place(enclosure.map.nearest_free(Vector2(0, 0.3)), 0.2)
 	_move_in(enclosure)
 	return enclosure
@@ -237,6 +243,8 @@ func _hindrance(item: ItemData) -> String:
 		if habitat.find_piece(furnishing) == null and _space_for(habitat).is_empty():
 			return habitat.word(&"no_space")
 	elif not homes.any(func(other: PetHome) -> bool: return item.fits_habitat(other.animal.habitat.id)):
+		return "Dafür brauchst du erst das passende Tier aus dem Tier-Shop."
+	elif item.made_for != &"" and not homes.any(func(other: PetHome) -> bool: return other.animal.habitat.id == item.made_for):
 		return "Dafür brauchst du erst das passende Tier aus dem Tier-Shop."
 	elif item is HousingData:
 		for other in homes:

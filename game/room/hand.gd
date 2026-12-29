@@ -206,7 +206,8 @@ func _tap() -> void:
 		enclosure_tapped.emit(enclosure)
 		return
 	var hit := _pet_hit()
-	var bowl := world.feeding.pick(ray[0], ray[1])
+	var at_home := _ray_to(world.furnishing)
+	var bowl := world.feeding.pick(at_home[0], at_home[1])
 	if home.tapped(ray[0], ray[1]):
 		return
 	if not hit.is_empty():
@@ -218,8 +219,9 @@ func _tap() -> void:
 	elif _on_toy(ray):
 		care.play_again()
 	else:
-		var piece := world.furnishing.pick(ray[0], ray[1])
-		if not piece.is_empty() and piece.piece.data.role == &"bed":
+		var around := _ray_to(home.surroundings())
+		var piece := home.surroundings().pick(around[0], around[1])
+		if not piece.is_empty() and piece.piece.data.role == &"bed" and not home.is_away():
 			care.send_to_bed()
 		elif piece.is_empty() or piece.piece.data.flat:
 			var floor_hit := _on_plane(0.0)
@@ -229,19 +231,20 @@ func _tap() -> void:
 
 ## Das Gehege unter dem Finger, wenn davor nichts anderes steht.
 func _enclosure() -> Furnishing.Placed:
-	var ray := _ray()
-	var piece := world.furnishing.pick(ray[0], ray[1])
+	var ray := _ray_to(home.surroundings())
+	var piece := home.surroundings().pick(ray[0], ray[1])
 	if piece.is_empty() or not (piece.piece.data is HousingData or piece.piece.data.role == &"cage"):
 		return null
 	var hit := _pet_hit()
-	return piece.piece if hit.is_empty() or piece.distance < hit.distance else null
+	var to_here := home.global_basis.x.length() / home.surroundings().global_basis.x.length()
+	return piece.piece if hit.is_empty() or piece.distance < hit.distance * to_here else null
 
 
 ## Futter in den Napf, Spielzeug in den Raum.
 func _use_at_pointer() -> void:
 	var item := tool
 	if item.category == ItemData.Category.FOOD:
-		var ray := _ray()
+		var ray := _ray_to(world.furnishing)
 		if world.feeding.takes_food_at(ray[0], ray[1]):
 			hold(null)
 			care.feed(item)
@@ -317,7 +320,11 @@ func _place_held(t: float) -> void:
 
 ## Strahl unter dem Finger in den Koordinaten des Zuhauses.
 func _ray() -> Array[Vector3]:
-	var to_home := global_transform.affine_inverse()
+	return _ray_to(self)
+
+
+func _ray_to(node: Node3D) -> Array[Vector3]:
+	var to_home := node.global_transform.affine_inverse()
 	return [to_home * rig.camera.project_ray_origin(_pointer), (to_home.basis * rig.camera.project_ray_normal(_pointer)).normalized()]
 
 

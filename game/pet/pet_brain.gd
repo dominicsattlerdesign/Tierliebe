@@ -13,6 +13,10 @@ const INTERRUPT_LEAD := 0.35
 @export var needs: PetNeeds
 
 var current: PetActivity
+## Vor jedem Verhalten: Muss das Tier dafuer erst woanders hin? false = es ging gerade nicht.
+var go_there: Callable = func(_activity: PetActivity) -> bool: return true
+## So viel weniger gern tut es etwas gerade, etwa weil der Weg dorthin weit ist.
+var too_far: Callable = func(_activity: PetActivity) -> float: return 0.0
 
 var _requested: PetActivity
 var _asked_for := false
@@ -79,7 +83,7 @@ func _process(delta: float) -> void:
 		_check_in = 1.0
 		if current.can_be_interrupted() and not current.cancelled and _requested == null:
 			var best := _best()
-			if best != current and best.wish() > current.wish() + INTERRUPT_LEAD:
+			if best != current and _wish(best) > _wish(current) + INTERRUPT_LEAD:
 				interrupt()
 
 
@@ -90,17 +94,22 @@ func _think() -> void:
 		_requested = null
 		current.cancelled = false
 		activity_changed.emit(current)
-		await current.run()
+		if await go_there.call(current):
+			await current.run()
 		pet.behaviour_mood = &""
 		pet.life.steer = 0.0
 		await ticked
+
+
+func _wish(activity: PetActivity) -> float:
+	return activity.wish() - too_far.call(activity)
 
 
 func _best() -> PetActivity:
 	var best: PetActivity
 	var most := -INF
 	for activity: PetActivity in get_children():
-		var wish := activity.wish()
+		var wish := _wish(activity)
 		if wish > 0.0:
 			wish += randf() * 0.08
 		if wish > most:

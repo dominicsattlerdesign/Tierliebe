@@ -8,11 +8,14 @@ extends PetWalker
 class Seat:
 	var piece: Furnishing.Placed
 	var index := 0
+	## Draussen im Zimmer sind die Meter des Vogels kleiner als die der Moebel.
+	var zoom := 1.0
 
-	static func of(from: Furnishing.Placed, which := 0) -> Seat:
+	static func of(from: Furnishing.Placed, which := 0, new_zoom := 1.0) -> Seat:
 		var seat := Seat.new()
 		seat.piece = from
 		seat.index = which
+		seat.zoom = new_zoom
 		return seat
 
 	func is_there() -> bool:
@@ -21,9 +24,9 @@ class Seat:
 	## Lage in den Koordinaten des Zuhauses; schwingt mit, wenn das Moebel schwingt.
 	func pose() -> Transform3D:
 		var at := piece.data.perches[index]
-		if piece.node is HangingPiece:
-			return (piece.node as HangingPiece).moved(at)
-		return piece.node.transform * Transform3D(Basis.IDENTITY, at)
+		var out := (piece.node as HangingPiece).moved(at) if piece.node is HangingPiece else piece.node.transform * Transform3D(Basis.IDENTITY, at)
+		out.origin *= zoom
+		return out
 
 enum Air { NONE, RISE, GO, LAND }
 
@@ -35,6 +38,8 @@ const CROUCH := 0.24
 const LANDING_SECONDS := 0.72
 ## Von hier oben setzt er auf.
 const ABOVE := 0.42
+## Laenger (Sekunden) dauert kein Flug.
+const LONGEST := 30.0
 
 ## Hier sitzt er; null = am Boden oder in der Luft.
 var seat: Seat
@@ -81,6 +86,17 @@ func go(to: Vector2, facing := NAN, exact := false, hurry := false, straight := 
 ## Fliegt auf eine Stange. toward = Punkt, zu dem er danach schauen soll, sonst schaut er zum Kind.
 func fly_to(goal: Seat, toward := Vector2.INF) -> void:
 	_fly(goal, Vector3.ZERO, _yaw_on(goal, toward))
+
+
+## Fliegt genau dorthin auf den Boden, auch auf den der Voliere, wenn er draussen ist.
+func fly_to_floor(at: Vector3) -> void:
+	_fly(null, at, NAN)
+
+
+## Um ihn herum hat sich etwas veraendert: neuen Weg suchen, ohne das Ziel zu wechseln.
+func look_again() -> void:
+	if _air == Air.GO:
+		_plan()
 
 
 ## Am liebsten schaut er von einer Stange aus zu.
@@ -244,12 +260,13 @@ func _take_off(delta: float) -> void:
 func _cruise(delta: float) -> void:
 	var goal := _goal_now() + Vector3.UP * ABOVE
 	_way[_way.size() - 1] = goal
-	while _way.size() > 1 and body.position.distance_to(_way[0]) < 0.45:
+	# Schnell fliegt er die Kurven weiter aus
+	while _way.size() > 1 and body.position.distance_to(_way[0]) < 0.45 + 0.12 * maxf(_speed.length() - TOP_SPEED, 0.0):
 		_way.remove_at(0)
 	var left := body.position.distance_to(_way[0])
 	for i in range(1, _way.size()):
 		left += _way[i - 1].distance_to(_way[i])
-	var wanted := (_way[0] - body.position).normalized() * minf(TOP_SPEED, 0.35 + 2.0 * left)
+	var wanted := (_way[0] - body.position).normalized() * minf(_map.air.speed_limit(body.position), 0.35 + 2.0 * left)
 	_speed = _speed.lerp(wanted, 1.0 - exp(-5.5 * delta))
 	var before := body.position
 	body.position = _inside(before + _speed * delta, goal)
@@ -264,7 +281,7 @@ func _cruise(delta: float) -> void:
 	turned = clampf(turned, -5.5 * delta, 5.5 * delta)
 	_bank = lerpf(_bank, clampf(-turned / delta * 0.09, -0.42, 0.42), 1.0 - exp(-6.0 * delta))
 	body.rotation = Vector3(clampf(-_speed.y * 0.12, -0.25, 0.25), yaw + turned, _bank)
-	if _way.size() == 1 and left < 0.16 or _time > 20.0:
+	if _way.size() == 1 and left < 0.16 or _time > LONGEST:
 		_air = Air.LAND
 		_step = 0.0
 		_from = body.position

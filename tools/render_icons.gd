@@ -11,7 +11,7 @@ const SKIP := ["water_fill", "water_stream", "foam", "window", "picture", "pictu
 const FROM_ABOVE := ["rug_round", "rug_long", "toy_feather", "food_mat"]
 ## Portraets der Tiere.
 const PETS := {"pet_arctic_fox": "res://animals/arctic_fox/arctic_fox.tscn", "pet_hamster": "res://animals/hamster/hamster.tscn", "pet_goldfish": "res://animals/goldfish/goldfish.tscn", "pet_parrot": "res://animals/parrot/parrot.tscn"}
-const FRONTAL := ["heart", "friends", "star", "drop", "moon", "coin", "hand", "bag", "note"]
+const FRONTAL := ["heart", "friends", "star", "drop", "moon", "coin", "hand", "bag", "note", "free_flight"]
 
 
 func _initialize() -> void:
@@ -48,7 +48,7 @@ func _initialize() -> void:
 	for icon: String in COMBINED:
 		models[icon] = COMBINED[icon].map(func(part: String) -> String: return "items/%s.glb" % part)
 	for file in ResourceLoader.list_directory("res://game/data/items"):
-		if file.begins_with("wall_") or file.begins_with("floor_"):
+		if (file.begins_with("wall_") or file.begins_with("floor_")) and not models.has(file.get_basename()):
 			models[file.get_basename()] = []
 	models["hamster_cage"] = ["furniture/cage.glb"]
 	for wheel: String in ["wheel_simple", "wheel_wood", "wheel_premium"]:

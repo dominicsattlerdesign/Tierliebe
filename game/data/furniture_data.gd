@@ -2,8 +2,9 @@ class_name FurnitureData
 extends ItemData
 ## Ein Moebelstueck: Gegenstand mit Stellflaeche.
 
-## Ein sitzender Papagei samt Schopf.
+## Ein sitzender Papagei samt Schopf, in seinen Metern und in denen des Wohnzimmers.
 const HEADROOM := 1.05
+const HEADROOM_IN_ROOM := 0.34
 
 static var _heights: Dictionary[StringName, Vector2] = {}
 
@@ -22,6 +23,12 @@ static var _heights: Dictionary[StringName, Vector2] = {}
 @export var hooks: Array[Vector3] = []
 ## Sitzplaetze fuer Voegel: Oberkante der Stange. Stangen laufen laengs X.
 @export var perches: Array[Vector3] = []
+## Die Sitzplaetze sind flach (Brett, Sofalehne): Die Zehen greifen nicht, und der Schwanz haengt nicht herab.
+@export var perches_flat := false
+## Feste Teile fuer Fliegende, etwa nur der Stamm eines Baums; leer = der ganze Umriss.
+@export var solids: Array[AABB] = []
+## Haengt an einer Wand: Rueckseite nach hinten (-Z), die Hoehe steckt im Modell. Der Platz darunter bleibt frei.
+@export var mounted := false
 ## Aufgabe im Raum: bed, feeding, cage, im Gehege auch food_bowl, water, wheel, tunnel, toy; im Aquarium hide, arch, bubbler;
 ## in der Voliere swing;
 ## leer = nur Deko.
@@ -48,6 +55,18 @@ func is_essential() -> bool:
 	return role != &"" and not optional
 
 
+## Feste Teile fuer Fliegende; bounds = der ganze Umriss.
+func solid_parts(bounds: AABB) -> Array[AABB]:
+	if not solids.is_empty():
+		return solids
+	return [bounds]
+
+
+## Haengt an Decke oder Wand, ohne den Boden zu beruehren.
+func is_up() -> bool:
+	return hangs or mounted
+
+
 ## Platz, den es nach oben und unten braucht: (unten, oben). Haengendes reicht bis zur Decke, und wo ein Vogel sitzen
 ## kann, braucht er Luft ueber dem Kopf.
 func heights() -> Vector2:
@@ -57,8 +76,8 @@ func heights() -> Vector2:
 		node.free()
 		var top := INF if hangs else box.end.y
 		for perch in perches:
-			top = maxf(top, perch.y + HEADROOM)
-		_heights[id] = Vector2(box.position.y if hangs else 0.0, top)
+			top = maxf(top, perch.y + (HEADROOM_IN_ROOM if habitat == &"living_room" or role == &"aviary" else HEADROOM))
+		_heights[id] = Vector2(box.position.y if is_up() else 0.0, top)
 	return _heights[id]
 
 

@@ -27,6 +27,8 @@ var _walls: Dictionary[Node3D, Vector3] = {}
 var _wall_widths: Dictionary[Node3D, float] = {}
 var _papers: Array[MeshInstance3D] = []
 var _floor: MeshInstance3D
+## Was an den Waenden schon haengt, fuer Furnishing.on_walls.
+var taken: Array = []
 
 
 func _ready() -> void:
@@ -95,6 +97,9 @@ func _hang(wall: Node3D, model: String, at: Vector2) -> void:
 		for mesh in PropLook.meshes(node):
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	wall.add_child(node)
+	var box := PropLook.bounds(node)
+	var middle := wall.transform * Vector3(at.x + box.get_center().x, 0.0, 0.2)
+	taken.append([Vector2(middle.x, middle.z), Vector2(box.size.x + 0.06, 0.4), wall.rotation.y, at.y + box.position.y, at.y + box.end.y])
 
 
 func _wall(wall_name: String, at: Vector3, degrees: float, width: float) -> Node3D:

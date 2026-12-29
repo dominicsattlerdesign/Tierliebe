@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/furniture/wall_branch.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/wall_branch.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"wall_branch"
+title = "Wandast"
+description = "Ein geschwungener Naturast mit zwei Plätzen."
+category = 19
+price = 120
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"living_room"
+made_for = &"aviary"
+effects = Dictionary[StringName, float]({&"joy": 3.0})
+footprint = Vector2(1.42, 0.5)
+perches = Array[Vector3]([Vector3(-0.32, 1.6, 0), Vector3(0.33, 1.92, 0)])
+solids = Array[AABB]([AABB(-0.12, 1.52, -0.24, 0.24, 0.24, 0.2)])
+mounted = true

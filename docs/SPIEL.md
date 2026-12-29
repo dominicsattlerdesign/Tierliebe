@@ -26,7 +26,8 @@ tools/render_icons.gd   rendert die Symbole aus den 3D-Modellen
 tools/make_sounds.py   erzeugt alle Töne und die Musik (nur numpy)
 tests/test_game.gd   prüft die Spielregeln, tests/test_hamster_home.gd alles rund um den Hamster,
                      tests/test_goldfish_home.gd alles rund um den Goldfisch, tests/test_parrot_home.gd um den Papagei,
-                     tests/test_friends.gd die Freundschaften der Tiere, tests/test_names_room.gd Namen, Zimmergröße und Umzug
+                     tests/test_friends.gd die Freundschaften der Tiere, tests/test_names_room.gd Namen, Zimmergröße und Umzug,
+                     tests/test_free_flight.gd den Freiflug (Teile 1 bis 4 auch gleichzeitig)
 ```
 
 ## Mehrere Tiere
@@ -54,6 +55,10 @@ Eine weitere Fischart braucht Modell, `AnimalData` mit `swims = true` und eine `
 **Papagei:** für 450 Münzen, in `game/aviary/aviary.tscn` (`Aviary extends Enclosure`). Dazu gehören `PetFlyer` (fliegt mit denselben
 Aufrufen, `fly_to` auf eine Stange), `AviaryMap` mit `AirSpace` und `HangingPiece` (Dinge an der Decke, die schwingen). Größen eines
 Geheges sind `HousingData`, für Aquarium und Voliere gemeinsam. Mehr in [PAPAGEI_STATUS.md](PAPAGEI_STATUS.md).
+
+**Freiflug:** Draußen legt sich der `Aviary`-Knoten über das ganze Zimmer und seine Einrichtung wird gegengerechnet. Vogel, Kamera,
+Hand und Pflege rechnen deshalb unverändert weiter; nur `FlightMap` (mit `RoomAir`) und die Sitzplätze sind andere. `PetBrain.go_there`
+bringt ihn vor jedem Verhalten an den richtigen Ort, `Aviary.OUTSIDE` nennt, was er draußen tut.
 
 **Freundschaften:** `Meetings` lässt freie Tiere einander begegnen, was dabei geschieht, steht in `game/data/meetings/*.tres`.
 
@@ -113,6 +118,10 @@ Fisch schwimmen darf; `floats` = liegt auf dem Wasser; Rolle `hide` = Höhle, `a
 
 **Ding für die Voliere** ebenso, mit `habitat = &"aviary"`; Modelle in `propkit/aviary.py`, gebaut in Papageien-Metern. `perches` sind
 Sitzplätze, `hangs` und `hooks` hängen es an die Decke.
+
+**Vogelplatz im Zimmer:** `habitat = &"living_room"`, `made_for = &"aviary"`, Kategorie 19; Modelle in `propkit/birdroom.py` in
+Zimmermetern. `perches` genügt, damit er dort landet, auch bei jedem gewöhnlichen Möbel (`perches_flat` für ebene Flächen). `solids`
+sind die festen Teile, um die er herumfliegt, `mounted` hängt es an die Wand.
 
 **Tapete oder Boden** braucht kein Modell: eine `wall_….tres` oder `floor_….tres` in `game/data/items/` duplizieren, `id`, Farben
 (`colors`) und Muster (`pattern`) ändern, dann das Symbol rendern. Neue Muster kommen in `surface_maker.gd`.

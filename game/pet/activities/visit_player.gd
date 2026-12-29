@@ -26,7 +26,7 @@ func run() -> void:
 	var asked := _asked
 	_asked = false
 	_quiet_until = _clock + 50.0
-	if not await walk_to(world.spot_near_player(), NAN, false, asked):
+	if not await _approach(asked):
 		return
 	if not await look_at_point(camera_spot()):
 		return
@@ -36,3 +36,7 @@ func run() -> void:
 		await perform(&"joy")
 	if await posture(&"sit"):
 		await wait(6.0)
+
+
+func _approach(asked: bool) -> bool:
+	return await walk_to(world.spot_near_player(), NAN, false, asked)

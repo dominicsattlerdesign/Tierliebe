@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/furniture/hang_perch.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/hang_perch.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"hang_perch"
+title = "Hängestange"
+description = "Schwebt unter der Decke und wippt beim Landen."
+category = 19
+price = 80
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"living_room"
+made_for = &"aviary"
+effects = Dictionary[StringName, float]({&"joy": 3.0})
+footprint = Vector2(0.95, 0.45)
+perches = Array[Vector3]([Vector3(0, 2, 0)])
+solids = Array[AABB]([AABB(-0.43, 1.93, -0.03, 0.86, 0.05, 0.06)])
+hangs = true
+hooks = Array[Vector3]([Vector3(-0.34, 2.645, 0), Vector3(0.34, 2.645, 0)])

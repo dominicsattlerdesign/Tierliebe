@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/furniture/branch_medium.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/branch_medium.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"branch_medium"
+title = "Sitzast"
+description = "Halbhoch, mit frischen Blättern und Beeren."
+category = 19
+price = 95
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"living_room"
+made_for = &"aviary"
+effects = Dictionary[StringName, float]({&"joy": 3.0})
+footprint = Vector2(0.95, 0.52)
+perches = Array[Vector3]([Vector3(0, 1.05, 0)])
+solids = Array[AABB]([AABB(-0.07, 0, -0.09, 0.14, 0.95, 0.12)])

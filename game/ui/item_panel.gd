@@ -277,7 +277,7 @@ func _own_button(button: Button, item: ItemData) -> void:
 	elif item is FurnitureData:
 		var there := furnishings.get(item.habitat) as Furnishing
 		var left := inventory.count(item.id) - (there.count(item.id) if there != null else 0)
-		button.text = "Aufstellen" if left > 0 else "Steht im Raum" if item.category == ItemData.Category.FURNITURE else _word(item, &"standing")
+		button.text = "Aufstellen" if left > 0 else "Steht im Raum" if item.habitat == &"living_room" else _word(item, &"standing")
 		button.disabled = left <= 0
 		button.pressed.connect(func() -> void: use_wanted.emit(item))
 	else:

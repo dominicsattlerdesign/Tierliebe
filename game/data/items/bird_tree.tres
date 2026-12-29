@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/furniture/bird_tree.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/bird_tree.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"bird_tree"
+title = "Vogelbaum"
+description = "Ein richtiger Baum mit fünf Ästen in jeder Höhe."
+category = 19
+price = 320
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"living_room"
+made_for = &"aviary"
+effects = Dictionary[StringName, float]({&"joy": 6.0})
+footprint = Vector2(1.45, 0.78)
+perches = Array[Vector3]([Vector3(-0.33, 0.75, 0), Vector3(0.34, 1.02, 0), Vector3(-0.33, 1.32, 0), Vector3(0.32, 1.58, 0), Vector3(0, 1.9, 0)])
+solids = Array[AABB]([AABB(-0.36, 0, -0.36, 0.72, 0.32, 0.72), AABB(-0.08, 0, -0.22, 0.16, 1.7, 0.18)])

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/furniture/bird_platform.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/bird_platform.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"bird_platform"
+title = "Plattformturm"
+description = "Zwei Aussichtsplätze mit bunter Leiter."
+category = 19
+price = 150
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"living_room"
+made_for = &"aviary"
+effects = Dictionary[StringName, float]({&"joy": 4.0})
+footprint = Vector2(0.95, 0.64)
+perches = Array[Vector3]([Vector3(-0.22, 0.632, 0.03), Vector3(0.22, 1.162, 0.03)])
+solids = Array[AABB]([AABB(-0.05, 0, -0.18, 0.1, 1.35, 0.1), AABB(-0.44, 0.55, -0.22, 0.44, 0.06, 0.44), AABB(0, 1.08, -0.22, 0.44, 0.06, 0.44)])
+perches_flat = true

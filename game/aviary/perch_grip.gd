@@ -11,7 +11,7 @@ var amount := 0.0
 
 
 func _process_modification_with_delta(delta: float) -> void:
-	amount = move_toward(amount, 1.0 if flyer.seat != null else 0.0, delta / 0.25)
+	amount = move_toward(amount, 1.0 if flyer.seat != null and not flyer.seat.piece.data.perches_flat else 0.0, delta / 0.25)
 	if amount <= 0.0:
 		return
 	var t := smoothstep(0.0, 1.0, amount)

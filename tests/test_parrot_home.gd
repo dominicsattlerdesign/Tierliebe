@@ -149,7 +149,7 @@ func _test_buying() -> void:
 		_check(part != null and home.furnishing.fits(part.data, part.spot, part.yaw, part), "Grundausstattung steht: %s" % id)
 	_check(home.needs.list.map(func(need: NeedData) -> StringName: return need.id) == [&"hunger", &"thirst", &"energy", &"joy", &"cleanliness", &"affection"], "die sechs Beduerfnisse der anderen Tiere")
 	_check(home.needs != room.home.needs and home.bond != room.home.bond, "eigene Werte, eigene Freundschaft")
-	_check(home.screens.size() == 5 and home.posts.size() == 4, "fuenf Gitterseiten und vier Pfosten gefunden")
+	_check(home.screens.size() == 6 and home.posts.size() == 4, "fuenf Gitterseiten, die Tuer und vier Pfosten gefunden")
 	_check(shop.buy(Catalog.find(&"pet_parrot")) != Shop.Result.OK, "kein zweites Mal kaufen")
 	await _close_room(room)
 
@@ -221,7 +221,7 @@ func _test_sizes() -> void:
 		_check(room.furnishing.with_role(&"aviary").size() == 1 and home.furnishing.placed.size() == 7, "  nur eine Voliere, alles ist mit umgezogen")
 		_check(home.furnishing.placed.all(func(part: Furnishing.Placed) -> bool: return home.furnishing.fits(part.data, part.spot, part.yaw, part)), "  und passt")
 		_check(is_equal_approx((home.furnishing.find(&"swing_bird").node as HangingPiece).ceiling, home.height), "  die Schaukel haengt an der neuen Decke")
-		_check(home.screens.size() == 5 and home.screens.all(func(side: Furnishing.Placed) -> bool: return is_instance_valid(side.node)), "  neues Gitter gefunden")
+		_check(home.screens.size() == 6 and home.screens.all(func(side: Furnishing.Placed) -> bool: return is_instance_valid(side.node)), "  neues Gitter gefunden")
 	for i in 3:
 		home.furnishing.place(Catalog.find(&"plant_palm"), home.furnishing.find_space(Catalog.find(&"plant_palm"), Vector2(3, 0)), 0.0)
 	room.state.inventory.equip(Catalog.find(&"aviary_small"))

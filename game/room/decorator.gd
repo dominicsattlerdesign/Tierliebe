@@ -41,12 +41,12 @@ func use_home(home: PetHome) -> void:
 	active = false
 	_home = home
 	furnishing = home.furnishing
-	global_transform = home.global_transform
+	global_transform = furnishing.global_transform
 
 
 func _process(_delta: float) -> void:
 	if _home != null:
-		global_transform = _home.global_transform
+		global_transform = furnishing.global_transform
 
 
 ## Wie viele Stueck davon noch nicht im Raum stehen.
@@ -82,6 +82,7 @@ func drag(from: Vector3, direction: Vector3) -> void:
 	if _dragging and at != null:
 		_wanted = furnishing.clamp_to_room(selected.data, ((at as Vector2) + _grab).snappedf(STEP), selected.yaw)
 		selected.node.position = Vector3(_wanted.x, furnishing.height_of(selected.data) + 0.04, _wanted.y)
+		selected.node.rotation.y = furnishing.yaw_at(selected.data, _wanted, selected.yaw)
 		_show_ring()
 
 
@@ -92,6 +93,9 @@ func release() -> void:
 
 func rotate_selected() -> void:
 	if selected == null:
+		return
+	if selected.data.mounted:
+		said.emit("Das hängt an der Wand. Zieh es an eine andere Stelle.")
 		return
 	# Passt es gedreht nicht genau hier, dann so nah wie moeglich
 	var yaw := selected.yaw + TURN
@@ -139,6 +143,7 @@ func _drop() -> void:
 		if not furnishing.move(selected, _wanted, selected.yaw):
 			said.emit("Da ist kein Platz.")
 			selected.node.position = Vector3(selected.spot.x, furnishing.height_of(selected.data), selected.spot.y)
+			selected.node.rotation.y = selected.yaw
 
 
 func _show_ring() -> void:
@@ -147,10 +152,10 @@ func _show_ring() -> void:
 		var at := _wanted if _dragging else selected.spot
 		(_ring.mesh as BoxMesh).size = Vector3(selected.data.footprint.x + 0.12, 0.012, selected.data.footprint.y + 0.12)
 		_ring.position = Vector3(at.x, furnishing.height_of(selected.data) + (0.055 if selected.data.flat else 0.05), at.y)
-		_ring.rotation.y = selected.yaw
+		_ring.rotation.y = furnishing.yaw_at(selected.data, at, selected.yaw)
 		_ring_material.albedo_color = Color(0.45, 0.8, 0.55, 0.5) if furnishing.fits(selected.data, at, selected.yaw, selected) else Color(0.93, 0.42, 0.38, 0.55)
 
 
 func _floor(from: Vector3, direction: Vector3) -> Variant:
-	var hit: Variant = Plane(Vector3.UP, selected.bounds.get_center().y if selected.data.hangs else furnishing.height_of(selected.data)).intersects_ray(from, direction)
+	var hit: Variant = Plane(Vector3.UP, selected.bounds.get_center().y if selected.data.is_up() else furnishing.height_of(selected.data)).intersects_ray(from, direction)
 	return null if hit == null else Vector2(hit.x, hit.z)

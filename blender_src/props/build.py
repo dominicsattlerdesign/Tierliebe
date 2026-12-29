@@ -8,7 +8,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import bpy  # noqa: E402
-from propkit import aquarium, aviary, furniture, hamster, items, kit, structure  # noqa: E402
+from propkit import aquarium, aviary, birdroom, furniture, hamster, items, kit, structure  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(HERE)), "game", "models")
 
@@ -17,7 +17,7 @@ def main():
     wanted = sys.argv[1:]
     if not wanted:
         structure.write(os.path.join(OUT, "structure"))
-    for folder, makers in (("items", items.ITEMS), ("furniture", furniture.FURNITURE + hamster.ROOM + aquarium.ROOM + aviary.ROOM), ("hamster", hamster.CAGE), ("aquarium", aquarium.INSIDE), ("aviary", aviary.INSIDE)):
+    for folder, makers in (("items", items.ITEMS + birdroom.SYMBOLS), ("furniture", furniture.FURNITURE + hamster.ROOM + aquarium.ROOM + aviary.ROOM + birdroom.ROOM), ("hamster", hamster.CAGE), ("aquarium", aquarium.INSIDE), ("aviary", aviary.INSIDE)):
         os.makedirs(os.path.join(OUT, folder), exist_ok=True)
         for make in makers:
             name = make.__name__

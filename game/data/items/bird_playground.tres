@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/furniture/bird_playground.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/bird_playground.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"bird_playground"
+title = "Vogelspielplatz"
+description = "Stangen, Bogen, Leiter, Ringe und ein Glöckchen auf einem Tisch."
+category = 19
+price = 380
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"living_room"
+made_for = &"aviary"
+effects = Dictionary[StringName, float]({&"joy": 8.0})
+footprint = Vector2(1.38, 0.8)
+perches = Array[Vector3]([Vector3(-0.42, 1, 0), Vector3(0, 1.32, 0), Vector3(0.42, 1, 0), Vector3(0, 0.56, 0.2)])
+solids = Array[AABB]([AABB(-0.66, 0, -0.38, 1.32, 0.61, 0.76), AABB(-0.53, 0.5, -0.23, 0.06, 0.55, 0.06), AABB(0.47, 0.5, -0.23, 0.06, 0.55, 0.06), AABB(-0.2, 0.5, -0.23, 0.4, 0.84, 0.06)])

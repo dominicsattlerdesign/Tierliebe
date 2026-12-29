@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/furniture/room_rope.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/room_rope.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"room_rope"
+title = "Kletterseil"
+description = "Ein langes, buntes Seil mit drei Plätzen quer durchs Zimmer."
+category = 19
+price = 95
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"living_room"
+made_for = &"aviary"
+effects = Dictionary[StringName, float]({&"joy": 4.0})
+footprint = Vector2(2.05, 0.45)
+perches = Array[Vector3]([Vector3(-0.5, 2.02, 0), Vector3(0, 1.955, 0), Vector3(0.5, 2.02, 0)])
+solids = Array[AABB]([AABB(-0.9, 1.88, -0.03, 1.8, 0.05, 0.06)])
+hangs = true
+hooks = Array[Vector3]([Vector3(-0.95, 2.72, 0), Vector3(0.95, 2.72, 0)])

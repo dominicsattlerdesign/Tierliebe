@@ -10,7 +10,7 @@ signal visit_wanted(home: PetHome)
 const CARE_BUTTONS: Dictionary[StringName, Array] = {
 	&"feed": ["bowl_dry", "Füttern"], &"drink": ["drop", "Trinken"], &"pet": ["hand", "Streicheln"], &"brush": ["brush", "Pflegen"],
 	&"play": ["toy_ball", "Spielen"], &"toys": ["toy_busy", "Spielen"], &"wheel": ["wheel_wood", "Laufrad"],
-	&"swing": ["swing_bird", "Schaukeln"], &"talk": ["note", "Plappern"],
+	&"swing": ["swing_bird", "Schaukeln"], &"talk": ["note", "Plappern"], &"fly": ["free_flight", "Freiflug"],
 	&"bedding": ["litter_paper", "Einstreu"], &"watch": ["pet_goldfish", "Zuschauen"], &"clean": ["sponge", "Putzen"],
 	&"water": ["drop", "Wasser"], &"gravel": ["gravel_color", "Boden"], &"light": ["light_color", "Licht"], &"sleep": ["moon", "Schlafen"],
 }
@@ -30,6 +30,9 @@ const ASKING: Dictionary[StringName, String] = {
 ## Kleine Bildrate unten links, nur zum Testen auf dem Handy.
 var show_frame_rate := false
 
+## Dafuer muss ein Vogel, der gerade frei fliegt, erst nach Hause.
+const AT_HOME: Array[StringName] = [&"feed", &"drink", &"toys", &"swing", &"sleep"]
+
 var home: PetHome
 var care: Care
 var tray := ItemTray.new()
@@ -48,6 +51,8 @@ var _hint_box: PanelContainer
 var _hint_tween: Tween
 var _care_bar: HBoxContainer
 var _decor_bar: HBoxContainer
+## Was dran ist, sobald er zu Hause ist.
+var _after_home: StringName
 var _side: VBoxContainer
 var _buttons: Dictionary[StringName, Button] = {}
 var _needs_row := HBoxContainer.new()
@@ -115,6 +120,11 @@ func add_home(new_home: PetHome) -> void:
 	new_home.care.said.connect(say)
 	new_home.brain.find(^"Beg").asking.connect(func(need: StringName) -> void:
 		say(ASKING[need] % new_home.pet_name, 4.0))
+	if new_home is Aviary:
+		new_home.flight_changed.connect(_show_flight)
+		new_home.came_home.connect(func() -> void:
+			if home == new_home and _after_home != &"" and not decorator.active:
+				_care_pressed(_after_home))
 	_show_pets()
 
 
@@ -159,6 +169,8 @@ func use_home(new_home: PetHome) -> void:
 	for i in home.animal.interactions.size():
 		_care_bar.move_child(_buttons[home.animal.interactions[i]], i)
 	_care_bar.reset_size()
+	_after_home = &""
+	_show_flight()
 	show_state()
 	_show_pets()
 
@@ -387,8 +399,24 @@ func _build_frame_rate() -> void:
 		await get_tree().create_timer(0.5).timeout
 
 
+## Der Knopf sagt, was als Naechstes geschieht.
+func _show_flight() -> void:
+	if home is Aviary:
+		_buttons[&"fly"].text = "Heimrufen" if home.wants_out else "Freiflug"
+
+
 func _care_pressed(what: StringName) -> void:
+	_after_home = &""
+	if home is Aviary and what in AT_HOME and home.wants_out and not (what == &"swing" and home.is_out and home.surroundings().find_role(&"swing") != null):
+		home.call_home()
+	if what in AT_HOME and home.is_away() and not (what == &"swing" and home.wants_out):
+		_close_tray()
+		_after_home = what
+		return
 	match what:
+		&"fly":
+			_close_tray()
+			home.toggle_flight()
 		&"feed", &"brush", &"play", &"bedding", &"clean", &"gravel":
 			_open_tray(what)
 		&"drink":
@@ -398,7 +426,7 @@ func _care_pressed(what: StringName) -> void:
 			_close_tray()
 			rig.set_close(true)
 			say(home.animal.habitat.word(&"stroke") % care.pet_name)
-			if not care.brain.is_doing(^"Enjoy") and not care.is_asleep():
+			if not care.brain.is_doing(^"Enjoy") and not care.is_asleep() and not home.is_away():
 				care.call_to_player()
 		&"watch":
 			_close_tray()
@@ -504,6 +532,9 @@ func _use_from_inventory(item: ItemData) -> void:
 
 func _toggle_decorating() -> void:
 	_close_tray()
+	# Fliegt der Vogel frei, richtet man das Zimmer ein, in dem er ist
+	if home.is_away() and not decorator.active:
+		visit_wanted.emit(_homes[0])
 	decorator.active = not decorator.active
 	_care_bar.visible = not decorator.active
 	_decor_bar.visible = decorator.active
