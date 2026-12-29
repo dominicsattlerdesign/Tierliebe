@@ -9,7 +9,7 @@ signal visit_wanted(home: PetHome)
 ## Pflegeknoepfe: Symbol und Aufschrift. Welche ein Tier hat, steht in AnimalData.interactions.
 const CARE_BUTTONS: Dictionary[StringName, Array] = {
 	&"feed": ["bowl_dry", "Füttern"], &"drink": ["drop", "Trinken"], &"pet": ["hand", "Streicheln"], &"brush": ["brush", "Pflegen"],
-	&"play": ["toy_ball", "Spielen"], &"toys": ["toy_busy", "Spielen"], &"wheel": ["wheel_wood", "Laufrad"], &"hay": ["pig_hay_rack", "Heu"],
+	&"play": ["toy_ball", "Spielen"], &"toys": ["toy_busy", "Allein spielen"], &"wheel": ["wheel_wood", "Laufrad"], &"hay": ["pig_hay_rack", "Heu"],
 	&"scratch": ["cat_scratch_post", "Kratzen"], &"climb": ["cat_tree_big", "Klettern"],
 	&"swing": ["swing_bird", "Schaukeln"], &"talk": ["note", "Plappern"], &"fly": ["free_flight", "Freiflug"],
 	&"bedding": ["litter_paper", "Einstreu"], &"watch": ["pet_goldfish", "Zuschauen"], &"clean": ["sponge", "Putzen"],
@@ -42,6 +42,7 @@ var friends := FriendsPanel.new()
 var names := NameDialog.new()
 var moving_in := MovingIn.new()
 var tags := NameTags.new()
+var tasks := TasksPanel.new()
 
 var _root := MarginContainer.new()
 var _badges: Dictionary[StringName, NeedBadge] = {}
@@ -53,6 +54,11 @@ var _hint_box: PanelContainer
 var _hint_tween: Tween
 var _care_bar: HBoxContainer
 var _decor_bar: HBoxContainer
+## Solange das Kind ein Spielzeug fuehrt: ablegen oder wegraeumen.
+var _toy_bar: HBoxContainer
+var _guide: ToyGuide
+var _badge: Label
+var _flying: Array = []
 ## Was dran ist, sobald er zu Hause ist.
 var _after_home: StringName
 var _side: VBoxContainer
@@ -88,6 +94,7 @@ func _ready() -> void:
 	friends.relationships = meetings.relationships
 	friends.homes = _homes
 	base.add_child(friends)
+	base.add_child(tasks)
 	base.add_child(moving_in)
 	names.book = state.book
 	base.add_child(names)
@@ -127,7 +134,6 @@ func add_home(new_home: PetHome) -> void:
 		if home == new_home:
 			_show_bond())
 	new_home.bond.level_up.connect(func(level: int) -> void: say("%s und du: Herz-Stufe %d!" % [new_home.pet_name, level], 5.0))
-	new_home.rewards.earned.connect(func(_amount: int) -> void: UiLook.pop(_coins.get_parent().get_parent()))
 	new_home.care.said.connect(say)
 	new_home.brain.find(^"Beg").asking.connect(func(need: StringName) -> void:
 		# Ein ganzer Schwarm soll nicht durcheinanderrufen: Mitbewohner melden sich nur, wenn man bei ihnen ist
@@ -334,10 +340,11 @@ func _build_side() -> void:
 	money.add_child(_coins)
 	top.add_child(money.get_parent())
 	for entry: Array in [["bag", "Shop", func() -> void: _open_panel(true)], ["chest", "Meine Sachen", func() -> void: _open_panel(false)],
-			["friends", "Freunde", _open_friends], ["sofa", "Einrichten", _toggle_decorating]]:
+			["friends", "Freunde", _open_friends], ["tasks", "Aufgaben", _open_tasks], ["sofa", "Einrichten", _toggle_decorating]]:
 		var button := _round_button(entry[0], entry[1], 76)
 		button.size_flags_horizontal = Control.SIZE_SHRINK_END
 		button.pressed.connect(entry[2])
+		_buttons[StringName(entry[0])] = button
 		_side.add_child(button)
 	var sound := _round_button("note", "", 58)
 	sound.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -383,6 +390,7 @@ func _build_bottom() -> void:
 		button.pressed.connect(_care_pressed.bind(what))
 		_buttons[what] = button
 		_care_bar.add_child(button)
+	_build_toy_bar(bottom)
 	_decor_bar = HBoxContainer.new()
 	_decor_bar.add_theme_constant_override("separation", 12)
 	_decor_bar.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -397,6 +405,114 @@ func _build_bottom() -> void:
 		button.pressed.connect(entry[2])
 		_buttons[entry[0]] = button
 		_decor_bar.add_child(button)
+
+
+## Verbindet Hand und Oberflaeche mit dem, was Spielzeug fuehrt.
+func use_guide(guide: ToyGuide) -> void:
+	_guide = guide
+	hand.guide = guide
+	guide.said.connect(say)
+	guide.chosen.connect(_show_guiding)
+
+
+## Zeigt verdiente Muenzen und die Tagesaufgaben.
+func use_rewards(book: CoinBook, daily: DailyTasks) -> void:
+	tasks.use(book, daily)
+	book.paid.connect(_show_paid)
+	book.achieved.connect(func(title: String, _amount: int) -> void:
+		if title != "":
+			say("Geschafft: %s!" % title, 5.0))
+	daily.finished.connect(func(task: DailyTasks.Task) -> void: say("Tagesaufgabe geschafft: %s! Hol dir deine Münzen." % task.data.title, 5.0))
+	_badge = UiLook.label("", 18, Color.WHITE, true)
+	var dot := PanelContainer.new()
+	var look := UiLook.box(UiLook.CORAL, 14, 2, 0)
+	look.content_margin_left = 9
+	look.content_margin_right = 9
+	dot.add_theme_stylebox_override("panel", look)
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dot.position = Vector2(-6, -6)
+	dot.add_child(_badge)
+	_buttons[&"tasks"].add_child(dot)
+	var show_open := func() -> void:
+		dot.visible = daily.open_rewards() > 0
+		_badge.text = str(daily.open_rewards())
+	daily.changed.connect(show_open)
+	show_open.call()
+
+
+## "+5" steigt zum Muenzbeutel auf; kommt kurz darauf noch etwas dazu, stehen sie untereinander.
+func _show_paid(amount: int, _reason: String) -> void:
+	var pill := _coins.get_parent().get_parent() as Control
+	UiLook.pop(pill)
+	var plus := PanelContainer.new()
+	plus.add_theme_stylebox_override("panel", UiLook.box(UiLook.GOLD, 22, 6, 6))
+	plus.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := HBoxContainer.new()
+	row.add_child(UiLook.label("+%d" % amount, 28, UiLook.BROWN, true))
+	row.add_child(UiLook.picture(UiLook.icon("coin"), 32))
+	plus.add_child(row)
+	plus.name = "Plus"
+	_root.get_parent().add_child(plus)
+	_flying = _flying.filter(func(other: Variant) -> bool: return is_instance_valid(other))
+	var goal := pill.get_global_rect()
+	plus.position = Vector2(goal.position.x - 116.0, goal.position.y + 52.0 + 54.0 * _flying.size())
+	_flying.append(plus)
+	plus.modulate.a = 0.0
+	var tween := plus.create_tween()
+	tween.tween_property(plus, ^"modulate:a", 1.0, 0.15)
+	tween.tween_property(plus, ^"position", plus.position + Vector2(0, -8), 1.1).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(plus, ^"position", goal.position, 0.35).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BACK)
+	tween.parallel().tween_property(plus, ^"modulate:a", 0.0, 0.35)
+	tween.tween_callback(plus.queue_free)
+
+
+func _open_tasks() -> void:
+	_close_tray()
+	if _guide != null:
+		_guide.finish()
+	_hint_box.hide()
+	tasks.open()
+
+
+## Sagt, was die Tiere vom Spielzeug halten.
+func use_play(play: PlayTime) -> void:
+	play.noticed.connect(func(pet: PetHome, toy: ToyData) -> void: say(toy.styles[pet.animal.id].notices % pet.pet_name, 3.0))
+	play.caught.connect(func(pet: PetHome, toy: ToyData) -> void:
+		if toy.catch_text != "":
+			say(toy.catch_text % pet.pet_name, 2.5))
+	play.bored.connect(func(pet: PetHome) -> void:
+		if _guide.toy != null:
+			say("%s macht eine Pause. Später geht es weiter!" % pet.pet_name, 4.0))
+
+
+func _build_toy_bar(bottom: Control) -> void:
+	_toy_bar = HBoxContainer.new()
+	_toy_bar.add_theme_constant_override("separation", 12)
+	_toy_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	_toy_bar.visible = false
+	bottom.add_child(_toy_bar)
+	for entry: Array in [["Ablegen", UiLook.TEAL, func() -> void: _guide.lay_down()], ["Wegräumen", UiLook.CREAM, func() -> void: _guide.put_away()]]:
+		var button := Button.new()
+		button.text = entry[0]
+		button.custom_minimum_size = Vector2(170, 68)
+		button.add_theme_font_override("font", UiLook.bold())
+		UiLook.tint(button, entry[1], Color.WHITE if entry[1] == UiLook.TEAL else UiLook.BROWN)
+		button.pressed.connect(entry[2])
+		_buttons[StringName(entry[0])] = button
+		_toy_bar.add_child(button)
+
+
+func _show_guiding(item: ToyData) -> void:
+	_toy_bar.visible = item != null
+	_care_bar.visible = item == null and not decorator.active
+	if item != null:
+		tray.visible = false
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_cancel") and _guide != null and _guide.toy != null:
+		_guide.finish()
+		get_viewport().set_input_as_handled()
 
 
 func _build_hint() -> void:
@@ -495,6 +611,7 @@ func _open_tray(what: StringName) -> void:
 	_close_tray()
 	if not was_open:
 		tray.amount_of = func(item: ItemData) -> int: return state.inventory.count(item.id)
+		tray.for_playing = true
 		tray.open([category])
 
 
@@ -523,7 +640,7 @@ func _show_tool(item: ItemData) -> void:
 		ItemData.Category.FOOD:
 			say(home.animal.habitat.word(&"feed"))
 		ItemData.Category.TOY:
-			say("Tippe auf den Boden, wo es hinfliegen soll.")
+			say(item.hint, 6.0)
 		ItemData.Category.CARE:
 			say(home.animal.habitat.word(&"care"))
 
@@ -573,6 +690,7 @@ func _toggle_decorating() -> void:
 	_show_selected(null)
 	if decorator.active:
 		tray.amount_of = decorator.in_storage
+		tray.for_playing = false
 		tray.open(home.animal.habitat.placeable)
 		rig.show_decorating()
 		say("Tippe etwas an und zieh es an seinen Platz. Die Pfeile zeigen, von welcher Seite es benutzt wird.", 6.0)

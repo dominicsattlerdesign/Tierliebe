@@ -274,8 +274,11 @@ func _test_neighbours() -> void:
 		room.friends.heard(room.home_of(other), {&"parrot": "chirp_1", &"hamster": "squeak_happy_1", &"guinea_pig": "wheek_1"}[other])
 		watch._clock += 2.0
 		_check(watch.wish() >= 0.3, "ein Ton macht sie neugierig: %s (%.2f)" % [other, watch.wish()])
+		# Schaut sie gerade schon von selbst jemandem zu, erst das zu Ende bringen: gemeint ist der Blick nach diesem Ton
+		await _until(40.0, func() -> bool: return not home.brain.is_doing(^"WatchNeighbour"))
+		watch._quiet_until = 0.0
 		home.brain.request(^"WatchNeighbour")
-		await _until(6.0, func() -> bool: return home.brain.is_doing(^"WatchNeighbour"))
+		await _until(20.0, func() -> bool: return home.brain.is_doing(^"WatchNeighbour"))
 		var looked := false
 		for i in 1800:
 			await process_frame

@@ -1,16 +1,33 @@
-[gd_resource type="Resource" script_class="ItemData" format=3]
+[gd_resource type="Resource" script_class="ToyData" format=3]
 
-[ext_resource type="Script" path="res://game/data/item_data.gd" id="1"]
+[ext_resource type="Script" path="res://game/data/toy_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://game/models/items/toy_feather.glb" id="2"]
 [ext_resource type="Texture2D" path="res://game/icons/toy_feather.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/items/toy_feather_held.glb" id="4"]
+[ext_resource type="Resource" path="res://game/data/styles/feather_cat.tres" id="s0"]
+[ext_resource type="Resource" path="res://game/data/styles/feather_arctic_fox.tres" id="s1"]
+[ext_resource type="Resource" path="res://game/data/styles/feather_parrot.tres" id="s2"]
+[ext_resource type="Resource" path="res://game/data/styles/feather_hamster.tres" id="s3"]
+[ext_resource type="Resource" path="res://game/data/styles/feather_guinea_pig.tres" id="s4"]
+[ext_resource type="Script" path="res://game/data/play_style.gd" id="s"]
 
 [resource]
 script = ExtResource("1")
 id = &"toy_feather"
-title = "Feder-Spielzeug"
-description = "Drei Federn, die wunderbar kitzeln."
+title = "Federangel"
+description = "Bunte Federn an einer Schnur. Wer fängt sie?"
 category = 3
 price = 45
 model = ExtResource("2")
 icon = ExtResource("3")
 effects = Dictionary[StringName, float]({&"joy": 26.0, &"affection": 4.0})
+habitat = &"any"
+not_in = Array[StringName]([&"aquarium"])
+kind = 0
+girth = 0.13
+hover = 0.36
+hint = "Federangel – Ziehe die Feder durch den Raum und spiele mit deinen Tieren."
+held_model = ExtResource("4")
+catch_text = "%s hat die Feder erwischt!"
+styles = Dictionary[StringName, ExtResource("s")]({&"cat": ExtResource("s0"), &"arctic_fox": ExtResource("s1"), &"parrot": ExtResource("s2"), &"hamster": ExtResource("s3"), &"guinea_pig": ExtResource("s4")})
+coins_catch = 3

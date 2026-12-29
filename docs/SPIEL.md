@@ -183,6 +183,17 @@ keinen Code; Vorschläge stehen als `nickname` und `name_ideas` in seiner `.tres
 **Speicherstand:** `user://spielstand.json`, dazu eine Sicherung `.bak`. Neue Teile brauchen nur `to_save()` und `from_save()`
 und einen Eintrag in `GameState.parts`. Gekauftes wird sofort gespeichert; Gegenstände, die eine Version nicht kennt, bleiben erhalten.
 
+### Spielzeug zum Führen
+
+1. `game/data/items/toy_….tres` mit Skript `toy_data.gd`: Art (`LURE` hängt an der Angel, `BALL` rollt, `DRAG` gleitet), Dicke, Hinweis,
+   wie weit es auffällt, Wirkung und Münzen
+2. je Tierart eine `PlayStyle` in `game/data/styles`: Spielzüge mit Schritten wie `chase:1.4`, `creep`, `strike:pounce`, `hold:2`, `clip:joy`.
+   Welche Schritte es gibt, steht in `chase_toy.gd` (`_do`). `special` macht einen Zug zur Entdeckung
+
+### Tagesaufgabe
+
+Eine `.tres` in `game/data/tasks` mit Skript `task_data.gd`: welche Tat zählt (`deeds.gd`), wie oft, mit welchem Tier oder Gegenstand.
+
 ## Noch offen
 
 - Töne und Musik sind rechnerisch erzeugt und nur gemessen, nicht nach Gehör abgestimmt

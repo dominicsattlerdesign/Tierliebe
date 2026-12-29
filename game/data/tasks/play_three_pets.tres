@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TaskData" format=3]
+
+[ext_resource type="Script" path="res://game/data/task_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/friends.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"play_three_pets"
+title = "Für alle etwas dabei"
+description = "Spiel mit drei verschiedenen Tieren."
+icon = ExtResource("2")
+size = 2
+group = &"pets"
+deed = &"round"
+species = &""
+item = &""
+target = 3.0
+distinct = &"home"
+pets_needed = 4
+toys_needed = 0

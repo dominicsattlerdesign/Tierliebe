@@ -76,7 +76,7 @@ func _open_with_pig(hamster := false) -> LivingRoom:
 func _test_buying() -> void:
 	print("Shop")
 	for wanted: Array in [[ItemData.Category.BED, 3], [ItemData.Category.TUNNEL, 3], [ItemData.Category.BOWL, 5], [ItemData.Category.TOY, 3], [ItemData.Category.BEDDING, 3], [ItemData.Category.FOOD, 3], [ItemData.Category.DECOR, 3]]:
-		var sold := Catalog.in_category(wanted[0], PEN).filter(func(item: ItemData) -> bool: return item.for_sale and item.price > 0)
+		var sold := Catalog.in_category(wanted[0], PEN).filter(func(item: ItemData) -> bool: return item.for_sale and item.price > 0 and not item is ToyData)
 		_check(sold.size() == wanted[1], "%s: %d" % [ItemData.CATEGORY_NAMES[wanted[0]], sold.size()])
 		_check(sold.all(func(item: ItemData) -> bool: return not item.fits_habitat(&"hamster_cage") and item.icon != null), "%s: nichts davon gehoert in den Hamsterkaefig" % ItemData.CATEGORY_NAMES[wanted[0]])
 	print("Kaufen")

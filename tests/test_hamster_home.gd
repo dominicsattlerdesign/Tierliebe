@@ -76,7 +76,7 @@ func _open_with_hamster() -> LivingRoom:
 func _test_shop_goods() -> void:
 	print("Hamster-Shop")
 	for wanted: Array in [[ItemData.Category.BED, 3], [ItemData.Category.WHEEL, 3], [ItemData.Category.TUNNEL, 3], [ItemData.Category.BOWL, 3], [ItemData.Category.TOY, 3], [ItemData.Category.BEDDING, 3], [ItemData.Category.FOOD, 3]]:
-		var sold := Catalog.in_category(wanted[0], CAGE).filter(func(item: ItemData) -> bool: return item.for_sale and item.price > 0)
+		var sold := Catalog.in_category(wanted[0], CAGE).filter(func(item: ItemData) -> bool: return item.for_sale and item.price > 0 and not item is ToyData)
 		_check(sold.size() == wanted[1], "%s: %d fuer den Hamster" % [ItemData.CATEGORY_NAMES[wanted[0]], sold.size()])
 	_check(Catalog.in_category(ItemData.Category.FURNITURE).all(func(item: ItemData) -> bool: return item.habitat == &"living_room"), "Wohnzimmer und Kaefig bleiben im Shop getrennt")
 

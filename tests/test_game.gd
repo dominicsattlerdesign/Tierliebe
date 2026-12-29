@@ -39,7 +39,7 @@ func _test_catalog() -> void:
 	var broken := all.filter(func(item: ItemData) -> bool:
 		return item.id == &"" or item.title == "" or item.description == "" or (item.model == null and not item is SurfaceData and not item is PetItemData) or item.icon == null or item.price < 0)
 	_check(all.size() >= 30 and broken.is_empty(), "%d Gegenstaende, alle mit Name, Text, Preis, Modell und Bild" % all.size())
-	for wanted: Array in [[ItemData.Category.BOWL, 5], [ItemData.Category.FOOD, 5], [ItemData.Category.ACCESSORY, 6], [ItemData.Category.TOY, 4], [ItemData.Category.CARE, 3], [ItemData.Category.SURFACE, 11]]:
+	for wanted: Array in [[ItemData.Category.BOWL, 5], [ItemData.Category.FOOD, 5], [ItemData.Category.ACCESSORY, 6], [ItemData.Category.TOY, 5], [ItemData.Category.CARE, 3], [ItemData.Category.SURFACE, 11]]:
 		var sold := Catalog.in_category(wanted[0]).filter(func(item: ItemData) -> bool: return item.for_sale)
 		_check(sold.size() == wanted[1], "%s: %d im Shop" % [ItemData.CATEGORY_NAMES[wanted[0]], sold.size()])
 	_check(Catalog.in_category(ItemData.Category.FOOD).all(func(item: ItemData) -> bool: return item.fill_model != null and item.portions > 0),

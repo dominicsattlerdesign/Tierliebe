@@ -118,7 +118,7 @@ func _sticks_out(home: Aviary) -> float:
 func _test_shop_goods() -> void:
 	print("Papageien-Shop")
 	for wanted: Array in [[CATEGORY.AVIARY, 3], [CATEGORY.PERCH, 3], [CATEGORY.TOY, 5], [CATEGORY.FOOD, 4], [CATEGORY.DECOR, 5]]:
-		var sold := Catalog.in_category(wanted[0], &"aviary").filter(func(item: ItemData) -> bool: return item.for_sale and item.price > 0)
+		var sold := Catalog.in_category(wanted[0], &"aviary").filter(func(item: ItemData) -> bool: return item.for_sale and item.price > 0 and not item is ToyData)
 		_check(sold.size() == wanted[1], "%s: %d Artikel" % [ItemData.CATEGORY_NAMES[wanted[0]], sold.size()])
 		_check(sold.all(func(item: ItemData) -> bool: return item.model != null and item.icon != null and item.title != "" and item.description != ""), "  alle mit eigenem Modell, Bild, Name und Beschreibung")
 	var models := {}
@@ -455,15 +455,19 @@ func _test_everyday() -> void:
 	var clips := {}
 	home.pet.life.player.animation_started.connect(func(clip: StringName) -> void: clips[clip] = true)
 	var worst := 0.0
-	for i in 300 * 10:
+	var habits: Array[StringName] = [&"Flutter", &"RideSwing", &"Mimic", &"Chirp", &"Preen", &"UseToy"]
+	for i in 600 * 10:
+		# Fuenf Minuten; Putzen kommt darin im Schnitt nur zweimal vor, also notfalls laenger zuschauen
+		if i >= 300 * 10 and habits.all(func(habit: StringName) -> bool: return done.has(habit)):
+			break
 		for k in 3:
 			await process_frame
 		worst = maxf(worst, _sticks_out(home))
-	for activity: StringName in [&"Flutter", &"RideSwing", &"Mimic", &"Chirp", &"Preen", &"UseToy"]:
+	for activity in habits:
 		_check(done.has(activity), "von sich aus: %s" % activity)
 	for clip: StringName in [&"fly", &"take_off", &"land", &"chirp", &"preen", &"talk", &"pump", &"nibble"]:
 		_check(clips.has(clip), "  Bewegung %s" % clip)
-	_check(worst < 0.10, "in fuenf Minuten nie ausserhalb der Voliere (%.2f)" % worst)
+	_check(worst < 0.10, "in mindestens fuenf Minuten nie ausserhalb der Voliere (%.2f)" % worst)
 	await _close_room(room)
 
 

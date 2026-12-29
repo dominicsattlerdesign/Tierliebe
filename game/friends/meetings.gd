@@ -64,6 +64,10 @@ func home_of(pet: StringName) -> PetHome:
 	return null
 
 
+func gaze_of(home: PetHome) -> GazeLayer:
+	return _gazes.get(home)
+
+
 func _process(delta: float) -> void:
 	_clock += delta
 	if current != null:

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="ToyData" format=3]
+
+[ext_resource type="Script" path="res://game/data/toy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/items/toy_mouse.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/toy_mouse.png" id="3"]
+[ext_resource type="Resource" path="res://game/data/styles/mouse_cat.tres" id="s0"]
+[ext_resource type="Resource" path="res://game/data/styles/mouse_arctic_fox.tres" id="s1"]
+[ext_resource type="Resource" path="res://game/data/styles/mouse_parrot.tres" id="s2"]
+[ext_resource type="Resource" path="res://game/data/styles/mouse_hamster.tres" id="s3"]
+[ext_resource type="Resource" path="res://game/data/styles/mouse_guinea_pig.tres" id="s4"]
+[ext_resource type="Script" path="res://game/data/play_style.gd" id="s"]
+
+[resource]
+script = ExtResource("1")
+id = &"toy_mouse"
+title = "Spielzeugmaus"
+description = "Zieh sie über den Boden. Katzen schleichen sich an."
+category = 3
+price = 30
+model = ExtResource("2")
+icon = ExtResource("3")
+effects = Dictionary[StringName, float]({&"joy": 22.0, &"affection": 4.0})
+habitat = &"any"
+not_in = Array[StringName]([&"aquarium"])
+kind = 2
+girth = 0.13
+hover = 0.0
+hint = "Spielzeugmaus – Zieh sie über den Boden, mal schnell und mal ganz langsam."
+catch_text = "%s hat die Maus gefangen!"
+styles = Dictionary[StringName, ExtResource("s")]({&"cat": ExtResource("s0"), &"arctic_fox": ExtResource("s1"), &"parrot": ExtResource("s2"), &"hamster": ExtResource("s3"), &"guinea_pig": ExtResource("s4")})
+coins_catch = 5

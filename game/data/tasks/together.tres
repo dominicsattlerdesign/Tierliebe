@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TaskData" format=3]
+
+[ext_resource type="Script" path="res://game/data/task_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/friends.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"together"
+title = "Zusammen macht es Spaß"
+description = "Lass zwei Tiere mit demselben Spielzeug spielen."
+icon = ExtResource("2")
+size = 2
+group = &"together"
+deed = &"together"
+species = &""
+item = &""
+target = 1.0
+distinct = &""
+pets_needed = 2
+toys_needed = 0

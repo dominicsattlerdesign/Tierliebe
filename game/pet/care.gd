@@ -76,12 +76,6 @@ func play_with(item: ItemData, from: Vector3, speed := Vector3.ZERO) -> void:
 	brain.request(^"Play")
 
 
-func play_again() -> void:
-	if world.toys != null and world.toys.has_toy():
-		var toy := world.toys.spot()
-		play_with(world.toys.item, Vector3(toy.x, 0.3, toy.y), Vector3.UP)
-
-
 ## Schickt es ins Laufrad.
 func run_wheel() -> void:
 	_send(^"RunWheel", &"wheel", "Stell erst ein Laufrad auf.")

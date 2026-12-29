@@ -14,7 +14,7 @@ signal came_home
 
 const ROOM_VIEW: CameraView = preload("res://game/aviary/flight_view.tres")
 ## Das alles tut er auch draussen; fuer den Rest fliegt er von selbst nach Hause.
-const OUTSIDE: Array[StringName] = [&"Rest", &"Flutter", &"VisitPlayer", &"Come", &"Enjoy", &"Mimic", &"Chirp", &"Preen", &"LookAround", &"Stretch", &"Meet"]
+const OUTSIDE: Array[StringName] = [&"Rest", &"Flutter", &"VisitPlayer", &"Come", &"Enjoy", &"Mimic", &"Chirp", &"Preen", &"LookAround", &"Stretch", &"Meet", &"ChaseToy"]
 ## Dafuer verlaesst er die Voliere, wenn er darf.
 const LURES: Array[StringName] = [&"Flutter", &"VisitPlayer"]
 ## Fuer Kleinigkeiten fliegt er nicht nach Hause.

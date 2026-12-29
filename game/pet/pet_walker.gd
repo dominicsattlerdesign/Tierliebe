@@ -28,8 +28,12 @@ var room: RoomMap
 var may_run := true
 ## 1 = normal; muede Tiere gehen langsamer.
 var pace := 1.0
+## Beim Spielen laeuft und dreht es sich flinker (ChaseToy).
+var eager := 1.0
 ## Hoehe des Bodens unter dem Tier, etwa im Koerbchen.
 var ground: Callable = func(_at: Vector3) -> float: return 0.0
+## So hoch ist es gerade mitten in einem Satz ueber dem Boden (ChaseToy).
+var hop := 0.0
 ## Im Laufrad: Die Beine laufen, das Tier bleibt am Ort.
 var treadmill := false
 
@@ -111,6 +115,9 @@ func is_perched() -> bool:
 
 
 func _follow_ground(delta: float) -> void:
+	if hop > 0.0:
+		body.position.y = float(ground.call(body.position)) + hop
+		return
 	body.position.y = move_toward(body.position.y, ground.call(body.position), delta * 0.35)
 
 
@@ -146,6 +153,12 @@ func _begin_turn(angle: float, phase: Phase) -> void:
 
 
 func _begin_face() -> void:
+	if life.is_moving():
+		# Neues Ziel direkt vor den Fuessen: erst anhalten, sonst liefen die Beine weiter
+		life.steer = 0.0
+		life.go_to(&"stand")
+		_phase = Phase.STOP
+		return
 	var error := 0.0 if is_nan(_facing) else wrapf(_facing - body.rotation.y, -PI, PI)
 	if absf(error) > deg_to_rad(16.0):
 		_begin_turn(error, Phase.FACE)
@@ -159,7 +172,7 @@ func _begin_face() -> void:
 func _process(delta: float) -> void:
 	if body == null:
 		return
-	life.player.speed_scale = move_toward(life.player.speed_scale, pace, delta)
+	life.player.speed_scale = move_toward(life.player.speed_scale, pace * eager, delta * (1.0 if is_equal_approx(eager, 1.0) and life.player.speed_scale <= 1.0 else 4.0))
 	var speed := life.current_speed() * life.player.speed_scale
 	if speed > 0.0 and not treadmill:
 		var next := _here() + Vector2(body.basis.z.x, body.basis.z.z) * speed * _fit * delta

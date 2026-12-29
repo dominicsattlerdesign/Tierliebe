@@ -6,14 +6,14 @@ const SIZE := 192
 const OUT := "res://game/icons"
 ## Aus mehreren Modellen zusammengesetzt.
 const COMBINED := {"bowl_dry": ["bowl_ceramic", "fill_dry"], "bowl_full": ["bowl_water", "water_fill"]}
-const SKIP := ["water_fill", "water_stream", "foam", "window", "picture", "picture_heart", "fill_dry", "fill_wet", "fill_fish", "fill_biscuit", "fill_premium", "cage", "pen", "cat_corner"]
+const SKIP := ["water_fill", "water_stream", "foam", "window", "picture", "picture_heart", "fill_dry", "fill_wet", "fill_fish", "fill_biscuit", "fill_premium", "cage", "pen", "cat_corner", "toy_feather_held"]
 ## Blick von oben statt von schraeg vorn.
 const FROM_ABOVE := ["rug_round", "rug_long", "toy_feather", "food_mat", "cat_deco_rug", "cat_scratch_board"]
 ## Portraets der Tiere.
 const PETS := {"pet_arctic_fox": "res://animals/arctic_fox/arctic_fox.tscn", "pet_hamster": "res://animals/hamster/hamster.tscn", "pet_goldfish": "res://animals/goldfish/goldfish.tscn", "pet_parrot": "res://animals/parrot/parrot.tscn",
 		"pet_guppy": "res://animals/guppy/guppy.tscn", "pet_betta": "res://animals/betta/betta.tscn", "pet_neon": "res://animals/neon/neon.tscn", "pet_platy": "res://animals/platy/platy.tscn",
 		"pet_cory": "res://animals/cory/cory.tscn", "pet_guinea_pig": "res://animals/guinea_pig/guinea_pig.tscn", "pet_cat": "res://animals/cat/cat.tscn"}
-const FRONTAL := ["heart", "friends", "star", "drop", "moon", "coin", "hand", "bag", "note", "free_flight"]
+const FRONTAL := ["heart", "friends", "star", "drop", "moon", "coin", "hand", "bag", "note", "free_flight", "tasks"]
 
 
 var _looks := {}

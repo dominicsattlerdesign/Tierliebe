@@ -10,6 +10,11 @@ signal view_changed
 ## Hoehe des Kaefigbodens ueber dem Zimmerboden.
 @export var floor_height := 0.56
 
+## Oben offen: Spielzeug laesst sich hineinfuehren und hineinlegen (ToyGround).
+@export var open_above := false
+## Hoehe des Zauns drumherum; 0 = nur ein Podest.
+@export var rim := 0.0
+
 ## So breit ist das Zuhause, fuer das HabitatData.view gemacht ist.
 @export var view_for := 1.0
 

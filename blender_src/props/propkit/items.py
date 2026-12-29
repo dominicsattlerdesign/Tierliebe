@@ -246,6 +246,33 @@ def toy_feather():
     return parts
 
 
+def toy_feather_held():
+    """Die Federangel in der Hand: "lure" haengt am Wirbel im Ursprung nach unten, "rod" reicht von der Spitze im
+    Ursprung nach oben (Godot +Y) zum Griff."""
+    lure = [ball(.036, mat("plain_bead", GOLD), (0, 0, -.004), n=(14, 10)), ball(.026, mat("plain_knob", CORAL), (0, 0, -.034), n=(12, 8))]
+    for ang, tip, c in ((0, 26, CORAL), (120, 30, TEAL), (240, 22, GOLD), (60, 9, "B9A5DB")):
+        q, w = np.radians(ang), np.radians(tip)
+        d = np.array([np.cos(q) * np.sin(w), np.sin(q) * np.sin(w), -np.cos(w)])
+        turn = (0, 90 + tip, ang)
+        lure += [pillow((.23, .070, .012), mat("plush_feather", c), np.array([0, 0, -.03]) + d * .135, (turn[0], turn[1], turn[2]), (.9, .85), (20, 8)),
+                 tube([np.array([0, 0, -.03]) + d * u for u in (.0, .13, .25)], [.005, .0035, .002], mat("plain_quill", CREAM), n=8)]
+    rod = [tube([(0, 0, 0), (0, .012, .35), (0, .02, .72), (0, .02, 1.02)], [.006, .009, .013, .016], mat("wood_stick", "C08A54"), n=10),
+           tube([(0, .02, .80), (0, .02, 1.02)], .021, mat("fabric_grip", TEAL), n=12, k=1), ball(.05, mat("plain_knob", CORAL), (0, .02, 1.04), n=(14, 10)), ball(.02, mat("metal_gold", GOLD), (0, 0, 0), n=(10, 8))]
+    return {"lure": lure, "rod": rod}
+
+
+def toy_mouse():
+    """Spielzeugmaus fuers ganze Zimmer: die aus der Katzenecke in der passenden Groesse, Nase nach vorn."""
+    import bpy
+    from mathutils import Matrix
+
+    from .cat import cat_toy_mouse
+    parts = cat_toy_mouse()
+    for part in parts:
+        part.data.transform(Matrix.Scale(.62, 4))
+    return parts
+
+
 def toy_fish():
     m, f = mat("plush_fish", "7DB7D6"), mat("plush_fin", "F3B65F")
     parts = [ball((.34, .13, .19), m, (0, 0, .095)), ball((.20, .134, .10), mat("plush_fishbelly", CREAM), (-.02, 0, .055)), pillow((.13, .035, .17), f, (.20, 0, .10), (0, 90, 0), (.7, .8)),
@@ -329,6 +356,15 @@ def bag():
     return [pillow((.24, .13, .20), m, (0, 0, .10), e=(.3, .4)), tube([(-.06, -.02, .18), (-.055, -.02, .26), (0, -.02, .285), (.055, -.02, .26), (.06, -.02, .18)], .012, d), cut(HEART * .10, .02, d, (0, -.066, .10), bevel=.007)]
 
 
+def tasks():
+    """Klemmbrett mit drei Haekchen fuer die Tagesaufgaben."""
+    p = [box((.21, .022, .27), mat("wood_board", "C08A54"), (0, 0, .135), .012), box((.175, .012, .215), mat("plain_paper", "FFFDF6"), (0, -.014, .122), .006), box((.085, .03, .035), mat("metal_gold", GOLD), (0, -.012, .262), .010)]
+    for i, c in enumerate((TEAL, CORAL, GOLD)):
+        z = .185 - i * .062
+        p += [tube([(-.066, -.024, z + .002), (-.050, -.024, z - .014), (-.022, -.024, z + .020)], .0075, mat("plain_check" + str(i), c), n=8, k=2), tube([(.0, -.023, z), (.066, -.023, z)], .006, mat("plain_line", "CDB9A2"), n=8, k=1)]
+    return p
+
+
 def chest():
     w, g = mat("wood_chest", "C08A54"), mat("metal_gold", GOLD)
     return [box((.26, .17, .12), w, (0, 0, .06), .02), pillow((.28, .19, .13), mat("wood_chest2", "D9A066"), (0, 0, .135), e=(.5, .3)), box((.055, .03, .06), g, (0, -.092, .115), .01)] + [box((.026, .196, .19), g, (s * .085, 0, .105), .01) for s in (-1, 1)]
@@ -348,4 +384,4 @@ def note():
 
 ITEMS = [bowl_ceramic, bowl_wood, bowl_premium, bowl_gold, bowl_water, fountain, water_fill, water_stream, fill_dry, fill_wet, fill_fish, fill_biscuit, fill_premium,
          food_dry, food_wet, treat_fish, biscuits, treat_premium, collar_blue, collar_red, collar_bow, collar_tag, collar_gold, collar_gem,
-         toy_ball, toy_plush, toy_feather, toy_fish, brush, brush_premium, shampoo, foam, heart, friends, star, drop, moon, coin, bag, chest, hand, note]
+         toy_ball, toy_plush, toy_feather, toy_feather_held, toy_mouse, toy_fish, brush, brush_premium, shampoo, foam, heart, friends, star, drop, moon, coin, bag, chest, tasks, hand, note]

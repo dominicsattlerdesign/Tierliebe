@@ -133,6 +133,34 @@ dem Handy.
 
 Geprüft mit `tests/test_cat_home.gd` (Teil 5) und allen früheren Prüfungen. Auf dem Handy nicht gemessen.
 
+### Gameplay-Update: Spielzeug, Münzen, Tagesaufgaben (Prototyp 35)
+
+![Die Katze fängt die Maus](bilder/spielen_katze_maus.png)
+
+![Der Fuchs springt nach der Feder](bilder/spielen_fuchs_feder.png)
+
+![Tagesaufgaben](bilder/tagesaufgaben.png)
+
+- **Spielzeug führen:** Knopf „Spielen“, Spielzeug wählen, durchs Zimmer ziehen. Die Kamera steht dabei still; zwei Finger, Mausrad und
+  rechte Maustaste drehen und zoomen weiter. Ring grün = darf hier liegen, rot = kein Platz. „Ablegen“, „Wegräumen“ oder Esc beenden,
+  Antippen nimmt ein liegendes Spielzeug wieder auf
+- **Fünf Spielzeuge:** Federangel, Ball (im Schwung loslassen = werfen), Spielzeugmaus (neu, 30 Münzen; kommt mit der Katze), Plüschfisch,
+  Kuscheltier. Sie gehen über niedrige Möbel hinweg, um hohe herum und nie durch Wände
+- **Tiere:** Katze und Fuchs beobachten, überlegen, jagen, springen, fangen und halten fest; das Meerschweinchen schnuppert und stupst;
+  Hamster und Papagei schauen aus ihrem Zuhause zu. Jedes wählt aus mehreren Spielzügen, verliert nach ein bis zwei Minuten die Lust und
+  bekommt sie nach gut einer Minute zurück. Jedes bleibt in seinem Zuhause: Die Katze spielt in der Katzenecke, der Fuchs im Zimmer
+- **Münzen:** nur, wenn ein Tier wirklich mitmacht. Runde 5, Feder gefangen 3, Maus gefangen 5, langes Spielen 5 und 10, Training 5, Pflege 3,
+  etwas entdeckt 10. Schnelle Wiederholung bringt immer weniger; höchstens 150 am Tag fürs Spielen und 60 für Pflege. Ein sehr hungriges
+  Tier bringt nicht mehr als ein etwas hungriges, und was es sich allein holt, zählt nicht
+- **Einmalig:** erste Begegnung 5, neue Freundschaftsstufe 10, Herz-Stufe 15 × Stufe, sechs besondere Erfolge 15 bis 25
+- **Tagesaufgaben:** drei am Tag (10, 20, 30 Münzen) aus 19 möglichen, nur solche, die mit den eigenen Tieren und Spielzeugen gehen. Neu um
+  Mitternacht; nicht Abgeholtes wird gutgeschrieben, Pausen kosten nichts
+- **Behoben:** Bekam ein Tier im Laufen ein neues Ziel direkt vor den Füßen, liefen die Beine auf der Stelle weiter
+  (`pet_walker.gd`). Beim Spielen konnte es dadurch hängen bleiben
+- **Unverändert:** alle Tiermodelle und Animationen. Alte Spielstände behalten Münzen und Spielzeug
+
+Geprüft mit `tests/test_toys.gd` (sechs Teile) und allen früheren Prüfungen. Auf dem Handy nicht gemessen.
+
 ## Architektur in Kürze
 
 | Teil | Wie es weitergeht |
@@ -142,3 +170,7 @@ Geprüft mit `tests/test_cat_home.gd` (Teil 5) und allen früheren Prüfungen. A
 | `PetClimber` | springt und klettert auf jedes Möbel mit `perches`; ein Tier braucht dafür nur `climbs = true` und die Clips |
 | `Aquarium`, `TankMate` | ein Becken mit mehreren Bewohnern; `PetHome.host()` und `inmates()` gelten für jedes Tier |
 | `PetBook`, `Relationships` | arbeiten nur mit IDs, brauchen für neue Tiere nichts |
+| `ToyData`, `PlayStyle`, `PlayMove` | ein Spielzeug und wie jede Tierart damit spielt; neue brauchen nur `.tres`-Dateien |
+| `ToyGuide`, `ToyGround`, `LooseToy` | Hand, Boden mit Hindernissen, Bewegung des Spielzeugs |
+| `PlayTime`, `ChaseToy` | wer etwas entdeckt und Lust hat; was es dann tut |
+| `Deeds`, `CoinBook`, `DailyTasks` | was geschah, was es wert ist (einzige Stelle, die Münzen verdienen lässt), Tagesaufgaben |

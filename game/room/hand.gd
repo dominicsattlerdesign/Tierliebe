@@ -4,6 +4,7 @@ extends Node3D
 ##
 ## Maus: ziehen = streicheln oder drehen, Mausrad = Zoom, rechte Taste = umsehen.
 ## Touch: ein Finger wie die Maus, zwei Finger = Zoom und umsehen.
+## Mit einem Spielzeug (ToyData) in der Hand fuehrt Maus oder Finger das Spielzeug (ToyGuide); die Kamera bleibt stehen.
 
 signal tool_changed(tool: ItemData)
 signal food_bowl_tapped
@@ -12,6 +13,8 @@ signal enclosure_tapped(piece: Furnishing.Placed)
 
 const TAP_PIXELS := 14.0
 const TAP_SECONDS := 0.4
+## Ein Finger verdeckt, worauf er zeigt: Das Spielzeug laeuft so viele Bildpunkte darueber.
+const ABOVE_FINGER := 58.0
 
 @export var rig: FollowCamera
 @export var pet: Pet
@@ -19,6 +22,11 @@ const TAP_SECONDS := 0.4
 @export var world: PetWorld
 @export var decorator: Decorator
 
+## Fuehrt Spielzeug durchs Zimmer; setzt der Raum.
+var guide: ToyGuide:
+	set(value):
+		guide = value
+		guide.chosen.connect(_on_toy_chosen)
 var home: PetHome
 ## Was die Hand gerade haelt; null = nur die Hand.
 var tool: ItemData
@@ -37,6 +45,10 @@ var _touches: Dictionary[int, Vector2] = {}
 ## Werkzeug wurde mit gedruecktem Finger vom Knopf in den Raum gezogen.
 var _carrying := false
 var _hover := 0.0
+## Zuletzt kam die Eingabe von einem Finger, nicht von der Maus.
+var _finger := false
+## Maus oder Finger fuehrt gerade ein Spielzeug.
+var _guiding := false
 
 
 ## Wendet sich einem Tier zu. Die Hand arbeitet in den Koordinaten seines Zuhauses.
@@ -58,6 +70,15 @@ func hold(item: ItemData, carrying := false) -> void:
 	tool = item
 	_carrying = carrying and item != null
 	_pressed = false
+	_guiding = false
+	if item is ToyData:
+		rig.set_close(false)
+		if guide.item() != item:
+			guide.take(item, _in_view())
+		tool_changed.emit(item)
+		return
+	if guide != null:
+		guide.finish()
 	if item != null:
 		_held = PropLook.create(item.model)
 		_held_box = PropLook.bounds(_held)
@@ -65,6 +86,48 @@ func hold(item: ItemData, carrying := false) -> void:
 		_place_held(1.0)
 	rig.set_close(item != null and item.category == ItemData.Category.CARE and home.comes_close_for_care())
 	tool_changed.emit(item)
+
+
+## Das Fuehren beginnt oder ist vorbei (abgelegt, weggeraeumt).
+func _on_toy_chosen(item: ToyData) -> void:
+	rig.still = item != null
+	if item == null and tool is ToyData:
+		tool = null
+		_carrying = false
+		_guiding = false
+		tool_changed.emit(null)
+
+
+## Mitten im Bild, wo ein Spielzeug aus dem Inventar erscheint.
+func _in_view() -> Vector2:
+	var at := guide.to_local(rig.global_position)
+	return Vector2(at.x, at.z)
+
+
+## Fuehrt das Spielzeug dorthin, wohin Maus oder Finger zeigen.
+func _guide_toy() -> void:
+	var at := _pointer - Vector2(0.0, ABOVE_FINGER if _finger else 0.0)
+	var ray := _ray_to(guide, at)
+	guide.point_at(ray[0], ray[1])
+
+
+## Liegt unter Maus oder Finger ein Spielzeug, nimmt die Hand es auf.
+func _take_toy() -> bool:
+	if guide == null or decorator.active or tool != null and not tool is ToyData:
+		return false
+	if guide.is_holding():
+		return true
+	var ray := _ray_to(guide)
+	var found := guide.toy_under(ray[0], ray[1])
+	if found == null:
+		return false
+	if found == guide.toy:
+		guide.grab_again()
+	else:
+		guide.take(found.item, found.spot())
+		tool = found.item
+		tool_changed.emit(tool)
+	return true
 
 
 func _process(delta: float) -> void:
@@ -83,12 +146,19 @@ func _input(event: InputEvent) -> void:
 	# Beim Ziehen vom Knopf gehoeren die Ereignisse noch dem Knopf, deshalb hier mithoeren
 	if not _carrying:
 		return
+	_finger = event.device == InputEvent.DEVICE_ID_EMULATION or event is InputEventScreenDrag or event is InputEventScreenTouch
 	if event is InputEventMouseMotion or event is InputEventScreenDrag:
 		_pointer = event.position
+		if tool is ToyData and get_viewport().gui_get_hovered_control() == null:
+			_guide_toy()
 	elif (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT or event is InputEventScreenTouch) and not event.pressed:
 		_carrying = false
 		_pointer = event.position
-		if tool != null and get_viewport().gui_get_hovered_control() == null:
+		if tool is ToyData:
+			# Nur angetippt: Es bleibt in der Hand. Ins Zimmer gezogen: Ein Ball rollt jetzt los
+			if get_viewport().gui_get_hovered_control() == null:
+				guide.let_go()
+		elif tool != null and get_viewport().gui_get_hovered_control() == null:
 			_use_at_pointer()
 
 
@@ -104,10 +174,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_mouse(event: InputEventMouse) -> void:
+	_finger = false
 	if event is InputEventMouseMotion:
 		_pointer = event.position
 		if _pressed:
 			_drag(event.relative)
+		elif guide != null and guide.is_holding() and not event.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
+			# Mit der Maus folgt es auch ohne gedrueckte Taste
+			_guide_toy()
 		elif event.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
 			rig.pan(event.relative)
 	elif event is InputEventMouseButton:
@@ -124,6 +198,7 @@ func _on_mouse(event: InputEventMouse) -> void:
 
 
 func _on_touch(event: InputEventScreenTouch) -> void:
+	_finger = true
 	if event.pressed:
 		_touches[event.index] = event.position
 		if _touches.size() == 1:
@@ -162,6 +237,10 @@ func _press() -> void:
 	_moved = 0.0
 	_pressed_for = 0.0
 	_last_hit = {}
+	_guiding = _take_toy()
+	if _guiding:
+		_guide_toy()
+		return
 	var ray := _ray()
 	_on_piece = decorator.active and decorator.press(ray[0], ray[1])
 	_on_pet = not decorator.active and (tool == null or tool.category == ItemData.Category.CARE) and not _care_hit().is_empty() and _enclosure() == null
@@ -169,7 +248,9 @@ func _press() -> void:
 
 func _drag(relative: Vector2) -> void:
 	_moved += relative.length()
-	if _on_piece:
+	if _guiding:
+		_guide_toy()
+	elif _on_piece:
 		var ray := _ray()
 		decorator.drag(ray[0], ray[1])
 	elif not _on_pet:
@@ -180,12 +261,16 @@ func _release() -> void:
 	if not _pressed:
 		return
 	var tapped := _moved < TAP_PIXELS and _pressed_for < TAP_SECONDS
+	var guided := _guiding
 	_cancel_press()
+	if guided:
+		guide.let_go()
+		return
 	if decorator.active:
 		if tapped and not _on_piece:
 			decorator.select(null)
 	elif tapped:
-		if tool != null and tool.category != ItemData.Category.CARE:
+		if tool != null and tool.category != ItemData.Category.CARE and not tool is ToyData:
 			_use_at_pointer()
 		else:
 			_tap()
@@ -196,6 +281,7 @@ func _cancel_press() -> void:
 		decorator.release()
 	_pressed = false
 	_on_pet = false
+	_guiding = false
 
 
 ## Antippen mit leerer Hand: Das Vorderste gewinnt.
@@ -216,8 +302,6 @@ func _tap() -> void:
 		food_bowl_tapped.emit()
 	elif bowl == &"water":
 		care.give_water()
-	elif _on_toy(ray):
-		care.play_again()
 	else:
 		var around := _ray_to(home.surroundings())
 		var piece := home.surroundings().pick(around[0], around[1])
@@ -250,13 +334,6 @@ func _use_at_pointer() -> void:
 			care.feed(item)
 		else:
 			care.said.emit(home.animal.habitat.word(&"missed"))
-	elif item.category == ItemData.Category.TOY:
-		var at := _on_plane(0.0)
-		if at == Vector3.INF:
-			return
-		var spot := world.map.nearest_free(world.map.keep_inside(Vector2(at.x, at.z)))
-		hold(null)
-		care.play_with(item, Vector3(spot.x, 0.9, spot.y), Vector3.ZERO)
 
 
 func _stroke(delta: float) -> void:
@@ -323,9 +400,9 @@ func _ray() -> Array[Vector3]:
 	return _ray_to(self)
 
 
-func _ray_to(node: Node3D) -> Array[Vector3]:
+func _ray_to(node: Node3D, at := _pointer) -> Array[Vector3]:
 	var to_home := node.global_transform.affine_inverse()
-	return [to_home * rig.camera.project_ray_origin(_pointer), (to_home.basis * rig.camera.project_ray_normal(_pointer)).normalized()]
+	return [to_home * rig.camera.project_ray_origin(at), (to_home.basis * rig.camera.project_ray_normal(at)).normalized()]
 
 
 func _pet_hit() -> Dictionary:
@@ -343,11 +420,3 @@ func _on_plane(height: float) -> Vector3:
 	var ray := _ray()
 	var hit: Variant = Plane(Vector3.UP, height).intersects_ray(ray[0], ray[1])
 	return Vector3.INF if hit == null else hit
-
-
-func _on_toy(ray: Array[Vector3]) -> bool:
-	if world.toys == null or not world.toys.has_toy():
-		return false
-	var center := Vector3(world.toys.spot().x, 0.12, world.toys.spot().y)
-	var along := (center - ray[0]).dot(ray[1])
-	return (ray[0] + ray[1] * along).distance_to(center) < 0.24

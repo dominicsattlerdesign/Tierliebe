@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TaskData" format=3]
+
+[ext_resource type="Script" path="res://game/data/task_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/toy_mouse.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"cat_mouse"
+title = "Maus gefangen"
+description = "Lass die Katze die Spielzeugmaus zweimal fangen."
+icon = ExtResource("2")
+size = 1
+group = &"play2"
+deed = &"caught"
+species = &"cat"
+item = &"toy_mouse"
+target = 2.0
+distinct = &""
+pets_needed = 1
+toys_needed = 0

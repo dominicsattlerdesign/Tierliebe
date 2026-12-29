@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="PlayStyle" format=3]
+
+[ext_resource type="Script" path="res://game/data/play_style.gd" id="1"]
+[ext_resource type="Script" path="res://game/data/play_move.gd" id="2"]
+
+[sub_resource type="Resource" id="watch"]
+script = ExtResource("2")
+id = &"watch"
+steps = PackedStringArray("near:1.0", "watch:2.0")
+weight = 1.0
+
+[sub_resource type="Resource" id="peer"]
+script = ExtResource("2")
+id = &"peer"
+steps = PackedStringArray("clip:watch")
+weight = 1.2
+
+[sub_resource type="Resource" id="talk"]
+script = ExtResource("2")
+id = &"talk"
+steps = PackedStringArray("clip:talk")
+weight = 0.7
+
+[sub_resource type="Resource" id="flap"]
+script = ExtResource("2")
+id = &"flap"
+steps = PackedStringArray("clip:flap")
+weight = 0.8
+special = "%s flattert vor Freude!"
+moving = 1
+
+[sub_resource type="Resource" id="look"]
+script = ExtResource("2")
+id = &"look"
+steps = PackedStringArray("clip:look_around")
+weight = 0.6
+
+[resource]
+script = ExtResource("1")
+keen = 0.6
+alone = false
+notices = "%s beobachtet die bunten Federn."
+moves = Array[ExtResource("2")]([SubResource("watch"), SubResource("peer"), SubResource("talk"), SubResource("flap"), SubResource("look")])

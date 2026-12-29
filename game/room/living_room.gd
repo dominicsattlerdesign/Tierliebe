@@ -36,6 +36,17 @@ const START_ROOM := [
 var homes: Array[PetHome] = []
 var current: PetHome
 var loader := PetLoader.new()
+## Damit fuehrt das Kind Spielzeug durchs Zimmer.
+var guide := ToyGuide.new()
+## Und so spielen die Tiere damit.
+var play := PlayTime.new()
+## Was dabei herauskommt: Taten, Muenzen, Tagesaufgaben.
+var deeds := Deeds.new()
+var coins := CoinBook.new()
+var tasks := DailyTasks.new()
+
+## Erst wenn alle Gehege stehen, steht auch der Boden fuers Spielzeug fest.
+var _is_complete := false
 
 # Kurze Wege zu den Teilen des Wohnzimmers
 var world: PetWorld:
@@ -64,9 +75,24 @@ func _ready() -> void:
 	furnishing.on_walls = shell.taken
 	home.connect_parts(rig.camera)
 	state.homes.append(home)
-	state.parts.merge({"furniture": furnishing, "feeding": feeding, "toys": toys, "sounds": sounds, "friends": friends.relationships})
+	state.parts.merge({"furniture": furnishing, "feeding": feeding, "toys": toys, "sounds": sounds, "friends": friends.relationships, "deeds": deeds, "coin_book": coins, "tasks": tasks})
 	state.shop.hindrance = _hindrance
 	add_child(loader)
+	guide.name = "ToyGuide"
+	guide.toys = toys
+	guide.camera = rig.camera
+	add_child(guide)
+	hud.use_guide(guide)
+	play.name = "PlayTime"
+	play.guide = guide
+	play.toys = toys
+	play.meetings = friends
+	play.is_quiet = func() -> bool: return hud.decorator.active
+	add_child(play)
+	hud.use_play(play)
+	_keep_score()
+	furnishing.changed.connect(_read_ground)
+	toys.changed.connect(state.save_soon)
 	hud.panel.fetch = _fetch
 	hud.panel.habitats = habitats
 	hud.panel.count_placed = _count_placed
@@ -119,6 +145,9 @@ func _ready() -> void:
 				for number in maxi(state.inventory.count(item.id), 1) if item.several else 1:
 					_unlock(item, number)
 	state.shop.bought.connect(_on_bought)
+	_is_complete = true
+	tasks.start()
+	_read_ground()
 	if asks_names:
 		for other in homes:
 			if not other.profile.named:
@@ -127,6 +156,38 @@ func _ready() -> void:
 		hud.names.finished.connect(_greet, CONNECT_ONE_SHOT)
 	else:
 		_greet()
+
+
+## Wer was meldet, und wer dafuer Muenzen gibt.
+func _keep_score() -> void:
+	coins.inventory = state.inventory
+	coins.deeds = deeds
+	coins.homes = homes
+	coins.can_play = func(one: PetHome) -> bool: return play.player_of(one) != null
+	tasks.inventory = state.inventory
+	tasks.homes = homes
+	tasks.book = coins
+	tasks.listen_to(deeds)
+	for part: Node in [deeds, coins, tasks]:
+		add_child(part)
+	play.round_done.connect(func(one: PetHome, toy: ToyData, _caught: bool) -> void: deeds.report(&"round", one, toy.id))
+	play.caught.connect(func(one: PetHome, toy: ToyData) -> void: deeds.report(&"caught", one, toy.id))
+	play.playing.connect(func(seconds: float) -> void: deeds.report(&"playing", null, &"", seconds))
+	play.played_together.connect(func(one: PetHome, other: PetHome) -> void: deeds.report(&"together", one, other.id))
+	play.showed.connect(func(one: PetHome, _toy: ToyData, move: PlayMove) -> void:
+		if not coins.has_done("showed|%s|%s" % [one.animal.id, move.id]):
+			hud.say("Entdeckt: " + move.special % one.pet_name, 4.0)
+		deeds.report(&"showed", one, move.id))
+	friends.finished.connect(func(meeting: Meeting, good: bool) -> void:
+		if good:
+			deeds.report(&"met", meeting.a, meeting.b.id))
+	friends.relationships.stage_reached.connect(func(a: StringName, b: StringName, stage: Relationships.Stage) -> void: deeds.report(&"befriended", friends.home_of(a), b, stage))
+	deeds.done.connect(func(what: StringName, _one: PetHome, _item: StringName, _amount: float) -> void:
+		if what != &"playing":
+			state.save_soon())
+	tasks.changed.connect(state.save_soon)
+	coins.paid.connect(func(_coins: int, _reason: String) -> void: sounds.play("coin", 0.4))
+	hud.use_rewards(coins, tasks)
 
 
 ## Alte Spielstaende: Das Zimmer war kleiner.
@@ -178,6 +239,18 @@ func home_of(animal: StringName) -> PetHome:
 	return null
 
 
+## Die Einrichtung hat sich geaendert: Wo darf Spielzeug jetzt liegen und rollen?
+func _read_ground() -> void:
+	if not _is_complete:
+		return
+	var enclosures: Array[Enclosure] = []
+	for other in homes:
+		if other is Enclosure:
+			enclosures.append(other)
+	toys.ground.read(furnishing, enclosures)
+	toys.look_again()
+
+
 ## Ab hier gehoert ein Tier dazu.
 func _move_in(new_home: PetHome) -> void:
 	homes.append(new_home)
@@ -186,6 +259,13 @@ func _move_in(new_home: PetHome) -> void:
 	hud.add_home(new_home)
 	sounds.listen_to(new_home)
 	friends.add_home(new_home)
+	play.add_home(new_home)
+	new_home.rewards.cared.connect(func(need: StringName) -> void: deeds.report(&"cared", new_home, need))
+	new_home.bond.level_up.connect(func(level: int) -> void: deeds.report(&"heart_level", new_home, &"", level))
+	if new_home is Aviary:
+		(new_home as Aviary).view_changed.connect(func() -> void:
+			if (new_home as Aviary).is_out:
+				deeds.report(&"flew", new_home))
 	new_home.brain.start()
 
 
@@ -258,6 +338,8 @@ func _unlock(item: PetItemData, number := 0) -> PetHome:
 		(enclosure as Aviary).stays_in = func() -> bool: return hud.decorator.active and current == enclosure
 	enclosure.pet.place(enclosure.map.nearest_free(Vector2(0, 0.3)), 0.2)
 	_move_in(enclosure)
+	enclosure.furnishing.changed.connect(_read_ground)
+	_read_ground()
 	return enclosure
 
 

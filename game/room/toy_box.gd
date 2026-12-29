@@ -1,51 +1,83 @@
 class_name ToyBox
 extends Node3D
-## Das Spielzeug, das gerade im Raum liegt. Es faellt, rollt und laesst sich anstupsen.
+## Alles Spielzeug, das gerade lose im Zimmer liegt. Von jedem gibt es hoechstens eins.
 
 signal landed
 signal bounced(speed: float)
+## Etwas kam dazu, wurde weggeraeumt oder ist zur Ruhe gekommen.
+signal changed
 
-const GRAVITY := 7.0
-const RADIUS := 0.115
+## So viele duerfen herumliegen; kommt noch eins dazu, wird das aelteste weggeraeumt.
+const MOST := 5
 
 var map: RoomMap
-var item: ItemData
+var ground := ToyGround.new()
+var lying: Array[LooseToy] = []
+## Zuletzt geworfen oder abgelegt, und zwar dort, wo der Fuchs hinkommt.
+var latest: LooseToy:
+	get:
+		for i in range(lying.size() - 1, -1, -1):
+			if not lying[i].in_hand and ground.enclosure_at(lying[i].spot()) == null:
+				return lying[i]
+		return null
+var item: ItemData:
+	get: return latest.item if latest != null else null
 
-var _toy: Node3D
-var _speed := Vector3.ZERO
-var _rest_height := 0.0
-var _resting := true
 var _nudge_in := -1.0
 var _nudge_to := Vector3.ZERO
 
 
 func has_toy() -> bool:
-	return _toy != null
+	return latest != null
 
 
 func spot() -> Vector2:
-	return Vector2(_toy.position.x, _toy.position.z) if _toy != null else Vector2.ZERO
+	return latest.spot() if latest != null else Vector2.ZERO
 
 
-## Legt oder wirft ein Spielzeug in den Raum; das vorige wird weggeraeumt.
+func find(which: ItemData) -> LooseToy:
+	for toy in lying:
+		if toy.item == which:
+			return toy
+	return null
+
+
+## Holt ein Spielzeug ins Zimmer; liegt es schon irgendwo, dann genau dieses.
+func bring(which: ItemData, at: Vector3) -> LooseToy:
+	var toy := find(which)
+	if toy == null:
+		toy = LooseToy.new(which, ground)
+		toy.landed.connect(func() -> void:
+			landed.emit()
+			changed.emit())
+		toy.bounced.connect(bounced.emit)
+		add_child(toy)
+		toy.position = at
+		toy.rotation.y = randf_range(-0.6, 0.6)
+	lying.erase(toy)
+	lying.append(toy)
+	if lying.size() > MOST:
+		put_away(lying[0])
+	changed.emit()
+	return toy
+
+
+## Wirft ein Spielzeug in den Raum.
 func throw(new_item: ItemData, from: Vector3, speed := Vector3.ZERO) -> void:
-	put_away()
-	item = new_item
-	_toy = PropLook.create(item.model)
-	add_child(_toy)
-	_rest_height = RADIUS if item.rolls else 0.0
-	_toy.position = from.max(Vector3(-INF, _rest_height, -INF))
-	_toy.rotation.y = randf_range(-0.6, 0.6)
-	_speed = speed
-	_resting = false
+	var toy := bring(new_item, from)
+	toy.position = from.max(Vector3(-INF, toy.rest_height(), -INF))
+	toy.push(speed)
 
 
-func put_away() -> void:
-	if _toy != null:
-		_toy.queue_free()
-	_toy = null
-	item = null
-	_nudge_in = -1.0
+## Raeumt ein Spielzeug weg, ohne Angabe das letzte.
+func put_away(toy: LooseToy = latest) -> void:
+	if toy == null:
+		return
+	if toy == latest:
+		_nudge_in = -1.0
+	lying.erase(toy)
+	toy.queue_free()
+	changed.emit()
 
 
 ## Das Tier stupst das Spielzeug nach so vielen Sekunden an.
@@ -54,60 +86,37 @@ func nudge_after(seconds: float, direction: Vector3) -> void:
 	_nudge_to = direction
 
 
+## Das Zimmer hat sich veraendert: Was jetzt unter einem Moebel laege, rueckt daneben.
+func look_again() -> void:
+	for toy in lying:
+		if toy.is_resting() and (not ground.is_free(toy.spot(), toy.radius()) or absf(ground.height_at(toy.spot()) + toy.rest_height() - toy.position.y) > 0.01):
+			var free := ground.nearest_free(toy.spot(), toy.radius())
+			toy.position = Vector3(free.x, ground.height_at(free) + toy.rest_height(), free.y)
+
+
 func _process(delta: float) -> void:
-	if _toy == null:
+	if latest == null or _nudge_in <= 0.0:
 		return
-	if _nudge_in > 0.0:
-		_nudge_in -= delta
-		if _nudge_in <= 0.0:
-			var side := _nudge_to.rotated(Vector3.UP, randf_range(-0.7, 0.7))
-			_speed = side * (1.9 if item.rolls else 0.8) + Vector3.UP * (1.0 if item.rolls else 1.4)
-			_resting = false
-	if _resting:
-		return
-	delta = minf(delta, 0.05)
-	_speed.y -= GRAVITY * delta
-	var next := _toy.position + _speed * delta
-	if next.y <= _rest_height:
-		next.y = _rest_height
-		if _speed.y < -0.8:
-			bounced.emit(-_speed.y)
-			_speed.y *= -0.45 if item.rolls else -0.2
-		else:
-			_speed.y = 0.0
-		var flat := Vector3(_speed.x, 0.0, _speed.z).move_toward(Vector3.ZERO, delta * (0.7 if item.rolls else 5.0))
-		_speed = Vector3(flat.x, _speed.y, flat.z)
-	# An Moebeln und Waenden abprallen, jede Achse fuer sich
-	if not _free(Vector2(next.x, _toy.position.z)) and _free(spot()):
-		_speed.x *= -0.6
-		next.x = _toy.position.x
-	if not _free(Vector2(next.x, next.z)) and _free(spot()):
-		_speed.z *= -0.6
-		next.z = _toy.position.z
-	var inside := map.keep_inside(Vector2(next.x, next.z))
-	next.x = inside.x
-	next.z = inside.y
-	if item.rolls:
-		var moved := next - _toy.position
-		var axis := Vector3(moved.z, 0.0, -moved.x)
-		if axis.length() > 0.0001:
-			_toy.global_rotate(axis.normalized(), axis.length() / RADIUS)
-	_toy.position = next
-	if _speed.length() < 0.05 and next.y <= _rest_height + 0.001:
-		_resting = true
-		_speed = Vector3.ZERO
-		landed.emit()
-
-
-func _free(at: Vector2) -> bool:
-	return map == null or map.is_free(at)
+	_nudge_in -= delta
+	if _nudge_in <= 0.0 and not latest.in_hand:
+		var side := _nudge_to.rotated(Vector3.UP, randf_range(-0.7, 0.7))
+		latest.push(side * (1.9 if item.rolls else 0.8) + Vector3.UP * (1.0 if item.rolls else 1.4))
 
 
 func to_save() -> Dictionary:
-	return {"id": String(item.id), "x": spot().x, "z": spot().y} if item != null else {}
+	return {"lying": lying.map(func(toy: LooseToy) -> Dictionary:
+		return {"id": String(toy.item.id), "x": snappedf(toy.position.x, 0.001), "z": snappedf(toy.position.z, 0.001), "yaw": snappedf(rad_to_deg(toy.rotation.y), 0.1)})}
 
 
+## Bis Prototyp 34 gab es nur ein Spielzeug: {id, x, z}.
 func from_save(saved: Dictionary) -> void:
-	var stored := Catalog.find(StringName(str(saved.get("id", ""))))
-	if stored != null:
-		throw(stored, Vector3(float(saved.get("x", 0.0)), 0.0, float(saved.get("z", 0.0))))
+	var entries: Variant = saved.get("lying", [saved])
+	if not entries is Array:
+		return
+	for entry: Variant in entries:
+		var stored := Catalog.find(StringName(str(entry.get("id", "")))) if entry is Dictionary else null
+		if stored == null or stored.category != ItemData.Category.TOY or stored is FurnitureData:
+			continue
+		var toy := bring(stored, Vector3.ZERO)
+		toy.rotation.y = deg_to_rad(float(entry.get("yaw", 0.0)))
+		toy.position = Vector3(float(entry.get("x", 0.0)), toy.rest_height(), float(entry.get("z", 0.0)))

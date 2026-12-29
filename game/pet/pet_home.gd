@@ -76,6 +76,11 @@ func connect_parts(camera: Camera3D) -> void:
 	if visit != null and visit.bond == null:
 		visit.bond = bond
 	care.sparkled.connect(effects.sparkle)
+	# Vom Futter und frischen Wasser im Aquarium haben alle etwas
+	care.poured.connect(func(what: StringName) -> void:
+		for mate in inmates():
+			mate.rewards.child_did(what))
+	care.stroked.connect(func(_tool: ItemData) -> void: rewards.child_did(&"stroke"))
 
 
 ## Wem das Zuhause gehoert, in dem es lebt; nur ein Mitbewohner im Aquarium nennt hier einen anderen.

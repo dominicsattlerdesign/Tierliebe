@@ -38,6 +38,8 @@
 script = ExtResource("enclosure")
 scale_in_room = 0.3
 floor_height = 0.3
+open_above = true
+rim = 0.84
 size = Vector2(8.33, 4.67)
 needs = NodePath("Needs")
 bond = NodePath("Bond")

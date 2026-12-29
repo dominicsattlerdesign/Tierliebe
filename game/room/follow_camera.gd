@@ -16,6 +16,12 @@ var view: CameraView
 var center: Node3D
 ## Umsehen: Der Blick bleibt, wo er ist, statt dem Tier zu folgen.
 var free := false
+## Solange das Kind ein Spielzeug fuehrt, folgt die Kamera dem Tier nicht; sie bleibt genau stehen.
+var still := false:
+	set(value):
+		still = value
+		if still and not is_gliding():
+			_focus = position
 
 var _yaw := 0.0
 var _pitch := 0.0
@@ -173,7 +179,7 @@ func _wanted_focus() -> Vector3:
 
 func _process(delta: float) -> void:
 	var t := 1.0 - exp(-smoothing * delta)
-	if not free:
+	if not free and (not still or is_gliding()):
 		_focus = _wanted_focus()
 	if _glide < 1.0:
 		# Sanft anfahren und sanft ankommen, auch wenn das Ziel sich dabei noch bewegt

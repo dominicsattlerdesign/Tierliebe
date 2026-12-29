@@ -89,7 +89,6 @@ func listen_to(home: PetHome) -> void:
 	if home.toys != null:
 		home.toys.bounced.connect(func(strength: float) -> void: play("bounce", 0.06, linear_to_db(clampf(strength / 3.0, 0.08, 1.0)) + _distance_db(home)))
 	home.bond.level_up.connect(func(_level: int) -> void: play("level"))
-	home.rewards.earned.connect(func(_coins: int) -> void: play("coin", 0.4))
 	home.furnishing.changed.connect(func() -> void:
 		if decorator.active and decorator.furnishing == home.furnishing:
 			play("place", 0.1))

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TaskData" format=3]
+
+[ext_resource type="Script" path="res://game/data/task_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/bowl_dry.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"feed_three"
+title = "Alle satt"
+description = "Füttere drei verschiedene Tiere."
+icon = ExtResource("2")
+size = 1
+group = &"feed"
+deed = &"cared"
+species = &""
+item = &"hunger"
+target = 3.0
+distinct = &"home"
+pets_needed = 3
+toys_needed = 0

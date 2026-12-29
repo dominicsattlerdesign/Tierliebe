@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="PlayStyle" format=3]
+
+[ext_resource type="Script" path="res://game/data/play_style.gd" id="1"]
+[ext_resource type="Script" path="res://game/data/play_move.gd" id="2"]
+
+[sub_resource type="Resource" id="watch"]
+script = ExtResource("2")
+id = &"watch"
+steps = PackedStringArray("watch:1.5")
+weight = 0.8
+
+[sub_resource type="Resource" id="follow"]
+script = ExtResource("2")
+id = &"follow"
+steps = PackedStringArray("near:0.9", "watch:1.2")
+weight = 0.5
+
+[sub_resource type="Resource" id="cuddle"]
+script = ExtResource("2")
+id = &"cuddle"
+steps = PackedStringArray("near:0.5", "clip:lick")
+weight = 1.0
+special = "%s kuschelt mit dem Spielzeug!"
+
+[sub_resource type="Resource" id="invite"]
+script = ExtResource("2")
+id = &"invite"
+steps = PackedStringArray("near:0.9", "strike:invite")
+weight = 1.0
+special = "%s fordert dich zum Spielen auf!"
+
+[sub_resource type="Resource" id="sit"]
+script = ExtResource("2")
+id = &"sit"
+steps = PackedStringArray("sit:2.0")
+weight = 0.5
+
+[sub_resource type="Resource" id="happy"]
+script = ExtResource("2")
+id = &"happy"
+steps = PackedStringArray("clip:joy")
+weight = 0.5
+
+[resource]
+script = ExtResource("1")
+keen = 0.8
+alone = true
+notices = "%s freut sich über das Kuscheltier."
+moves = Array[ExtResource("2")]([SubResource("watch"), SubResource("follow"), SubResource("cuddle"), SubResource("invite"), SubResource("sit"), SubResource("happy")])

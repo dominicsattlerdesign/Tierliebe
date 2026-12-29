@@ -186,6 +186,9 @@ func _follow_ground(delta: float) -> void:
 		body.position = seat.pose().origin
 		return
 	var floor_at: float = ground.call(body.position)
+	if hop > 0.0:
+		body.position.y = floor_at + hop
+		return
 	body.position.y = move_toward(body.position.y, floor_at, delta * (0.35 if absf(body.position.y - floor_at) < 0.2 else 4.0))
 
 

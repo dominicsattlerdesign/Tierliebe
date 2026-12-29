@@ -10,6 +10,8 @@ signal shop_wanted(category: ItemData.Category)
 var categories: Array[ItemData.Category] = [ItemData.Category.FOOD]
 var habitat: StringName = &"living_room"
 var inventory: Inventory
+## Beim Spielen: nur Spielzeug, das man in die Hand nimmt. Beim Einrichten: nur solches, das man aufstellt.
+var for_playing := false
 ## Fuer Moebel: wie viele noch im Lager sind.
 var amount_of: Callable = func(item: ItemData) -> int: return inventory.count(item.id)
 
@@ -38,7 +40,7 @@ func refresh() -> void:
 	for category in categories:
 		for item in inventory.owned(category, habitat):
 			var amount: int = amount_of.call(item)
-			if amount > 0:
+			if amount > 0 and (category != ItemData.Category.TOY or item is ToyData == for_playing):
 				_row.add_child(_tile(item, amount))
 	var more := Button.new()
 	more.custom_minimum_size = Vector2(92, 104)

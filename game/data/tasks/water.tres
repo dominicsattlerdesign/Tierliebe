@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TaskData" format=3]
+
+[ext_resource type="Script" path="res://game/data/task_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/drop.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"water"
+title = "Frisches Wasser"
+description = "Gib einem Tier etwas zu trinken."
+icon = ExtResource("2")
+size = 0
+group = &"care"
+deed = &"cared"
+species = &""
+item = &"thirst"
+target = 1.0
+distinct = &""
+pets_needed = 1
+toys_needed = 0
