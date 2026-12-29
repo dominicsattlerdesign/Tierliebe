@@ -34,6 +34,8 @@ var id: StringName:
 	get: return profile.id
 var pet_name: String:
 	get: return profile.name
+var portrait: Texture2D:
+	get: return animal.portrait_of(profile)
 
 
 ## Vor dem Einhaengen in den Baum: Tierart, Inventar und Shop kommen von aussen.

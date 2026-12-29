@@ -176,7 +176,7 @@ func _card(item: ItemData, pet: PetBook.Entry = null) -> Control:
 	column.add_theme_constant_override("separation", 4)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(column)
-	var picture := UiLook.picture(item.icon, 118)
+	var picture := UiLook.picture(item.icon if pet == null else (item as PetItemData).animal().portrait_of(pet), 118)
 	column.add_child(picture)
 	var title := UiLook.label(item.title, 20, UiLook.BROWN, true)
 	if pet != null:
@@ -194,7 +194,7 @@ func _card(item: ItemData, pet: PetBook.Entry = null) -> Control:
 	column.add_child(_button(item, pet))
 	if pet != null:
 		var rename := Button.new()
-		rename.text = "Umbenennen"
+		rename.text = "Name und Farben" if (item as PetItemData).animal().has_choice() else "Umbenennen"
 		rename.custom_minimum_size.y = 46
 		UiLook.tint(rename, UiLook.SAND, UiLook.BROWN, 23, 6)
 		rename.add_theme_font_size_override("font_size", 18)

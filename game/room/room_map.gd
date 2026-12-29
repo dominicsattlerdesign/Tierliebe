@@ -5,11 +5,16 @@ extends RefCounted
 const CELL := 0.2
 ## Was so hoch haengt, darunter passt jedes Tier hindurch.
 const PASS_UNDER := 1.25
+## Abstand zu Moebeln als Teil von _margin: bequem, und eng fuer Luecken, durch die es sonst keinen Weg gaebe.
+const ROOMY := 0.9
+const TIGHT := 0.65
 
 var size := Vector2(15.0, 11.0)
 
 var _margin := 0.42
 var _grid := AStarGrid2D.new()
+## Dasselbe mit engen Luecken; entsteht erst, wenn ein Weg sie braucht.
+var _tight: AStarGrid2D
 ## Tueren als [Mitte drinnen, Punkt davor]: Hinein und hinaus geht es nur hier entlang.
 var _gates: Array = []
 var _obstacles: Array = []
@@ -18,13 +23,17 @@ var _obstacles: Array = []
 func _init(room_size: Vector2, walk_radius: float) -> void:
 	size = room_size
 	_margin = walk_radius
-	var half := Vector2i((size / 2.0 / CELL).ceil())
-	_grid.region = Rect2i(-half, half * 2 + Vector2i.ONE)
-	_grid.cell_size = Vector2(CELL, CELL)
-	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	_grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	_grid.update()
+	_prepare(_grid)
 	set_obstacles([])
+
+
+func _prepare(grid: AStarGrid2D) -> void:
+	var half := Vector2i((size / 2.0 / CELL).ceil())
+	grid.region = Rect2i(-half, half * 2 + Vector2i.ONE)
+	grid.cell_size = Vector2(CELL, CELL)
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	grid.update()
 
 
 ## obstacles: Stellflaechen als [Mitte, Groesse, Drehung], gates: Tueren als [Mitte drinnen, Punkt davor].
@@ -32,22 +41,31 @@ func set_obstacles(obstacles: Array, gates: Array = []) -> void:
 	_gates = gates
 	obstacles = obstacles.filter(func(box: Array) -> bool: return box.size() < 5 or box[4] < PASS_UNDER)
 	_obstacles = obstacles
-	for x in range(_grid.region.position.x, _grid.region.end.x):
-		for y in range(_grid.region.position.y, _grid.region.end.y):
-			_grid.set_point_solid(Vector2i(x, y), not _inside(Vector2(x, y) * CELL))
+	_tight = null
+	_fill(_grid, ROOMY)
+
+
+func _fill(grid: AStarGrid2D, share: float) -> void:
+	for x in range(grid.region.position.x, grid.region.end.x):
+		for y in range(grid.region.position.y, grid.region.end.y):
+			grid.set_point_solid(Vector2i(x, y), not _inside(Vector2(x, y) * CELL))
 	# Jedes Moebel fasst nur die Zellen um sich herum an
-	for box: Array in obstacles:
+	for box: Array in _obstacles:
 		var reach := Vector2.ONE * ((box[1] as Vector2).length() / 2.0 + _margin)
-		var cells := Rect2i(_cell(box[0] - reach), Vector2i.ZERO).expand(_cell(box[0] + reach)).grow(1).intersection(_grid.region)
+		var cells := Rect2i(_cell(box[0] - reach), Vector2i.ZERO).expand(_cell(box[0] + reach)).grow(1).intersection(grid.region)
 		for x in range(cells.position.x, cells.end.x):
 			for y in range(cells.position.y, cells.end.y):
-				if _distance_to_box(Vector2(x, y) * CELL, box[0], box[1], box[2]) < _margin * 0.9:
-					_grid.set_point_solid(Vector2i(x, y))
+				if _distance_to_box(Vector2(x, y) * CELL, box[0], box[1], box[2]) < _margin * share:
+					grid.set_point_solid(Vector2i(x, y))
 
 
 func is_free(at: Vector2) -> bool:
+	return _is_free_on(_grid, at)
+
+
+func _is_free_on(grid: AStarGrid2D, at: Vector2) -> bool:
 	var cell := _cell(at)
-	return _grid.is_in_boundsv(cell) and not _grid.is_point_solid(cell)
+	return grid.is_in_boundsv(cell) and not grid.is_point_solid(cell)
 
 
 func keep_inside(at: Vector2) -> Vector2:
@@ -102,7 +120,17 @@ func _find_open_path(from: Vector2, to: Vector2) -> PackedVector2Array:
 	if from.distance_to(to) < 0.9 or _sees(from, to):
 		return [to]
 	var start := nearest_free(from)
-	var ids := _grid.get_id_path(_cell(start), _cell(nearest_free(to)))
+	var grid := _grid
+	var ids := grid.get_id_path(_cell(start), _cell(nearest_free(to)))
+	if ids.is_empty():
+		if _tight == null:
+			_tight = AStarGrid2D.new()
+			_prepare(_tight)
+			# Schraege Luecken liegen oft zwischen den Rasterfeldern; an den Kanten entlang schiebt stay_out()
+			_tight.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ALWAYS
+			_fill(_tight, TIGHT)
+		grid = _tight
+		ids = grid.get_id_path(_cell(start), _cell(nearest_free(to)))
 	for id in ids:
 		points.append(Vector2(id) * CELL)
 	points.append(to)
@@ -113,7 +141,7 @@ func _find_open_path(from: Vector2, to: Vector2) -> PackedVector2Array:
 	while i < points.size():
 		var far := i
 		for k in range(points.size() - 1, i, -1):
-			if _sees(at, points[k]):
+			if _sees(at, points[k], grid):
 				far = k
 				break
 		at = points[far]
@@ -144,10 +172,10 @@ func random_point() -> Vector2:
 	return nearest_free(Vector2.ZERO)
 
 
-func _sees(from: Vector2, to: Vector2) -> bool:
+func _sees(from: Vector2, to: Vector2, grid := _grid) -> bool:
 	var steps := ceili(from.distance_to(to) / (CELL * 0.5))
 	for i in range(1, steps + 1):
-		if not is_free(from.lerp(to, float(i) / steps)):
+		if not _is_free_on(grid, from.lerp(to, float(i) / steps)):
 			return false
 	return true
 

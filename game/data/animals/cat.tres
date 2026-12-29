@@ -4,6 +4,101 @@
 [ext_resource type="Resource" path="res://game/data/habitats/cat_corner.tres" id="3"]
 [ext_resource type="Texture2D" path="res://game/icons/pet_cat.png" id="4"]
 [ext_resource type="Texture2D" path="res://game/icons/cat_toy_mouse.png" id="5"]
+[ext_resource type="Script" path="res://game/data/look_data.gd" id="6"]
+
+[sub_resource type="Resource" id="silver"]
+script = ExtResource("6")
+id = &"silver"
+title = "Silber getigert"
+swatch = Array[Color]([Color(0.812, 0.796, 0.800, 1), Color(0.561, 0.541, 0.541, 1)])
+
+[sub_resource type="Resource" id="red"]
+script = ExtResource("6")
+id = &"red"
+title = "Rot getigert"
+swatch = Array[Color]([Color(0.969, 0.737, 0.510, 1), Color(0.851, 0.498, 0.259, 1)])
+texture_path = "res://animals/cat/coats/coat_red.png"
+lid = Color(0.858, 0.648, 0.429, 1)
+
+[sub_resource type="Resource" id="brown"]
+script = ExtResource("6")
+id = &"brown"
+title = "Braun getigert"
+swatch = Array[Color]([Color(0.788, 0.663, 0.522, 1), Color(0.490, 0.376, 0.286, 1)])
+texture_path = "res://animals/cat/coats/coat_brown.png"
+is_dark = true
+lid = Color(0.699, 0.584, 0.450, 1)
+
+[sub_resource type="Resource" id="black"]
+script = ExtResource("6")
+id = &"black"
+title = "Schwarz"
+swatch = Array[Color]([Color(0.271, 0.255, 0.290, 1)])
+texture_path = "res://animals/cat/coats/coat_black.png"
+is_dark = true
+lid = Color(0.209, 0.193, 0.206, 1)
+
+[sub_resource type="Resource" id="tuxedo"]
+script = ExtResource("6")
+id = &"tuxedo"
+title = "Schwarz-weiß"
+swatch = Array[Color]([Color(0.271, 0.255, 0.290, 1), Color(1.000, 0.984, 0.953, 1)])
+texture_path = "res://animals/cat/coats/coat_tuxedo.png"
+is_dark = true
+lid = Color(0.209, 0.193, 0.206, 1)
+
+[sub_resource type="Resource" id="white"]
+script = ExtResource("6")
+id = &"white"
+title = "Schneeweiß"
+swatch = Array[Color]([Color(1.000, 0.984, 0.953, 1)])
+texture_path = "res://animals/cat/coats/coat_white.png"
+lid = Color(0.870, 0.842, 0.794, 1)
+
+[sub_resource type="Resource" id="calico"]
+script = ExtResource("6")
+id = &"calico"
+title = "Glückskatze"
+swatch = Array[Color]([Color(1.000, 0.984, 0.953, 1), Color(0.941, 0.627, 0.373, 1), Color(0.310, 0.290, 0.298, 1)])
+texture_path = "res://animals/cat/coats/coat_calico.png"
+is_dark = true
+lid = Color(0.870, 0.842, 0.794, 1)
+
+[sub_resource type="Resource" id="siamese"]
+script = ExtResource("6")
+id = &"siamese"
+title = "Siam"
+swatch = Array[Color]([Color(0.984, 0.929, 0.839, 1), Color(0.498, 0.388, 0.333, 1)])
+texture_path = "res://animals/cat/coats/coat_siamese.png"
+is_dark = true
+lid = Color(0.798, 0.735, 0.642, 1)
+
+[sub_resource type="Resource" id="green"]
+script = ExtResource("6")
+id = &"green"
+title = "Grün"
+swatch = Array[Color]([Color(0.561, 0.769, 0.416, 1), Color(0.184, 0.420, 0.310, 1)])
+
+[sub_resource type="Resource" id="blue"]
+script = ExtResource("6")
+id = &"blue"
+title = "Blau"
+swatch = Array[Color]([Color(0.471, 0.776, 0.949, 1), Color(0.165, 0.361, 0.580, 1)])
+texture_path = "res://animals/cat/coats/eyes_blue.png"
+
+[sub_resource type="Resource" id="amber"]
+script = ExtResource("6")
+id = &"amber"
+title = "Bernstein"
+swatch = Array[Color]([Color(0.965, 0.733, 0.275, 1), Color(0.588, 0.333, 0.106, 1)])
+texture_path = "res://animals/cat/coats/eyes_amber.png"
+
+[sub_resource type="Resource" id="brown_eyes"]
+script = ExtResource("6")
+id = &"brown_eyes"
+title = "Braun"
+swatch = Array[Color]([Color(0.627, 0.408, 0.227, 1), Color(0.290, 0.165, 0.102, 1)])
+texture_path = "res://animals/cat/coats/eyes_brown.png"
 
 [resource]
 script = ExtResource("1")
@@ -26,3 +121,6 @@ asleep_pace = 0.0
 absence_pace = 0.0
 voice = &"meow"
 collar_bone = &""
+coat_path = NodePath("Coat")
+coats = Array[ExtResource("6")]([SubResource("silver"), SubResource("red"), SubResource("brown"), SubResource("black"), SubResource("tuxedo"), SubResource("white"), SubResource("calico"), SubResource("siamese")])
+eye_colors = Array[ExtResource("6")]([SubResource("green"), SubResource("blue"), SubResource("amber"), SubResource("brown_eyes")])

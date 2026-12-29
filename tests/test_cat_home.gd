@@ -1,6 +1,6 @@
 extends SceneTree
 ## Prueft die Katze im Spiel: Shop, Kauf, Katzenecke, Beduerfnisse, Klettern, Kratzen, Neugier auf Nachbarn, Namen, Spielstand.
-##   godot --headless --fixed-fps 30 --path . --script res://tests/test_cat_home.gd [-- 1|2|3|4]
+##   godot --headless --fixed-fps 30 --path . --script res://tests/test_cat_home.gd [-- 1|2|3|4|5]
 
 const ROOM := "res://game/room/living_room.tscn"
 const CORNER := &"cat_corner"
@@ -11,7 +11,7 @@ var _save := "user://test_c%d.json" % OS.get_process_id()
 
 
 func _initialize() -> void:
-	var parts: Array[Callable] = [_test_buying, _test_life, _test_climbing, _test_neighbours]
+	var parts: Array[Callable] = [_test_buying, _test_life, _test_climbing, _test_neighbours, _test_colors]
 	var wanted := OS.get_cmdline_user_args()
 	for i in parts.size():
 		if wanted.is_empty() or str(i + 1) in wanted:
@@ -154,14 +154,29 @@ func _test_life() -> void:
 	home.care.give_water()
 	_check(await _until(40.0, func() -> bool: return needs.value(&"thirst") > 70.0), "sie trinkt (%.0f)" % needs.value(&"thirst"))
 	await _until(12.0, func() -> bool: return not brain.is_doing(^"Drink"))
-	brain.request(^"ExploreTunnel")
 	var tunnel := home.furnishing.find_role(&"tunnel")
+	# Auch wenn die Spielmaus zwischen Tunnel und Naepfen liegt, gibt es zu beiden Seiten einen Weg
+	for side: float in [1.0, -1.0]:
+		var end := tunnel.beside(Vector2(tunnel.data.passage * side, 0))
+		for start: Vector2 in [Vector2.ZERO, home.pet.spot()]:
+			_check(start.distance_to(end) < 0.9 or home.map._sees(start, end) or home.map.find_path(start, end).size() > 1, "  Weg vom %s zum Tunnel" % ("Fressplatz" if start != Vector2.ZERO else "Podest"))
+	brain.request(^"ExploreTunnel")
 	_check(await _until(40.0, func() -> bool: return home.pet.spot().distance_to(tunnel.spot) < 0.25), "sie laeuft durch den Tunnel")
 	await _until(20.0, func() -> bool: return not brain.is_doing(^"ExploreTunnel"))
 	needs.set_value(&"joy", 50.0)
 	home.care.use_toys()
 	var toy := home.furnishing.placed.filter(func(p: Furnishing.Placed) -> bool: return p.data.role == &"toy").map(func(p: Furnishing.Placed) -> float: return p.node.position.y)
-	_check(await _until(40.0, func() -> bool: return home.pet.life.current_act() == &"sneak"), "sie schleicht sich ans Spielzeug an")
+	# Manchmal jagt sie stattdessen einfach der Maus nach: dann bittet man sie noch einmal
+	var sneaks := false
+	for i in 8:
+		sneaks = await _until(40.0, func() -> bool: return home.pet.life.current_act() == &"sneak" or not brain.is_on_request() and not brain.is_about_to(^"UseToy")) \
+				and home.pet.life.current_act() == &"sneak"
+		if sneaks:
+			break
+		needs.set_value(&"joy", 50.0)
+		home.care.use_toys()
+		await _wait(0.5)
+	_check(sneaks, "sie schleicht sich ans Spielzeug an")
 	_check(await _until(40.0, func() -> bool: return needs.value(&"joy") > 53.0), "Spielen macht froh")
 	await _until(20.0, func() -> bool: return not brain.is_doing(^"UseToy"))
 	await _wait(1.0)
@@ -301,3 +316,103 @@ func _test_neighbours() -> void:
 	_check(inside, "sie bleibt in der Katzenecke (%s)" % [done.keys()])
 	_check(others, "und kommt keinem zu nahe; %.0f s sass sie oben" % (high / 30.0))
 	await _close_room(room)
+
+
+func _swatches(names: NameDialog, row: String) -> Array[Node]:
+	return names._colors.get_node(row).get_children()
+
+
+func _wears(room: LivingRoom, coat: StringName, eyes: StringName) -> bool:
+	var pet := room.home_of(CAT).pet
+	var look := LookData.find(pet.animal.coats, coat)
+	var body: MeshInstance3D = pet.model.get_node("Model/cat_rig/Skeleton3D/cat_body")
+	var skin := body.get_surface_override_material(0) as BaseMaterial3D
+	var plain := body.mesh.surface_get_material(0) as BaseMaterial3D
+	var wanted := look.texture() if look.texture_path != "" else plain.albedo_texture
+	var hair := skin.next_pass as ShaderMaterial
+	var eye: MeshInstance3D = pet.model.get_node("Model/cat_rig/Skeleton3D/cat_eye_L")
+	var eye_look := LookData.find(pet.animal.eye_colors, eyes)
+	var eye_wanted := eye_look.texture() if eye_look.texture_path != "" else (eye.mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture
+	return skin.albedo_texture == wanted and hair.get_shader_parameter("albedo_texture") == wanted \
+			and (eye.get_active_material(0) as BaseMaterial3D).albedo_texture == eye_wanted
+
+
+func _test_colors() -> void:
+	print("Farben aussuchen")
+	var cat: AnimalData = load("res://game/data/animals/cat.tres")
+	_check(cat.coats.size() == 8 and cat.eye_colors.size() == 4, "8 Felle und 4 Augenfarben")
+	var pictures := {}
+	var entry := PetBook.Entry.new()
+	for coat in cat.coats:
+		for eyes in cat.eye_colors:
+			entry.coat = coat.id
+			entry.eyes = eyes.id
+			pictures[cat.portrait_of(entry)] = true
+	_check(pictures.size() == 32 and not pictures.has(null), "zu jeder Mischung ein eigenes Bild")
+	var room := await _open_room()
+	room.asks_names = true
+	room.state.inventory.earn(9000)
+	var names := room.hud.names
+	for other: StringName in [&"pet_hamster", &"pet_cat"]:
+		room.hud.panel.open(true, ItemData.Category.PET, ItemPanel.PETS)
+		await room.hud.panel._buy(Catalog.find(other))
+		while room.hud.moving_in.visible:
+			await process_frame
+		if other == &"pet_hamster":
+			_check(names.visible and names._colors.get_child_count() == 0, "der Hamster hat keine Farbwahl")
+			names._confirm()
+	await process_frame
+	_check(names.visible and names._colors.visible and _swatches(names, "Fell").size() == 8 and _swatches(names, "Augen").size() == 4, "beim Kauf der Katze stehen die Farben zur Wahl")
+	_check(_wears(room, &"silver", &"green"), "ohne Wahl ist sie silbern mit gruenen Augen")
+	var before := names._picture.texture
+	_swatches(names, "Fell")[1].pressed.emit()
+	_swatches(names, "Augen")[1].pressed.emit()
+	_check(_wears(room, &"red", &"blue") and names._picture.texture != before, "angetippt, und sie ist rot mit blauen Augen")
+	_check(_swatches(names, "Fell")[1].chosen and not _swatches(names, "Fell")[0].chosen, "  der gewaehlte Knopf ist markiert")
+	names._field.text = "Mina"
+	names._confirm()
+	_check(not names.visible and room.home_of(CAT).pet_name == "Mina", "Name und Farbe zusammen bestaetigt")
+	var red := room.home_of(CAT).portrait
+	_check(room.hud._pets_row.get_children().any(func(button: Button) -> bool: return button.icon == red), "der Tierknopf zeigt die rote Katze")
+	# Spaeter aendern
+	room.hud.rename(room.home_of(CAT))
+	_swatches(names, "Fell")[3].pressed.emit()
+	_check(_wears(room, &"black", &"blue"), "spaeter umfaerben geht auch")
+	var fur: DyedFur = room.home_of(CAT).pet.model.get_node("BodyFur")
+	_check(fur._shells[0].shader != FurShells.SHELL_SHADER and fur._shells[0].shader != FurShells.FAST_SHADER, "  dunkles Fell hat seinen eigenen Shader")
+	fur.fast_light = not fur.fast_light
+	await process_frame
+	await process_frame
+	_check(_wears(room, &"black", &"blue") and fur._shells[0].shader == DyedFur._dark(FurShells.FAST_SHADER if fur.fast_light else FurShells.SHELL_SHADER), "  auch nach einem Wechsel der Qualitaet")
+	names._close.pressed.emit()
+	_check(_wears(room, &"red", &"blue"), "Abbrechen stellt die alte Farbe wieder her")
+	_check(fur._shells[0].shader == FurShells.FAST_SHADER or fur._shells[0].shader == FurShells.SHELL_SHADER, "  helles Fell nimmt wieder den gemeinsamen Shader")
+	await _close_room(room)
+	room = await _open_room()
+	_check(_wears(room, &"red", &"blue") and room.home_of(CAT).pet_name == "Mina", "nach dem Neustart ist sie noch rot")
+	await _close_room(room)
+	# Spielstand aus Prototyp 33 und einer mit unbekannter Farbe
+	for coat: String in ["", "neon"]:
+		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_save))
+		_forget_colors(data, coat)
+		var file := FileAccess.open(_save, FileAccess.WRITE)
+		file.store_string(JSON.stringify(data))
+		file.close()
+		room = await _open_room()
+		_check(_wears(room, &"silver", &"green"), "alter Spielstand: silbern" if coat == "" else "unbekannte Farbe: silbern")
+		await _close_room(room)
+
+
+func _forget_colors(data: Variant, coat: String) -> void:
+	if data is Array:
+		for part: Variant in data:
+			_forget_colors(part, coat)
+	elif data is Dictionary:
+		if data.has("species"):
+			data.erase("coat")
+			data.erase("eyes")
+			if coat != "":
+				data["coat"] = coat
+				data["eyes"] = coat
+		for key: Variant in data:
+			_forget_colors(data[key], coat)

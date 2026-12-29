@@ -47,6 +47,7 @@ var _save_in := SAVE_EVERY
 func _ready() -> void:
 	parts.merge({"needs": needs, "inventory": inventory, "names": book})
 	book.renamed.connect(save_soon.unbind(1))
+	book.repainted.connect(save_soon.unbind(1))
 	inventory.changed.connect(save_soon)
 	inventory.coins_changed.connect(save_soon.unbind(1))
 	inventory.equipped_changed.connect(save_soon.unbind(2))

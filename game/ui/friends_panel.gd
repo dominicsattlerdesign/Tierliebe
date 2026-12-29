@@ -16,6 +16,7 @@ var shown: StringName
 
 var _chooser := HFlowContainer.new()
 var _cards := VBoxContainer.new()
+var _rename := Button.new()
 var _title: Label
 
 
@@ -44,8 +45,7 @@ func _ready() -> void:
 	column.add_child(head)
 	_title = UiLook.label("", 34, UiLook.BROWN, true)
 	head.add_child(_title)
-	var rename := Button.new()
-	rename.text = "Umbenennen"
+	var rename := _rename
 	rename.custom_minimum_size.y = 52
 	rename.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	rename.add_theme_font_size_override("font_size", 18)
@@ -106,6 +106,7 @@ func refresh() -> void:
 		for child in box.get_children():
 			box.remove_child(child)
 			child.queue_free()
+	_rename.text = "Name und Farben" if _home(shown).animal.has_choice() else "Umbenennen"
 	_title.text = "Freunde von %s" % _home(shown).pet_name
 	# Viele Tiere: kleinere Bilder in mehreren Reihen
 	var size := 76.0 if homes.size() <= 5 else 52.0
@@ -117,7 +118,7 @@ func refresh() -> void:
 		var button := Button.new()
 		button.custom_minimum_size = Vector2.ONE * size
 		button.tooltip_text = home.pet_name
-		button.icon = home.animal.portrait
+		button.icon = home.portrait
 		button.expand_icon = true
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		UiLook.tint(button, UiLook.GOLD if home.id == shown else UiLook.SAND, UiLook.BROWN, roundi(size / 2.0), 7 if size > 60.0 else 5)
@@ -140,7 +141,7 @@ func _card(pair: Relationships.Pair) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
 	card.add_child(row)
-	row.add_child(UiLook.picture(friend.animal.portrait, 112))
+	row.add_child(UiLook.picture(friend.portrait, 112))
 	var middle := VBoxContainer.new()
 	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	middle.alignment = BoxContainer.ALIGNMENT_CENTER

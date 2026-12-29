@@ -1,7 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://animals/cat/model/cat.glb" id="1_model"]
-[ext_resource type="Script" path="res://shared/fur/fur_shells.gd" id="2_fur"]
+[ext_resource type="Script" path="res://animals/cat/dyed_fur.gd" id="2_fur"]
+[ext_resource type="Script" path="res://animals/cat/coat.gd" id="9_coat"]
 [ext_resource type="Script" path="res://shared/animation/idle_life.gd" id="3_idle"]
 
 [ext_resource type="Script" path="res://shared/animation/mood.gd" id="4_mood"]
@@ -114,3 +115,9 @@ points = Dictionary[StringName, Vector4]({&"chest": Vector4(0, 0.34, 0.08, 0.14)
 script = ExtResource("7_quality")
 furs = [NodePath("../BodyFur"), NodePath("../EyelidFur")]
 target = NodePath("../Model/cat_rig/Skeleton3D/cat_body")
+
+[node name="Coat" type="Node" parent="." node_paths=PackedStringArray("body", "lids", "eyes")]
+script = ExtResource("9_coat")
+body = NodePath("../BodyFur")
+lids = NodePath("../EyelidFur")
+eyes = [NodePath("../Model/cat_rig/Skeleton3D/cat_eye_L"), NodePath("../Model/cat_rig/Skeleton3D/cat_eye_R")]

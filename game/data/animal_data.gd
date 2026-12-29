@@ -25,6 +25,12 @@ var scene: PackedScene:
 @export var skeleton_path: NodePath
 ## Leer = hat kein Fell.
 @export var fur_path: NodePath
+## Leer = Fell- und Augenfarbe stehen fest; sonst der Knoten, der sie anlegt (Coat).
+@export var coat_path: NodePath
+@export_group("Aussehen zum Aussuchen")
+## Das jeweils erste ist das, was im Modell steckt.
+@export var coats: Array[LookData] = []
+@export var eye_colors: Array[LookData] = []
 @export_group("Koerper")
 ## Schwimmt frei im Wasser (PetSwimmer) statt zu laufen; der Ursprung des Modells ist dann die Koerpermitte.
 @export var swims := false
@@ -79,3 +85,14 @@ var scene: PackedScene:
 ## Wie glatt das Fell gekaemmt liegt: gepflegt und ganz zerzaust.
 @export var comb_clean := 0.9
 @export var comb_messy := 0.1
+
+
+func has_choice() -> bool:
+	return not coats.is_empty()
+
+
+## Das Bild zu einem bestimmten Tier in seinen Farben (tools/render_icons.gd).
+func portrait_of(pet: PetBook.Entry) -> Texture2D:
+	if not has_choice():
+		return portrait
+	return load("res://game/icons/looks/%s_%s_%s.png" % [id, LookData.find(coats, pet.coat).id, LookData.find(eye_colors, pet.eyes).id])

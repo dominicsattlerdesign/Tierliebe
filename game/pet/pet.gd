@@ -34,6 +34,7 @@ func _ready() -> void:
 	skeleton = model.get_node(animal.skeleton_path)
 	if not animal.fur_path.is_empty():
 		_fur = model.get_node(animal.fur_path)
+	show_colors()
 	# Gaehnen soll etwas bedeuten; das Spiel entscheidet, wann
 	life.random_gestures = [&"lick"] as Array[StringName]
 	for bone in animal.touch_zones:
@@ -51,6 +52,12 @@ func _ready() -> void:
 		if need == &"cleanliness":
 			_show_cleanliness())
 	_show_cleanliness()
+
+
+## Legt Fell- und Augenfarbe an, die im PetBook stehen.
+func show_colors() -> void:
+	if animal.has_choice() and profile != null:
+		(model.get_node(animal.coat_path) as Coat).wear(LookData.find(animal.coats, profile.coat), LookData.find(animal.eye_colors, profile.eyes))
 
 
 func place(at: Vector2, yaw: float) -> void:

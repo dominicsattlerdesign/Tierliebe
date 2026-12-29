@@ -117,6 +117,22 @@ Geprüft mit `tests/test_loading.gd`. Auf dem Handy nicht gemessen.
 Geprüft mit `tests/test_cat.gd`, `tests/test_cat_home.gd` und allen früheren Prüfungen. Nicht gemessen: Bilder pro Sekunde auf
 dem Handy.
 
+### Zwischenschritt: Farbwahl für die Katze (Prototyp 34)
+
+![Farben aussuchen](bilder/katze_farben.png)
+
+- **Auswahl:** acht Felle (Silber getigert, Rot getigert, Braun getigert, Schwarz, Schwarz-weiß, Schneeweiß, Glückskatze, Siam) und vier
+  Augenfarben (Grün, Blau, Bernstein, Braun), frei kombinierbar. Sie steht im Namensfenster beim Einzug
+- **Später ändern:** „Name und Farben“ unter Meine Sachen → Tiere und in der Freunde-Ansicht; das Kreuz stellt die alte Farbe wieder her.
+  Alte Spielstände bleiben silbern
+- **Bilder** auf Knöpfen und Karten zeigen die Katze in ihren Farben
+- **Technik:** Das Modell der Katze ist unverändert, je Fell gibt es nur eine weitere Textur. Polarfuchs und alle anderen Tiere sind
+  unberührt; die Auswahl erscheint bei jedem Tier, in dessen Daten `coats` stehen
+- **Behoben:** Lag die Spielmaus zwischen Näpfen und Tunnel, blieb die Katze in etwa einem Drittel der Fälle davor stehen. Die Wegsuche
+  nimmt jetzt auch enge Lücken, wenn es sonst keinen Weg gibt (`room_map.gd`)
+
+Geprüft mit `tests/test_cat_home.gd` (Teil 5) und allen früheren Prüfungen. Auf dem Handy nicht gemessen.
+
 ## Architektur in Kürze
 
 | Teil | Wie es weitergeht |

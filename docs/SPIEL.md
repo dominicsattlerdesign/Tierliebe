@@ -26,10 +26,10 @@ tools/render_icons.gd   rendert die Symbole aus den 3D-Modellen
 tools/make_sounds.py   erzeugt alle Töne und die Musik (nur numpy)
 tests/test_game.gd   prüft die Spielregeln, tests/test_hamster_home.gd alles rund um den Hamster,
                      tests/test_guinea_home.gd alles rund um das Meerschweinchen,
-                     tests/test_cat_home.gd alles rund um die Katze (Teile 1 bis 4 auch gleichzeitig),
+                     tests/test_cat_home.gd alles rund um die Katze (Teile 1 bis 5 auch gleichzeitig),
                      tests/test_goldfish_home.gd alles rund um den Goldfisch, tests/test_parrot_home.gd um den Papagei,
                      tests/test_friends.gd die Freundschaften der Tiere, tests/test_names_room.gd Namen, Zimmergröße und Umzug,
-                     tests/test_free_flight.gd den Freiflug (Teile 1 bis 4 auch gleichzeitig),
+                     tests/test_free_flight.gd den Freiflug (Teile 1 bis 5 auch gleichzeitig),
                      tests/test_tank_mates.gd die weiteren Fische (Teile 1 bis 3), tests/test_use_side.gd die Pfeile an Möbeln
 ```
 
@@ -87,6 +87,7 @@ immer in ihren eigenen Gehegen, ihre Sachen passen nicht ins jeweils andere.
 **Katze:** gibt es im Tier-Shop für 420 Münzen, zusammen mit der Katzenecke. „Kratzen“ schickt sie an Säule, Brett oder Stamm
 (`Scratch`), „Klettern“ hinauf auf ein Möbel (`Climb`); wie sie hinaufkommt, regelt `PetClimber`. Ans Spielzeug schleicht sie sich an
 (`stalk.gd`). Die Nachbarn schaut sie sich von ihrer Ecke aus an, gern von oben, und antwortet auf Töne. Sie verlässt ihr Podest nie.
+Fell- und Augenfarbe sucht man beim Einzug im Namensfenster aus und ändert sie später über „Name und Farben“.
 
 ## Bedürfnisse
 
@@ -140,6 +141,11 @@ Fürs Meerschweinchen: `habitat = &"guinea_pen"`, Modelle in `propkit/guinea.py`
 Für die Katze: `habitat = &"cat_corner"`, Modelle in `propkit/cat.py`. `perches` sind die Plätze vom untersten zum obersten: bis einen
 Meter Höhe springt sie, liegt schon der erste höher, klettert sie vorn am Stamm hinauf. `play_clip` `scratch` oder `knead` mit `use_from`
 macht ein Möbel zum Kratzplatz.
+
+**Fell- oder Augenfarbe:** in `blender_src/cat/catbuild/shape.py` (`COATS`) oder `looks.py` (`EYES`) eintragen, mit
+`build.py --colors` malen, als `LookData` in `game/data/animals/cat.tres` ergänzen, dann `render_icons.gd -- looks` für die Bilder.
+Sehr dunkles Fell braucht `is_dark`. Bekommt später ein anderes Tier Farben, genügen in seiner Szene `DyedFur` und `Coat`, dazu
+`coat_path`, `coats` und `eye_colors` in seiner `.tres`. Gespeichert wird im `PetBook`.
 
 **Ding für die Voliere** ebenso, mit `habitat = &"aviary"`; Modelle in `propkit/aviary.py`, gebaut in Papageien-Metern. `perches` sind
 Sitzplätze, `hangs` und `hooks` hängen es an die Decke.

@@ -16,6 +16,9 @@ const PETS := {"pet_arctic_fox": "res://animals/arctic_fox/arctic_fox.tscn", "pe
 const FRONTAL := ["heart", "friends", "star", "drop", "moon", "coin", "hand", "bag", "note", "free_flight"]
 
 
+var _looks := {}
+
+
 func _initialize() -> void:
 	var view := SubViewport.new()
 	view.size = Vector2i(SIZE, SIZE) * 2
@@ -59,9 +62,21 @@ func _initialize() -> void:
 		models[wheel] = []
 	for pet: String in PETS:
 		models[pet] = []
+	# Tiere, deren Farben man sich aussucht: ein Bild je Kombination, etwa looks/cat_red_blue
+	DirAccess.make_dir_recursive_absolute(OUT + "/looks")
+	for file in ResourceLoader.list_directory("res://game/data/animals"):
+		var animal := load("res://game/data/animals/" + file) as AnimalData
+		if animal == null:
+			quit(1)
+			return
+		for coat in animal.coats:
+			for eyes in animal.eye_colors:
+				_looks["looks/%s_%s_%s" % [animal.id, coat.id, eyes.id]] = [animal, coat, eyes]
+	for look: String in _looks:
+		models[look] = []
 	var wanted := OS.get_cmdline_user_args()
 	for icon in models:
-		if not wanted.is_empty() and not icon in wanted:
+		if not wanted.is_empty() and not icon in wanted and not (icon.get_base_dir() == "looks" and "looks" in wanted):
 			continue
 		var stage := Node3D.new()
 		view.add_child(stage)
@@ -69,7 +84,7 @@ func _initialize() -> void:
 			stage.add_child(PropLook.create(load("res://game/models/" + part)))
 		if icon.begins_with("wheel_"):
 			stage.add_child((load("res://game/data/items/%s.tres" % icon) as FurnitureData).build())
-		elif PETS.has(icon):
+		elif PETS.has(icon) or _looks.has(icon):
 			await _portrait(icon, view, stage, camera, environment.environment)
 			continue
 		var swatch: bool = models[icon].is_empty() and stage.get_child_count() == 0
@@ -120,8 +135,10 @@ func _is_part(file: String) -> bool:
 
 ## Kopf und Schultern des Tiers von schraeg vorn.
 func _portrait(icon: String, view: SubViewport, stage: Node3D, camera: Camera3D, look: Environment) -> void:
-	var pet: Node3D = load(PETS[icon]).instantiate()
+	var pet: Node3D = load(PETS[icon]).instantiate() if PETS.has(icon) else _looks[icon][0].scene.instantiate()
 	stage.add_child(pet)
+	if _looks.has(icon):
+		(pet.get_node(_looks[icon][0].coat_path) as Coat).wear(_looks[icon][1], _looks[icon][2])
 	(pet.get_node(^"IdleLife") as IdleLife).blink_pause = Vector2(99, 99)
 	if pet.has_node(^"FurQuality"):
 		(pet.get_node(^"FurQuality") as FurQuality).level = FurQuality.Level.HIGH
@@ -136,9 +153,13 @@ func _portrait(icon: String, view: SubViewport, stage: Node3D, camera: Camera3D,
 		var long := 1.2 if icon == "pet_betta" else 1.05 if icon == "pet_guppy" else 1.0
 		var from := Vector3(2.6, 0.35, 1.05) if icon == "pet_neon" else Vector3(1.75, 0.35, 2.2)
 		camera.look_at_from_position(from * long, Vector3(0.0, 0.0, -0.15 * long * long))
+	# Erst einrichten lassen, dann zeichnen: Nur das letzte Bild wird gebraucht
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	for i in 12:
 		await process_frame
-	await RenderingServer.frame_post_draw
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	for i in 2:
+		await RenderingServer.frame_post_draw
 	var image := view.get_texture().get_image()
 	image.convert(Image.FORMAT_RGBA8)
 	image.fix_alpha_edges()

@@ -25,7 +25,8 @@ sys.path.insert(0, os.path.join(SOURCES, "arctic_fox"))
 import foxbuild  # noqa: E402,F401
 from foxbuild import shape  # noqa: E402
 
-_put("cat_shape", HERE, "shape.py").install(shape)
+cat_shape = _put("cat_shape", HERE, "shape.py")
+cat_shape.install(shape)
 from foxbuild import lashes, materials, mesh, mouth, posing, postures, rig, sdf, textures  # noqa: E402,F401
 
 # Die aeusserste Wimper stuende bei den groesseren Augen einzeln ab

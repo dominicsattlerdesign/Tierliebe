@@ -98,6 +98,9 @@ func _ready() -> void:
 		panel.close()
 		visit_wanted.emit(_living(pet)))
 	state.book.renamed.connect(_on_renamed)
+	state.book.repainted.connect(func(pet: PetBook.Entry) -> void:
+		_living(pet).pet.show_colors()
+		_on_renamed(pet))
 	panel.said.connect(say)
 	panel.use_wanted.connect(_use_from_inventory)
 	panel.get_parent().move_child(_hint_box.get_parent(), -1)
@@ -215,7 +218,7 @@ func _show_pets() -> void:
 func _pet_button(who: PetHome, size: float, chosen: bool) -> Button:
 	var button := Button.new()
 	button.custom_minimum_size = Vector2(size, size)
-	button.icon = who.animal.portrait
+	button.icon = who.portrait
 	button.expand_icon = true
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.tooltip_text = who.pet_name

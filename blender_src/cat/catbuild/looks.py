@@ -5,7 +5,16 @@ from . import mesh, shape, textures
 from .sdf import normalize, smoothstep
 
 
-def eye_texture(folder, size=1024):
+# Iris oben und unten, dazu der Kranz um die Pupille
+EYES = {
+    "green": ((.110, .330, .250), (.640, .880, .460), (.80, .78, .32)),
+    "blue": ((.090, .260, .470), (.480, .800, .960), (.72, .90, .96)),
+    "amber": ((.480, .240, .060), (.990, .740, .240), (.99, .86, .42)),
+    "brown": ((.200, .095, .050), (.660, .390, .200), (.82, .58, .30)),
+}
+
+
+def eye_texture(folder, size=1024, color="green"):
     y, x = np.mgrid[0:size, 0:size]
     x, y = (x + .5) / size - .5, (y + .5) / size - .5
     a, th = np.degrees(np.hypot(x, y) * 2 * np.pi), np.arctan2(y, x)
@@ -13,10 +22,10 @@ def eye_texture(folder, size=1024):
     rng = np.random.default_rng(3)
     fib = sum(rng.uniform(.3, 1) * np.sin(th * k + rng.uniform(0, 6.3)) for k in (17, 29, 41, 58, 73, 97)) / 6
     iris_r = 74.
-    top, low = np.array([.110, .330, .250]), np.array([.640, .880, .460])
+    top, low = np.array(EYES[color][0]), np.array(EYES[color][1])
     iris = top + (low - top) * smoothstep(.45, -1., up)[..., None]
     glow = smoothstep(60, 34, a)[..., None]                              # heller, goldener Kranz um die Pupille
-    iris = iris + (np.array([.80, .78, .32]) - iris) * .30 * glow * smoothstep(.5, -.7, up)[..., None]
+    iris = iris + (np.array(EYES[color][2]) - iris) * .30 * glow * smoothstep(.5, -.7, up)[..., None]
     iris = iris * (1 + .16 * fib * smoothstep(30, 46, a))[..., None] * (1 - .80 * smoothstep(iris_r - 22, iris_r, a))[..., None]
     oval = np.degrees(np.hypot(x * 1.32, y) * 2 * np.pi)                 # Pupille hochoval, aber gross
     m = smoothstep(42, 33, oval)[..., None]
@@ -24,7 +33,7 @@ def eye_texture(folder, size=1024):
     m = smoothstep(iris_r - 3, iris_r + 4, a)[..., None]
     col = col * (1 - m) + np.array([.55, .55, .50]) * m
     col = col * (1 - .35 * smoothstep(22, 62, np.sin(th) * a))[..., None]
-    return textures.save_png("cat_eye_albedo", col, folder)
+    return textures.save_png("cat_eye_albedo" if color == "green" else "eyes_" + color, col, folder)
 
 
 def whiskers():

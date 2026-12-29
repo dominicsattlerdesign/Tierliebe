@@ -21,6 +21,25 @@ FUR = {"face": .013, "back_of_head": .040, "cheek": .092, "ear": .020, "mane": .
 WHITE, SILVER, STRIPE, PINK = (np.array(c) for c in ([1., .985, .960], [.815, .800, .805], [.610, .580, .580], [.985, .700, .690]))
 LID = (.46, .425, .395)
 
+# Fellfarben, multipliziert mit dem weissen Grundfell
+COATS = {
+    "silver": dict(base=SILVER, stripe=STRIPE),
+    "red": dict(base=(.985, .755, .520), stripe=(.880, .530, .300)),
+    "brown": dict(base=(.800, .680, .545), stripe=(.520, .405, .320), white=.75),
+    "black": dict(base=(.255, .243, .262), stripe=(.255, .243, .262), white=0.),
+    "tuxedo": dict(base=(.255, .243, .262), stripe=(.255, .243, .262)),
+    "white": dict(base=(1., .985, .960), stripe=(1., .985, .960)),
+    "calico": dict(base=(1., .985, .960), stripe=(1., .985, .960), patches=((.960, .640, .380), (.340, .310, .315))),
+    "siamese": dict(base=(.985, .935, .850), stripe=(.985, .935, .850), points=(.500, .400, .355), white=0.),
+}
+coat = COATS["silver"]
+
+
+def wear(name):
+    """Faerbt ab jetzt mit diesem Fell."""
+    global coat
+    coat = COATS[name]
+
 
 def install(shape):
     mirror, ear_local = shape.mirror, shape.ear_local
@@ -81,7 +100,26 @@ def install(shape):
         rings = np.maximum(band(np.sin(at * 62) - .15), smoothstep(along[-1] - .09, along[-1] - .05, at))
         stripe = (head * np.maximum(np.maximum(bars, cheeks), back_head) + w["torso"] * np.maximum(spine, ribs)
                   + (w["front"] + w["hind"]) * legs + w["tail"] * rings)
-        col = SILVER + (STRIPE - SILVER) * np.clip(stripe, 0, 1)[:, None]
+        base, dark = np.array(coat["base"]), np.array(coat["stripe"])
+        col = base + (dark - base) * np.clip(stripe, 0, 1)[:, None]
+        over = lambda col, tone, amount: col + (np.array(tone) - col) * np.clip(amount, 0, 1)[:, None]
+        if "patches" in coat:
+            # Glueckskatze: grosse Flecken, links und rechts verschieden
+            X = p[:, 0]
+            soft = 1.6 * wob + .010 * np.sin(X * 40 + 3 * np.sin(z * 30))
+            blob = lambda cx, cy, cz, r: smoothstep(.030, -.012, np.linalg.norm(p - [cx, cy, cz], axis=1) - r + soft)
+            orange = np.max([blob(.20, -.13, .82, .165), blob(-.16, .08, .40, .130), blob(.13, .27, .36, .125), blob(-.20, -.02, .60, .10)], 0)
+            black = np.max([blob(-.19, -.15, .84, .160), blob(.17, .03, .42, .115), blob(-.08, .24, .44, .105), blob(.10, .06, .80, .105)], 0)
+            tail = w["tail"]
+            orange = np.maximum(orange * (1 - tail), tail * band(np.sin(at * 17 + .4)))
+            black = np.maximum(black * (1 - tail), tail * band(np.sin(at * 17 + 3.4)))
+            col = over(over(col, coat["patches"][0], orange), coat["patches"][1], black)
+        if "points" in coat:
+            # Siam: Gesicht, Ohren, Pfoten und Schwanz dunkel, weich auslaufend
+            mask = head * smoothstep(.09, -.06, ellipsoid(q, (0, -.36, .600), (.120, .120, .085)))
+            ears = smoothstep(.825, .915, z) * head + w["ear"] * smoothstep(.80, .88, z)
+            feet = smoothstep(.190, .070, z) * np.clip(w["front"] + w["hind"], 0, 1)
+            col = over(col, coat["points"], np.max([.92 * mask, ears, .95 * feet, w["tail"] * smoothstep(.02, .22, at)], 0))
         # Weiss
         muzzle = smoothstep(.035, .0, ellipsoid(q, (0, -.40, .548), (.115, .11, .062)) + .4 * wob)
         chin = smoothstep(.535, .500, z + wob) * smoothstep(-.02, -.12, y)
@@ -89,7 +127,7 @@ def install(shape):
         belly = smoothstep(.215, .165, z + wob) * w["torso"]
         socks = smoothstep(.105, .080, z + wob) * np.clip(w["front"] + w["hind"], 0, 1)
         blaze = head * smoothstep(.022, .010, x + .5 * wob - .05 * smoothstep(.66, .60, z)) * smoothstep(.74, .70, z) * smoothstep(-.2, -.3, y)
-        white = np.clip(np.max([head * muzzle, chin, bib, belly, socks, blaze], 0), 0, 1)
+        white = np.clip(np.max([head * muzzle, chin, bib, belly, socks, blaze], 0), 0, 1) * coat.get("white", 1.)
         col = col + (WHITE - col) * white[:, None]
         l = ear_local(q)
         inner = w["ear"] * smoothstep(.004, -.014, d_ear_cup(l)) * smoothstep(-.012, .006, l[:, 1]) * smoothstep(.0, .03, l[:, 2])

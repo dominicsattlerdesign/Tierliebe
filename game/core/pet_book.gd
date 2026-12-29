@@ -5,6 +5,8 @@ extends RefCounted
 ## Kennt keine einzelnen Tierarten.
 
 signal renamed(pet: Entry)
+## Fell oder Augen haben eine andere Farbe.
+signal repainted(pet: Entry)
 
 const LONGEST := 14
 
@@ -17,9 +19,12 @@ class Entry:
 	var name := ""
 	## Hat das Kind den Namen selbst bestaetigt?
 	var named := false
+	## Ausgesuchte Farben (LookData.id); leer = wie im Modell.
+	var coat: StringName
+	var eyes: StringName
 
 	func to_save() -> Dictionary:
-		return {"id": String(id), "species": String(species), "name": name, "named": named}
+		return {"id": String(id), "species": String(species), "name": name, "named": named, "coat": String(coat), "eyes": String(eyes)}
 
 var _pets: Array[Entry] = []
 
@@ -78,6 +83,13 @@ func rename(pet: Entry, wanted: String) -> bool:
 	return true
 
 
+func paint(pet: Entry, coat: StringName, eyes: StringName) -> void:
+	if pet.coat != coat or pet.eyes != eyes:
+		pet.coat = coat
+		pet.eyes = eyes
+		repainted.emit(pet)
+
+
 ## Ohne Steuerzeichen und doppelte Leerzeichen, nicht zu lang; leer, wenn kein Buchstabe und keine Ziffer darin ist.
 static func tidy(text: String) -> String:
 	var out := ""
@@ -110,4 +122,6 @@ func from_save(saved: Dictionary) -> void:
 		pet.species = StringName(str(entry.species))
 		pet.name = tidy(str(entry.get("name", "")))
 		pet.named = entry.get("named") == true and pet.name != ""
+		pet.coat = StringName(str(entry.get("coat", "")))
+		pet.eyes = StringName(str(entry.get("eyes", "")))
 		_pets.append(pet)

@@ -2,8 +2,10 @@
 
     blender -b --factory-startup --python blender_src/cat/build.py
 oder ohne Blender-Installation:  pip install bpy && python blender_src/cat/build.py
+Nur die weiteren Fell- und Augenfarben (animals/cat/coats), das Modell bleibt wie es ist:  ... build.py --colors
 """
 import os
+import shutil
 import sys
 import tempfile
 import time
@@ -19,12 +21,30 @@ import workshop as w  # noqa: E402
 TARGET_FACES = 8000
 TEXTURE_SIZE = int(os.environ.get("CAT_TEXTURE_SIZE", 1024))      # so gross ist es nie im Bild wie der Fuchs
 GLB = os.path.join(REPO, "animals", "cat", "model", "cat.glb")
+COATS = os.path.join(REPO, "animals", "cat", "coats")
 BLEND = os.path.join(HERE, "cat.blend")
 
 
 def finalize(ob):
     w.mesh.set_co(ob.data, w.shape.proportions(w.mesh.get_co(ob.data)))
     return ob
+
+
+def colors(plain, body, tmp):
+    """Dieselbe Textur in allen anderen Farben; Silber und Gruen stecken im Modell."""
+    os.makedirs(COATS, exist_ok=True)
+    shape = w.cat_shape
+    for name in shape.COATS:
+        shape.wear(name)
+        tex = {"albedo": plain.copy()}
+        w.fur_looks.color_fur(tex, body, TEXTURE_SIZE, tmp)
+        shutil.copy(os.path.join(tmp, "hamster_body_albedo.png"), os.path.join(tmp if name == "silver" else COATS, f"coat_{name}.png"))
+        # Lidfarbe fuer game/data/animals/cat.tres: das Fell knapp ueber dem Auge
+        over_eye = w.shape.tint(np.array([[.125, -.345, .752], [-.125, -.345, .752], [.16, -.31, .752], [-.16, -.31, .752]])).mean(0)
+        print(name, "Lid", np.round(over_eye ** 2.2 * [.73, .70, .65], 3).tolist(), tmp)
+    for color in w.looks.EYES:
+        if color != "green":
+            w.looks.eye_texture(COATS, 512, color)
 
 
 def main():
@@ -40,6 +60,8 @@ def main():
     log(f"Koerper: {len(body.data.vertices)} Vertices")
     textures.unwrap(body)
     tex = textures.body_textures(body, TEXTURE_SIZE, tmp)
+    if "--colors" in sys.argv:
+        return colors(tex["albedo"], body, tmp)
     w.fur_looks.color_fur(tex, body, TEXTURE_SIZE, tmp)
     sdf_co = mesh.get_co(body.data)
     textures.body_fur(body)
