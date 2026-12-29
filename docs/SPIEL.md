@@ -11,6 +11,8 @@ game/
   pet/        pet_home (ein Tier mit allem, was dazugehört), pet (Hülle um die Tierszene), pet_walker (Wege), pet_brain (Entscheidung), care (Pflege)
     activities/  je Verhalten eine Datei: eat, drink, beg, sleep, play, visit_player, wander, rest, come, enjoy,
                  run_wheel, explore_tunnel, use_toy, habit (schnuppern, putzen)
+  friends/    Freundschaften der Tiere: relationships (Werte), meetings (wer wann), meet (Verhalten), gaze_layer (Blick)
+  aviary/     Voliere, Luftraum und was nur ein Vogel tut
   room/       Wohnzimmer: living_room (verdrahtet alles), room_shell, room_map, furnishing, decorator, feeding_place, toy_box, hand, follow_camera,
               room_shell baut den Raum, surface_maker Tapeten und Böden,
               see_through (Möbel vor dem Tier werden durchscheinend), room_sounds (alle Töne)
@@ -22,7 +24,8 @@ blender_src/props/   Quelle aller Möbel und Gegenstände
 tools/render_icons.gd   rendert die Symbole aus den 3D-Modellen
 tools/make_sounds.py   erzeugt alle Töne und die Musik (nur numpy)
 tests/test_game.gd   prüft die Spielregeln, tests/test_hamster_home.gd alles rund um den Hamster,
-                     tests/test_goldfish_home.gd alles rund um den Goldfisch
+                     tests/test_goldfish_home.gd alles rund um den Goldfisch, tests/test_parrot_home.gd um den Papagei,
+                     tests/test_friends.gd die Freundschaften der Tiere
 ```
 
 ## Mehrere Tiere
@@ -46,6 +49,12 @@ Hand, Wege und Einrichtung rechnen immer in den Koordinaten des Zuhauses und mer
   ihn nur langsamer, er bittet dann freundlich um frisches
 
 Eine weitere Fischart braucht Modell, `AnimalData` mit `swims = true` und eine `PetItemData`; `aquarium.tscn` bleibt gleich.
+
+**Papagei:** für 450 Münzen, in `game/aviary/aviary.tscn` (`Aviary extends Enclosure`). Dazu gehören `PetFlyer` (fliegt mit denselben
+Aufrufen, `fly_to` auf eine Stange), `AviaryMap` mit `AirSpace` und `HangingPiece` (Dinge an der Decke, die schwingen). Größen eines
+Geheges sind `HousingData`, für Aquarium und Voliere gemeinsam. Mehr in [PAPAGEI_STATUS.md](PAPAGEI_STATUS.md).
+
+**Freundschaften:** `Meetings` lässt freie Tiere einander begegnen, was dabei geschieht, steht in `game/data/meetings/*.tres`.
 
 **Hamster:** gibt es im Tier-Shop für 250 Münzen, zusammen mit Käfig und Grundausstattung. Antippen des Käfigs, das Bild oben
 links oder „Besuchen“ führt hin, „Zurück“ zur vorherigen Ansicht. Von 18 bis 7 Uhr (Uhr des Geräts) ist er munter, tagsüber döst
@@ -101,6 +110,9 @@ Fisch schwimmen darf; `floats` = liegt auf dem Wasser; Rolle `hide` = Höhle, `a
 **Ding für den Käfig** ebenso, mit `habitat = &"hamster_cage"`; Modelle in `propkit/hamster.py`, gebaut in Hamster-Metern.
 `entrance` ist der Abstand der Tür von der Mitte (Häuser, Räder), `passage` der Abstand der Tunnelöffnungen, `play_clip` die Animation am Spielzeug.
 
+**Ding für die Voliere** ebenso, mit `habitat = &"aviary"`; Modelle in `propkit/aviary.py`, gebaut in Papageien-Metern. `perches` sind
+Sitzplätze, `hangs` und `hooks` hängen es an die Decke.
+
 **Tapete oder Boden** braucht kein Modell: eine `wall_….tres` oder `floor_….tres` in `game/data/items/` duplizieren, `id`, Farben
 (`colors`) und Muster (`pattern`) ändern, dann das Symbol rendern. Neue Muster kommen in `surface_maker.gd`.
 
@@ -125,4 +137,4 @@ und einen Eintrag in `GameState.parts`. Gekauftes wird sofort gespeichert; Gegen
 - Größeres oder zweites Zimmer
 - Töne und Musik sind rechnerisch erzeugt und nur gemessen, nicht nach Gehör abgestimmt
 - Beim Gehen durch enge Stellen kann der Schwanz Möbel berühren
-- Auf dem Handy lief Prototyp 22 laut Test flüssig; mit zwei Tieren (ab Prototyp 23) ist es noch nicht geprüft
+- Auf dem Handy lief Prototyp 22 laut Test flüssig; mit mehreren Tieren (ab Prototyp 23) ist es noch nicht geprüft

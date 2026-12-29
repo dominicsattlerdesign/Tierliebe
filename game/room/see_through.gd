@@ -80,8 +80,11 @@ func _in_the_way(piece: Furnishing.Placed) -> bool:
 			return false
 	# Eine verdeckte Pfote allein zaehlt noch nicht
 	var hidden := 0
+	# Etwas kleiner als das Ding; ganz Duennes wie eine Wimpelkette darf dabei nicht ins Minus rutschen
+	var size := piece.bounds.size
+	var bounds := piece.bounds.grow(-minf(0.04, minf(size.x, minf(size.y, size.z)) * 0.4))
 	for point in _body_points(0.25):
-		var hit := piece.bounds.grow(-0.04).intersects_segment(eye, to_piece * point) != null
+		var hit := bounds.intersects_segment(eye, to_piece * point) != null
 		if hit and (pet.animal.swims or pet.animal.flies) and piece.data.habitat == pet.animal.habitat.id:
 			hit = _really_hit(piece, rig.camera.global_position, point)
 		hidden += int(hit)

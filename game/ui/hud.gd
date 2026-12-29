@@ -175,7 +175,8 @@ func say(text: String, seconds := 3.0) -> void:
 	var row := _pets_row.get_global_rect()
 	# Lange Saetze brechen um, statt unter die Knoepfe am Rand zu laufen
 	var beside := row.end.x if _pets_row.get_child_count() > 0 else 0.0
-	var room := _side.get_global_rect().end.x - 130.0 - beside - 60.0
+	# Beim Start sind die Knoepfe noch nicht angeordnet; der Bildschirm steht schon fest
+	var room := maxf(get_viewport().get_visible_rect().size.x - 170.0 - beside - 60.0, 380.0)
 	var wide := UiLook.bold().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wide > room else TextServer.AUTOWRAP_OFF
 	_hint.custom_minimum_size.x = room if wide > room else 0.0

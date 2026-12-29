@@ -1,7 +1,8 @@
 # Tierliebe – 3D-Haustier-Simulator
 
 Ein Baby-Polarfuchs lebt in deinem Wohnzimmer: füttern, tränken, streicheln, bürsten, spielen, schlafen legen, einkaufen und einrichten.
-Im Tier-Shop gibt es dazu einen Hamster mit eigenem Käfig und einen Goldfisch mit eigenem Aquarium.
+Im Tier-Shop gibt es dazu einen Hamster mit Käfig, einen Goldfisch mit Aquarium und einen Papagei mit Voliere.
+Die Tiere begegnen sich von selbst und schließen Freundschaft.
 
 ![Wohnzimmer](docs/bilder/wohnzimmer.png)
 ![Hamsterkäfig](docs/bilder/hamsterkaefig.png)
@@ -21,7 +22,8 @@ Im Tier-Shop gibt es dazu einen Hamster mit eigenem Käfig und einen Goldfisch m
 | Neben dem Fuchs ziehen | Kamera drehen |
 | Mausrad / zwei Finger | Zoom |
 | Rechte Maustaste / zwei Finger schieben | Umsehen |
-| Käfig, Aquarium oder Tierbild antippen | Zum Hamster, zum Goldfisch oder zurück zum Fuchs |
+| Käfig, Aquarium, Voliere oder Tierbild antippen | Zu diesem Tier und wieder zurück |
+| „Freunde“ | Zeigt, wie gut sich die Tiere kennen, und lässt sie sich besuchen |
 | Noten-Knopf | Ton an / nur Töne / Ton aus |
 
 ## Testszene für den Fuchs
@@ -55,6 +57,7 @@ Der Fenstertitel zeigt Fellstufe, Schichten und Bilder pro Sekunde.
 - [Status des Polarfuchses](docs/POLARFUCHS_STATUS.md): was fertig ist und was fehlt
 - [Status des Hamsters](docs/HAMSTER_STATUS.md)
 - [Status des Goldfischs](docs/GOLDFISCH_STATUS.md)
+- [Papagei und Tierfreundschaften](docs/PAPAGEI_STATUS.md)
 - [Architektur](docs/ARCHITEKTUR.md): Aufbau, Rig, Fell, Modell neu bauen
 
 ## Test
@@ -79,4 +82,16 @@ godot --headless --fixed-fps 30 --path . --script res://tests/test_goldfish_home
 ```bash
 godot --headless --path . --script res://tests/test_hamster.gd
 godot --headless --fixed-fps 30 --path . --script res://tests/test_goldfish.gd
+```
+
+```bash
+godot --headless --fixed-fps 30 --path . --script res://tests/test_parrot_home.gd
+```
+
+```bash
+godot --headless --fixed-fps 30 --path . --script res://tests/test_parrot.gd
+```
+
+```bash
+godot --headless --fixed-fps 30 --path . --script res://tests/test_friends.gd
 ```

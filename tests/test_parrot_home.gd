@@ -417,7 +417,7 @@ func _test_flying() -> void:
 		for seat in seats:
 			home.flyer.fly_to(seat)
 			all_good = all_good and await _until(9.0, watch) and home.flyer.seat == seat
-			await _until(0.4, watch.bind().unbind(0))
+			await _until(0.4, watch)
 		_check(all_good, "%s: alle %d Sitzplaetze erreicht" % [id, seats.size()])
 		var good := true
 		for i in 8:

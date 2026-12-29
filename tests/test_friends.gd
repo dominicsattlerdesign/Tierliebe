@@ -140,6 +140,7 @@ func _test_panel() -> void:
 	_clean()
 	var room := await _open_room()
 	var panel := room.hud.friends
+	_check(room.hud._hint_box.visible and room.hud._hint_box.size.x > 300.0 and room.hud._hint_box.size.y < 70.0, "die Begruessung steht in einer Zeile (%s)" % room.hud._hint_box.size)
 	room.hud._open_friends()
 	_check(panel.visible and panel._cards.get_child_count() == 1, "allein: ein freundlicher Hinweis")
 	panel.close()
@@ -158,6 +159,11 @@ func _test_panel() -> void:
 	texts = panel._cards.get_child(0).find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
 	_check("Gute Freunde" in texts and "85 / 100" in texts, "aendert sich sofort mit")
 	var screen := root.get_visible_rect()
+	panel.close()
+	room.hud.say("Blubb tanzt im Wasser, und Flocke huepft vor dem Aquarium, und alle anderen schauen dabei zu.")
+	await process_frame
+	await process_frame
+	_check(not room.hud._side.get_children().any(func(child: Control) -> bool: return child.get_global_rect().intersects(room.hud._hint_box.get_global_rect())), "auch lange Saetze laufen nicht unter die Knoepfe")
 	_check(room.hud._side.get_children().all(func(child: Control) -> bool: return screen.encloses(child.get_global_rect())) and not room.hud._side.get_children().any(func(child: Control) -> bool: return child.get_global_rect().intersects(room.hud._care_bar.get_global_rect())), "die Knoepfe am Rand verdecken nichts")
 	await _close_room(room)
 
