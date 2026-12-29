@@ -13,7 +13,6 @@
 Der Polarfuchs (`animals/arctic_fox`, `shared`, `blender_src/arctic_fox`) und das Hamstermodell sind dabei nicht verändert worden.
 
 **Noch offen**
-- Auf dem Handy mit drei Tieren noch nicht gemessen; das Wasser ist durchscheinend und kostet Zeichenzeit
 - Blubbern, Tropfen und Wischen sind errechnet und nicht nach Gehör abgestimmt
 
 **Feinschliff (Prototyp 26)**

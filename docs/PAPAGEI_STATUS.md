@@ -48,7 +48,7 @@ Gilt für alle Tiere, der Code in `game/friends/` kennt keine Tierart.
 Dabei gefunden und behoben: Der Fuchs kürzte beim Rennen manchmal eine Ecke durch ein Möbel oder Gehege ab.
 
 **Noch offen**
-- Auf dem Handy mit vier Tieren noch nicht gemessen
+- Auf dem Handy läuft Prototyp 27 laut Test flüssig; die Bildrate ist nicht gemessen
 - Die Papageientöne sind errechnet und nicht nach Gehör abgestimmt
 - Mit allen vier Tieren wird das Zimmer voll; ein größeres oder zweites Zimmer gibt es noch nicht
 
