@@ -28,6 +28,7 @@ tests/test_game.gd   prüft die Spielregeln, tests/test_hamster_home.gd alles ru
                      tests/test_guinea_home.gd alles rund um das Meerschweinchen,
                      tests/test_aussie_home.gd alles rund um den Hund (Teile 1 bis 6 auch gleichzeitig),
                      tests/test_pony.gd das Modell des Ponys, tests/test_pony_home.gd alles rund um das Pony (Teile 1 bis 6),
+                     tests/test_snake.gd das Modell der Schlange, tests/test_snake_home.gd alles rund um die Schlange (Teile 1 bis 5),
                      tests/test_cat_home.gd alles rund um die Katze (Teile 1 bis 5 auch gleichzeitig),
                      tests/test_goldfish_home.gd alles rund um den Goldfisch, tests/test_parrot_home.gd um den Papagei,
                      tests/test_friends.gd die Freundschaften der Tiere, tests/test_names_room.gd Namen, Zimmergröße und Umzug,
@@ -91,6 +92,10 @@ Kunststücken, „Parcours“ schickt ihn über alles, was auf der Wiese steht. 
 
 **Pony:** gibt es im Tier-Shop für 680 Münzen, auch mehrere. Es lebt auf seiner Weide hinter dem Gartenzaun. „Führen“ legt ihm das
 Halfter an: Finger auf die leuchtenden Hufspuren legen und ziehen. „Nach Hause“ bringt es jederzeit zurück. Einmal ganz herum gibt Münzen.
+
+**Schlange:** gibt es im Tier-Shop für 420 Münzen, bis zu zwei, jede mit eigenem Terrarium. „Wärme“ öffnet das Thermometer der Wärmelampe:
+Zwischen 30 und 34 Grad ist es genau richtig, dann sonnt sie sich auf der Steinplatte. Die Lampe verstellt sich mit der Zeit etwas. „Klettern“
+schickt sie auf einen Ast, „Zuschauen“ holt sie an die Scheibe. Sauber wird sie durch frischen Bodengrund.
 
 **Katze:** gibt es im Tier-Shop für 420 Münzen, zusammen mit der Katzenecke. „Kratzen“ schickt sie an Säule, Brett oder Stamm
 (`Scratch`), „Klettern“ hinauf auf ein Möbel (`Climb`); wie sie hinaufkommt, regelt `PetClimber`. Ans Spielzeug schleicht sie sich an

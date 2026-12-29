@@ -15,7 +15,7 @@ const FORGET := 150.0
 const DAILY := {"play": 150, "care": 60}
 
 const CARE := 3
-const CARE_NEEDS: Array[StringName] = [&"hunger", &"thirst", &"cleanliness", &"water"]
+const CARE_NEEDS: Array[StringName] = [&"hunger", &"thirst", &"cleanliness", &"water", &"warmth"]
 const TRAINING := 5
 const DISCOVERY := 10
 const FETCH := 3

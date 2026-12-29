@@ -13,7 +13,7 @@ signal visit_wanted(pet: PetBook.Entry)
 const PETS := &"pets"
 
 const NEED_ICONS: Dictionary[StringName, String] = {
-	&"hunger": "bowl_dry", &"thirst": "drop", &"energy": "moon", &"joy": "star", &"cleanliness": "brush", &"affection": "heart", &"water": "drop",
+	&"hunger": "bowl_dry", &"thirst": "drop", &"energy": "moon", &"joy": "star", &"cleanliness": "brush", &"affection": "heart", &"water": "drop", &"warmth": "warmth",
 }
 
 var inventory: Inventory

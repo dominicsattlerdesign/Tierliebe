@@ -1,0 +1,238 @@
+[gd_resource type="Resource" script_class="AnimalData" format=3]
+
+[ext_resource type="Script" path="res://game/data/animal_data.gd" id="1"]
+[ext_resource type="Script" path="res://game/data/look_data.gd" id="6"]
+[ext_resource type="Script" path="res://game/data/look_part.gd" id="7"]
+[ext_resource type="Script" path="res://game/data/coat_colors.gd" id="8"]
+[ext_resource type="Resource" path="res://game/data/habitats/terrarium.tres" id="h"]
+[ext_resource type="Texture2D" path="res://game/icons/pet_snake.png" id="p"]
+[ext_resource type="Texture2D" path="res://game/icons/ter_branch.png" id="b1"]
+[ext_resource type="Texture2D" path="res://game/icons/ter_litter_moss.png" id="b2"]
+[ext_resource type="Texture2D" path="res://game/icons/pet_snake.png" id="b3"]
+[ext_resource type="Texture2D" path="res://game/icons/ter_food_eggs.png" id="b4"]
+
+[sub_resource type="Resource" id="skin_green"]
+script = ExtResource("8")
+id = &"green"
+title = "Grün"
+swatch = Array[Color]([Color(0.520, 0.720, 0.300, 1)])
+ground = Color(0.520, 0.720, 0.300, 1)
+
+[sub_resource type="Resource" id="skin_yellow"]
+script = ExtResource("8")
+id = &"yellow"
+title = "Gelb"
+swatch = Array[Color]([Color(0.980, 0.800, 0.270, 1)])
+ground = Color(0.980, 0.800, 0.270, 1)
+
+[sub_resource type="Resource" id="skin_orange"]
+script = ExtResource("8")
+id = &"orange"
+title = "Orange"
+swatch = Array[Color]([Color(0.960, 0.540, 0.200, 1)])
+ground = Color(0.960, 0.540, 0.200, 1)
+
+[sub_resource type="Resource" id="skin_red"]
+script = ExtResource("8")
+id = &"red"
+title = "Rot"
+swatch = Array[Color]([Color(0.820, 0.250, 0.200, 1)])
+ground = Color(0.820, 0.250, 0.200, 1)
+
+[sub_resource type="Resource" id="skin_brown"]
+script = ExtResource("8")
+id = &"brown"
+title = "Braun"
+swatch = Array[Color]([Color(0.620, 0.410, 0.250, 1)])
+ground = Color(0.620, 0.410, 0.250, 1)
+
+[sub_resource type="Resource" id="skin_cream"]
+script = ExtResource("8")
+id = &"cream"
+title = "Creme"
+swatch = Array[Color]([Color(0.965, 0.875, 0.700, 1)])
+ground = Color(0.965, 0.875, 0.700, 1)
+
+[sub_resource type="Resource" id="skin_white"]
+script = ExtResource("8")
+id = &"white"
+title = "Weiß"
+swatch = Array[Color]([Color(0.990, 0.975, 0.940, 1)])
+ground = Color(0.990, 0.975, 0.940, 1)
+
+[sub_resource type="Resource" id="skin_dark_brown"]
+script = ExtResource("8")
+id = &"dark_brown"
+title = "Dunkelbraun"
+swatch = Array[Color]([Color(0.310, 0.190, 0.145, 1)])
+ground = Color(0.310, 0.190, 0.145, 1)
+
+[sub_resource type="Resource" id="part_skin"]
+script = ExtResource("7")
+id = &"skin"
+title = "Grundfarbe"
+choices = Array[ExtResource("6")]([SubResource("skin_green"), SubResource("skin_yellow"), SubResource("skin_orange"), SubResource("skin_red"), SubResource("skin_brown"), SubResource("skin_cream"), SubResource("skin_white"), SubResource("skin_dark_brown")])
+
+[sub_resource type="Resource" id="pattern_natural"]
+script = ExtResource("8")
+id = &"natural"
+title = "Natürlich"
+swatch = Array[Color]([Color(0.520, 0.720, 0.300, 1), Color(0.310, 0.190, 0.145, 1), Color(0.900, 0.920, 0.700, 1)])
+layout = 3
+
+[sub_resource type="Resource" id="pattern_plain"]
+script = ExtResource("8")
+id = &"plain"
+title = "Einfarbig"
+swatch = Array[Color]([Color(0.520, 0.720, 0.300, 1)])
+layout = 0
+
+[sub_resource type="Resource" id="pattern_stripes"]
+script = ExtResource("8")
+id = &"stripes"
+title = "Streifen"
+swatch = Array[Color]([Color(0.520, 0.720, 0.300, 1), Color(0.310, 0.190, 0.145, 1), Color(0.520, 0.720, 0.300, 1)])
+layout = 1
+
+[sub_resource type="Resource" id="pattern_spots"]
+script = ExtResource("8")
+id = &"spots"
+title = "Flecken"
+swatch = Array[Color]([Color(0.520, 0.720, 0.300, 1), Color(0.310, 0.190, 0.145, 1)])
+layout = 2
+
+[sub_resource type="Resource" id="pattern_back"]
+script = ExtResource("8")
+id = &"back"
+title = "Rücken und Bauch"
+swatch = Array[Color]([Color(0.310, 0.190, 0.145, 1), Color(0.980, 0.950, 0.840, 1)])
+layout = 4
+
+[sub_resource type="Resource" id="part_pattern"]
+script = ExtResource("7")
+id = &"pattern"
+title = "Muster"
+choices = Array[ExtResource("6")]([SubResource("pattern_natural"), SubResource("pattern_plain"), SubResource("pattern_stripes"), SubResource("pattern_spots"), SubResource("pattern_back")])
+
+[sub_resource type="Resource" id="marks_dark_brown"]
+script = ExtResource("8")
+id = &"dark_brown"
+title = "Dunkelbraun"
+swatch = Array[Color]([Color(0.310, 0.190, 0.145, 1)])
+ground = Color(0.310, 0.190, 0.145, 1)
+
+[sub_resource type="Resource" id="marks_brown"]
+script = ExtResource("8")
+id = &"brown"
+title = "Braun"
+swatch = Array[Color]([Color(0.620, 0.410, 0.250, 1)])
+ground = Color(0.620, 0.410, 0.250, 1)
+
+[sub_resource type="Resource" id="marks_green"]
+script = ExtResource("8")
+id = &"green"
+title = "Grün"
+swatch = Array[Color]([Color(0.520, 0.720, 0.300, 1)])
+ground = Color(0.520, 0.720, 0.300, 1)
+
+[sub_resource type="Resource" id="marks_yellow"]
+script = ExtResource("8")
+id = &"yellow"
+title = "Gelb"
+swatch = Array[Color]([Color(0.980, 0.800, 0.270, 1)])
+ground = Color(0.980, 0.800, 0.270, 1)
+
+[sub_resource type="Resource" id="marks_orange"]
+script = ExtResource("8")
+id = &"orange"
+title = "Orange"
+swatch = Array[Color]([Color(0.960, 0.540, 0.200, 1)])
+ground = Color(0.960, 0.540, 0.200, 1)
+
+[sub_resource type="Resource" id="marks_red"]
+script = ExtResource("8")
+id = &"red"
+title = "Rot"
+swatch = Array[Color]([Color(0.820, 0.250, 0.200, 1)])
+ground = Color(0.820, 0.250, 0.200, 1)
+
+[sub_resource type="Resource" id="marks_cream"]
+script = ExtResource("8")
+id = &"cream"
+title = "Creme"
+swatch = Array[Color]([Color(0.965, 0.875, 0.700, 1)])
+ground = Color(0.965, 0.875, 0.700, 1)
+
+[sub_resource type="Resource" id="marks_white"]
+script = ExtResource("8")
+id = &"white"
+title = "Weiß"
+swatch = Array[Color]([Color(0.990, 0.975, 0.940, 1)])
+ground = Color(0.990, 0.975, 0.940, 1)
+
+[sub_resource type="Resource" id="part_marks"]
+script = ExtResource("7")
+id = &"marks"
+title = "Musterfarbe"
+choices = Array[ExtResource("6")]([SubResource("marks_dark_brown"), SubResource("marks_brown"), SubResource("marks_green"), SubResource("marks_yellow"), SubResource("marks_orange"), SubResource("marks_red"), SubResource("marks_cream"), SubResource("marks_white")])
+
+[sub_resource type="Resource" id="eye_amber"]
+script = ExtResource("6")
+id = &"amber"
+title = "Bernstein"
+swatch = Array[Color]([Color(0.965, 0.733, 0.275, 1), Color(0.588, 0.333, 0.098, 1)])
+
+[sub_resource type="Resource" id="eye_green"]
+script = ExtResource("6")
+id = &"green"
+title = "Grün"
+swatch = Array[Color]([Color(0.588, 0.784, 0.416, 1), Color(0.173, 0.353, 0.227, 1)])
+texture_path = "res://animals/snake/looks/eyes_green.png"
+
+[sub_resource type="Resource" id="eye_blue"]
+script = ExtResource("6")
+id = &"blue"
+title = "Blau"
+swatch = Array[Color]([Color(0.361, 0.671, 0.937, 1), Color(0.110, 0.271, 0.463, 1)])
+texture_path = "res://animals/snake/looks/eyes_blue.png"
+
+[sub_resource type="Resource" id="eye_brown"]
+script = ExtResource("6")
+id = &"brown"
+title = "Braun"
+swatch = Array[Color]([Color(0.659, 0.408, 0.227, 1), Color(0.290, 0.165, 0.102, 1)])
+texture_path = "res://animals/snake/looks/eyes_brown.png"
+
+[sub_resource type="Resource" id="part_eyes"]
+script = ExtResource("7")
+id = &"eyes"
+title = "Augen"
+choices = Array[ExtResource("6")]([SubResource("eye_amber"), SubResource("eye_green"), SubResource("eye_blue"), SubResource("eye_brown")])
+surprise = 0.6
+
+[resource]
+script = ExtResource("1")
+id = &"snake"
+title = "Schlange"
+nickname = "Zischi"
+name_ideas = Array[String](["Zischi", "Nudel", "Kringel", "Spaghetti", "Lilli", "Schnürchen", "Mango"])
+habitat = ExtResource("h")
+portrait = ExtResource("p")
+button_icons = Dictionary[StringName, Texture2D]({&"feed": ExtResource("b4"), &"climb": ExtResource("b1"), &"bedding": ExtResource("b2"), &"watch": ExtResource("b3")})
+stage_box = AABB(-0.82, 0, -0.95, 1.64, 0.72, 1.64)
+at_most = 2
+interactions = Array[StringName]([&"feed", &"drink", &"watch", &"climb", &"warmth", &"bedding", &"sleep"])
+scene_path = "res://animals/snake/snake.tscn"
+skeleton_path = NodePath("Model/snake_rig/Skeleton3D")
+slithers = true
+walk_radius = 0.34
+eat_reach = 0.86
+drink_reach = 0.86
+touch_zones = Dictionary[StringName, float]({&"head": 0.27, &"spine_02": 0.17, &"spine_05": 0.18, &"spine_08": 0.2, &"spine_11": 0.2, &"spine_14": 0.19, &"spine_17": 0.17, &"spine_20": 0.15, &"spine_23": 0.13})
+head_zones = Array[StringName]([&"head"])
+asleep_pace = 0.2
+absence_pace = 0.3
+voice = &"hiss"
+collar_bone = &""
+coat_path = NodePath("Look")
+looks = Array[ExtResource("7")]([SubResource("part_skin"), SubResource("part_pattern"), SubResource("part_marks"), SubResource("part_eyes")])

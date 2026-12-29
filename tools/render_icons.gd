@@ -12,12 +12,12 @@ const FROM_ABOVE := ["rug_round", "rug_long", "toy_feather", "toy_ribbon", "toy_
 ## Portraets der Tiere.
 const PETS := {"pet_arctic_fox": "res://animals/arctic_fox/arctic_fox.tscn", "pet_hamster": "res://animals/hamster/hamster.tscn", "pet_goldfish": "res://animals/goldfish/goldfish.tscn", "pet_parrot": "res://animals/parrot/parrot.tscn",
 		"pet_guppy": "res://animals/guppy/guppy.tscn", "pet_betta": "res://animals/betta/betta.tscn", "pet_neon": "res://animals/neon/neon.tscn", "pet_platy": "res://animals/platy/platy.tscn",
-		"pet_cory": "res://animals/cory/cory.tscn", "pet_guinea_pig": "res://animals/guinea_pig/guinea_pig.tscn", "pet_cat": "res://animals/cat/cat.tscn", "pet_aussie": "res://animals/aussie/aussie.tscn", "pet_pony": "res://animals/pony/pony.tscn"}
+		"pet_cory": "res://animals/cory/cory.tscn", "pet_guinea_pig": "res://animals/guinea_pig/guinea_pig.tscn", "pet_cat": "res://animals/cat/cat.tscn", "pet_aussie": "res://animals/aussie/aussie.tscn", "pet_pony": "res://animals/pony/pony.tscn", "pet_snake": "res://animals/snake/snake.tscn"}
 ## Der Hund mitten im Kunststueck: Clip und Zeitpunkt.
 const TRICKS := {"trick_sit": [&"sit", 0.0], "trick_paw": [&"give_paw", 2.2], "trick_speak": [&"bark", 0.5], "trick_pretty": [&"sit_pretty", 2.2], "trick_roll": [&"roll", 1.9], "trick_dance": [&"joy", 0.9]}
 ## Mit mehr Moeglichkeiten fotografiert das Spiel selbst (LookPortrait).
 const MOST_LOOKS := 60
-const FRONTAL := ["place_garden", "place_house", "heart", "friends", "star", "drop", "moon", "coin", "hand", "bag", "note", "free_flight", "tasks"]
+const FRONTAL := ["place_garden", "place_house", "heart", "friends", "star", "drop", "moon", "coin", "hand", "bag", "note", "free_flight", "tasks", "warmth"]
 
 
 var _looks := {}
@@ -50,7 +50,7 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(OUT)
 
 	var models: Dictionary[String, Array] = {}
-	for folder: String in ["items", "furniture", "hamster", "guinea", "cat", "aquarium", "aviary", "garden"]:
+	for folder: String in ["items", "furniture", "hamster", "guinea", "cat", "aquarium", "aviary", "terrarium", "garden"]:
 		for file in ResourceLoader.list_directory("res://game/models/" + folder):
 			if file.ends_with(".glb") and not file.get_basename() in SKIP and not _is_part(file):
 				models[file.get_basename()] = ["%s/%s" % [folder, file]]
@@ -143,7 +143,7 @@ func _initialize() -> void:
 
 ## Fuellungen, Einstreuflaechen und Raeder allein brauchen kein Bild.
 func _is_part(file: String) -> bool:
-	return file.begins_with("bit_") or file == "pebble.glb" or file.begins_with("ham_fill") or file.begins_with("bedding_") or file.ends_with("_rotor.glb") or file.begins_with("ham_bottle_water") or file.begins_with("bird_fill") or file == "bird_water.glb" or file.begins_with("pig_fill") or file.begins_with("pig_bedding") or file == "pig_water.glb" or file.begins_with("cat_fill") or file == "cat_water.glb" or file.begins_with("pony_fill")
+	return file.begins_with("bit_") or file == "pebble.glb" or file.begins_with("ham_fill") or file.begins_with("bedding_") or file.ends_with("_rotor.glb") or file.begins_with("ham_bottle_water") or file.begins_with("bird_fill") or file == "bird_water.glb" or file.begins_with("pig_fill") or file.begins_with("pig_bedding") or file == "pig_water.glb" or file.begins_with("cat_fill") or file == "cat_water.glb" or file.begins_with("pony_fill") or file.begins_with("ter_fill") or file.begins_with("ter_ground") or file == "ter_water.glb"
 
 
 ## Kopf und Schultern des Tiers von schraeg vorn.
@@ -166,6 +166,8 @@ func _portrait(icon: String, view: SubViewport, stage: Node3D, camera: Camera3D,
 		camera.look_at_from_position(Vector3(0.95, 0.75, 2.35), Vector3(0.0, 0.52, 0.0))
 	elif icon == "pet_pony":
 		camera.look_at_from_position(Vector3(1.05, 1.0, 2.9), Vector3(0.0, 0.76, 0.1))
+	elif icon == "pet_snake":
+		LookPortrait.aim(camera, load("res://game/data/animals/snake.tres") as AnimalData)
 	elif pet.has_node(^"FurQuality"):
 		camera.look_at_from_position(Vector3(0.75, 0.85, 2.5), Vector3(0.0, 0.57, 0.1))
 	else:

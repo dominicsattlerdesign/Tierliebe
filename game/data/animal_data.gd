@@ -30,6 +30,8 @@ var scene: PackedScene:
 @export_group("Aussehen zum Aussuchen")
 ## Was man sich aussuchen kann, in der Reihenfolge des Fensters (LookEditor); leer = nichts.
 @export var looks: Array[LookPart] = []
+## So viel Platz nimmt es auf der Buehne des Fensters ein; leer = wie das Modell in Ruhe.
+@export var stage_box := AABB()
 @export_group("Koerper")
 ## Schwimmt frei im Wasser (PetSwimmer) statt zu laufen; der Ursprung des Modells ist dann die Koerpermitte.
 @export var swims := false
@@ -41,6 +43,8 @@ var scene: PackedScene:
 @export var goes_out := false
 ## Springt und klettert auf Moebel (PetClimber).
 @export var climbs := false
+## Schlaengelt: Der ganze Koerper folgt dem Weg des Kopfes, auch ueber Aeste (PetSlither).
+@export var slithers := false
 ## Nur Schwimmer: so weit reicht der Koerper samt Flossen von der Mitte aus (links/rechts, unten/oben, Schwanz/Nase).
 @export var body_box := AABB(Vector3(-0.42, -0.5, -0.95), Vector3(0.84, 1.05, 1.52))
 ## Halber Platzbedarf beim Gehen in Metern.

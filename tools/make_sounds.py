@@ -211,6 +211,21 @@ def goldfish():
     save("pour_gravel", mix(1.4, [(rng.uniform(0, 1.15), noise(.03, 1500, 6500) * env(t_(.03), .001, .007) * rng.uniform(.3, 1)) for _ in range(120)]), .2)
 
 
+def snake():
+    # Schlange: ein ganz weiches, leises Zischeln mit kleinem Summen, nie bedrohlich
+    def tss(s, v=1., lo=2600, hi=7000):
+        t = t_(s)
+        return noise(s, lo, hi) * np.sin(np.pi * np.clip(t / s, 0, 1)) ** 1.6 * v
+    def hum(f0, f1, s, v=.5):
+        t = t_(s)
+        return np.sin(2 * np.pi * np.cumsum(f0 + (f1 - f0) * (.5 - .5 * np.cos(np.pi * t / s))) / SR) * np.sin(np.pi * t / s) ** .8 * v
+    save("hiss_happy_1", mix(.55, [(0, tss(.20, .5)), (.10, hum(520, 760, .20)), (.30, tss(.18, .4)), (.32, hum(640, 880, .18))]), .10)
+    save("hiss_happy_2", mix(.42, [(0, tss(.34, .45)), (.05, hum(480, 820, .30))]), .10)
+    save("hiss_happy_3", mix(.62, [(i * .16, hum(f, f * 1.22, .15)) for i, f in enumerate((500, 600, 700))] + [(i * .16, tss(.13, .35)) for i in range(3)]), .10)
+    save("hiss_sad", mix(.95, [(0, tss(.8, .35, 2000, 5000)), (.08, hum(560, 380, .7))]), .09)
+    save("hiss_yawn", mix(1.1, [(0, tss(1., .5, 900, 3800)), (.1, hum(300, 430, .8, .3))]), .08)
+
+
 def music_sleep():
     """Schlafmusik: ruhige Spieluhr mit weichem Teppich, 16 Takte, nahtlos wiederholbar."""
     beat = 60 / 76
@@ -356,3 +371,4 @@ guinea_pig()
 cat()
 dog()
 pony()
+snake()

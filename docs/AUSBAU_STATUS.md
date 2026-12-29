@@ -279,6 +279,26 @@ Geprüft mit `tests/test_aussie.gd`, `tests/test_aussie_home.gd` (sechs Teile) u
 
 Geprüft mit `tests/test_pony.gd`, `tests/test_pony_home.gd` (sechs Teile) und allen früheren Prüfungen. Auf dem Handy nicht gemessen.
 
+### Phase 5: Schlange (Prototyp 42)
+
+![Schlange auf dem Kletterast](bilder/schlange.png)
+
+![Aussehen aussuchen](bilder/schlange_aussehen.png)
+
+![Unter der Wärmelampe](bilder/schlange_waerme.png)
+
+- **Eigenes Modell** aus der Werkstatt des Polarfuchses: große Augen, runder Kopf, echtes Schuppenrelief. Der Körper folgt dem Weg des Kopfes
+- **Aussehen vor dem Kauf:** acht Grundfarben, fünf Muster, acht Musterfarben, vier Augenfarben. Später änderbar, je Schlange gespeichert
+- **Terrarium** mit warmer und kühler Seite: Höhle, Wärmelampe, Kletterast, Wasser- und Futterschale, Steine, Farn und Sand gehören dazu.
+  Weitere Höhlen, Äste, Schalen, Pflanzen, Deko und Bodengründe gibt es im Shop unter „Schlange“
+- **Wärme** als neues Bedürfnis: Lampe einstellen, dann sonnt sie sich. Zu kühl oder zu heiß macht nichts kaputt, sie fühlt sich nur weniger wohl
+- **Verhalten:** schlängelt sich, klettert und ruht auf dem Ast, sonnt sich, züngelt, richtet sich auf, frisst, trinkt, schläft in der Höhle
+- **Futter** ohne lebende Tiere: Wachteleier, Futterröllchen, Sternkekse
+- **Freunde:** Sie schaut den anderen durch die Scheibe zu und begegnet ihnen nur durchs Glas. Zwei Schlangen haben zwei Terrarien
+- **Unverändert:** alle anderen Tiermodelle und Animationen
+
+Geprüft mit `tests/test_snake.gd`, `tests/test_snake_home.gd` (fünf Teile) und allen früheren Prüfungen. Auf dem Handy nicht gemessen.
+
 ## Architektur in Kürze
 
 | Teil | Wie es weitergeht |
@@ -286,6 +306,8 @@ Geprüft mit `tests/test_pony.gd`, `tests/test_pony_home.gd` (sechs Teile) und a
 | `PetHome` / `Enclosure` | je Tier ein Zuhause; Meerschweinchen und Katze benutzen dasselbe |
 | `PetFlyer`, `FlightMap` | fliegen in Voliere und Zimmer; jedes Möbel mit `perches` ist ein Landeplatz, auch für spätere Vögel |
 | `PetClimber` | springt und klettert auf jedes Möbel mit `perches`; ein Tier braucht dafür nur `climbs = true` und die Clips |
+| `PetSlither`, `SnakeBody` | schlängelt und klettert auf Äste; der Körper folgt dem Kopf (`AnimalData.slithers`) |
+| `Terrarium`, `HabitatData.each_own` | Wärmelampe; jedes Tier mit eigenem Möbel |
 | `Aquarium`, `TankMate` | ein Becken mit mehreren Bewohnern; `PetHome.host()` und `inmates()` gelten für jedes Tier |
 | `PetBook`, `Relationships` | arbeiten nur mit IDs, brauchen für neue Tiere nichts |
 | `ToyData`, `PlayStyle`, `PlayMove` | ein Spielzeug und wie jede Tierart damit spielt; neue brauchen nur `.tres`-Dateien |

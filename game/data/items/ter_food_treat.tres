@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/data/item_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/ter_food_treat.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/terrarium/ter_food_treat.glb" id="2"]
+[ext_resource type="PackedScene" path="res://game/models/terrarium/ter_fill_treat.glb" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"ter_food_treat"
+title = "Sternkekse"
+description = "Ein Leckerbissen für besondere Tage."
+category = 1
+price = 30
+icon = ExtResource("3")
+habitat = &"terrarium"
+model = ExtResource("2")
+fill_model = ExtResource("4")
+effects = Dictionary[StringName, float]({&"hunger": 30.0, &"joy": 14.0})
+portions = 5

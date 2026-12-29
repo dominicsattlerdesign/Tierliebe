@@ -249,7 +249,7 @@ func _test_big_room() -> void:
 		seen += int(visible)
 		if not visible:
 			print("    nicht im Bild: %s %s %s" % [piece.data.id, piece.spot, rig.camera.unproject_position(piece.node.global_position)])
-	_check(places.size() == 8 and seen == 8, "ganz herausgezoomt sind alle Bereiche zugleich zu sehen (%d von 8)" % seen)
+	_check(places.size() == 9 and seen == 9, "ganz herausgezoomt sind alle Bereiche zugleich zu sehen (%d von 9)" % seen)
 	for i in 400:
 		rig.pan(Vector2(60, -60))
 	_check(absf(rig._focus.x) <= room.shell.size.x / 2.0 and absf(rig._focus.z) <= room.shell.size.y / 2.0, "umsehen endet im Zimmer")

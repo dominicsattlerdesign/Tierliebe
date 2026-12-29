@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/ter_lamp_premium.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/terrarium/ter_lamp_premium.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"ter_lamp_premium"
+title = "Sonnenbogen"
+description = "Eine kleine Sonne über der warmen Steinplatte."
+category = 15
+price = 150
+icon = ExtResource("3")
+habitat = &"terrarium"
+model = ExtResource("2")
+effects = Dictionary[StringName, float]({&"joy": 3.0})
+footprint = Vector2(2.1, 1.65)
+role = &"heat"
+entrance = 1.5
+surface_height = 0.1

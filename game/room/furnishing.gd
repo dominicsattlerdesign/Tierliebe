@@ -12,6 +12,8 @@ class Placed:
 	var spot := Vector2.ZERO
 	var yaw := 0.0
 	var bounds: AABB
+	## Gehoert genau diesem Tier (PetBook), etwa das Terrarium einer bestimmten Schlange; leer = allen.
+	var owner: StringName = &""
 	## Dasselbe Stueck in den Metern der Welt, wenn dieses hier nur dessen Abbild ist (MirrorFurnishing).
 	var original: Placed
 
@@ -83,8 +85,10 @@ func swap(piece: Placed, data: FurnitureData, spot: Vector2, yaw: float) -> Plac
 	return place(data, spot, yaw, false)
 
 
-## Wichtiges bleibt, ausser es steht noch ein zweites Stueck fuer dieselbe Aufgabe da.
+## Wichtiges bleibt, ausser es steht noch ein zweites Stueck fuer dieselbe Aufgabe da. Worin ein Tier wohnt, bleibt immer.
 func can_remove(piece: Placed) -> bool:
+	if piece.data.role == &"cage":
+		return false
 	return not piece.data.is_essential() or placed.any(func(other: Placed) -> bool: return other != piece and other.data.role == piece.data.role and area_of(other.data) == area_of(piece.data))
 
 
@@ -280,10 +284,14 @@ func clear() -> void:
 
 
 func to_save() -> Dictionary:
-	return {"placed": placed.map(func(piece: Placed) -> Dictionary: return {
-		"id": String(piece.data.id), "x": snappedf(piece.spot.x, 0.001), "z": snappedf(piece.spot.y, 0.001),
-		"yaw": snappedf(rad_to_deg(piece.yaw), 0.1),
-	})}
+	return {"placed": placed.map(func(piece: Placed) -> Dictionary:
+		var out := {
+			"id": String(piece.data.id), "x": snappedf(piece.spot.x, 0.001), "z": snappedf(piece.spot.y, 0.001),
+			"yaw": snappedf(rad_to_deg(piece.yaw), 0.1),
+		}
+		if piece.owner != &"":
+			out["owner"] = String(piece.owner)
+		return out)}
 
 
 func from_save(saved: Dictionary) -> void:
@@ -292,7 +300,8 @@ func from_save(saved: Dictionary) -> void:
 		var data := Catalog.find(StringName(str(entry.get("id", "")))) as FurnitureData
 		if data != null:
 			var yaw := deg_to_rad(float(entry.get("yaw", 0.0)))
-			place(data, clamp_to_room(data, Vector2(float(entry.get("x", 0.0)), float(entry.get("z", 0.0))), yaw), yaw, false)
+			var piece := place(data, clamp_to_room(data, Vector2(float(entry.get("x", 0.0)), float(entry.get("z", 0.0))), yaw), yaw, false)
+			piece.owner = StringName(str(entry.get("owner", "")))
 
 
 func _put(piece: Placed, spot: Vector2, yaw: float) -> void:

@@ -11,7 +11,7 @@ const CARE_BUTTONS: Dictionary[StringName, Array] = {
 	&"feed": ["bowl_dry", "Füttern"], &"drink": ["drop", "Trinken"], &"pet": ["hand", "Streicheln"], &"brush": ["brush", "Pflegen"],
 	&"play": ["toy_ball", "Spielen"], &"toys": ["toy_busy", "Allein spielen"], &"wheel": ["wheel_wood", "Laufrad"], &"hay": ["pig_hay_rack", "Heu"],
 	&"tricks": ["trick_paw", "Tricks"], &"agility": ["dog_hurdle", "Parcours"], &"lead": ["pony_lead", "Führen"],
-	&"scratch": ["cat_scratch_post", "Kratzen"], &"climb": ["cat_tree_big", "Klettern"],
+	&"scratch": ["cat_scratch_post", "Kratzen"], &"climb": ["cat_tree_big", "Klettern"], &"warmth": ["warmth", "Wärme"],
 	&"swing": ["swing_bird", "Schaukeln"], &"talk": ["note", "Plappern"], &"fly": ["free_flight", "Freiflug"],
 	&"bedding": ["litter_paper", "Einstreu"], &"watch": ["pet_goldfish", "Zuschauen"], &"clean": ["sponge", "Putzen"],
 	&"water": ["drop", "Wasser"], &"gravel": ["gravel_color", "Boden"], &"light": ["light_color", "Licht"], &"sleep": ["moon", "Schlafen"],
@@ -19,7 +19,7 @@ const CARE_BUTTONS: Dictionary[StringName, Array] = {
 
 ## Was ein Tier dem Kind sagt, wenn etwas fehlt.
 const ASKING: Dictionary[StringName, String] = {
-	&"hunger": "%s hat Hunger.", &"thirst": "%s hat Durst.", &"water": "%s wünscht sich frisches Wasser.",
+	&"hunger": "%s hat Hunger.", &"thirst": "%s hat Durst.", &"water": "%s wünscht sich frisches Wasser.", &"warmth": "%s ist kalt. Stell die Wärmelampe ein.",
 }
 
 @export var state: GameState
@@ -41,6 +41,8 @@ var outdoors: Outdoors
 var tray := ItemTray.new()
 ## Was ein Tier vorfuehren kann.
 var tricks := TrickTray.new()
+## Die Waermelampe im Terrarium.
+var warmth := WarmthTray.new()
 var panel := ItemPanel.new()
 var friends := FriendsPanel.new()
 var names := NameDialog.new()
@@ -464,6 +466,10 @@ func _build_bottom() -> void:
 		_close_tray()
 		care.show_trick(trick))
 	bottom.add_child(tricks)
+	warmth.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	warmth.turned.connect(func(degrees: float) -> void: care.turn_heat(degrees))
+	warmth.done.connect(_close_tray)
+	bottom.add_child(warmth)
 	_care_bar = HBoxContainer.new()
 	_care_bar.add_theme_constant_override("separation", 10)
 	bottom.add_child(_care_bar)
@@ -729,6 +735,11 @@ func _care_pressed(what: StringName) -> void:
 		&"scratch":
 			_close_tray()
 			care.scratch()
+		&"warmth":
+			var was_shown := warmth.visible
+			_close_tray()
+			if not was_shown:
+				warmth.open(home as Terrarium)
 		&"climb":
 			_close_tray()
 			care.climb()
@@ -758,6 +769,7 @@ func _open_tray(what: StringName) -> void:
 func _close_tray() -> void:
 	tray.visible = false
 	tricks.visible = false
+	warmth.visible = false
 	hand.hold(null)
 
 

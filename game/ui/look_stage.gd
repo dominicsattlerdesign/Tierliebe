@@ -76,7 +76,7 @@ func show_animal(animal: AnimalData) -> void:
 		return
 	_pet = animal.scene.instantiate()
 	_view.add_child(_pet)
-	var box := _bounds(_pet)
+	var box := animal.stage_box if animal.stage_box.has_volume() else _bounds(_pet)
 	var disc := _ground.mesh as CylinderMesh
 	disc.top_radius = maxf(box.size.x, box.size.z) * 0.72
 	disc.bottom_radius = disc.top_radius * 1.06

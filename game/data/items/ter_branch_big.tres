@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/ter_branch_big.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/terrarium/ter_branch_big.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"ter_branch_big"
+title = "Große Kletterwurzel"
+description = "Hoch hinaus, mit Blättern und einer Ranke."
+category = 20
+price = 120
+icon = ExtResource("3")
+habitat = &"terrarium"
+model = ExtResource("2")
+effects = Dictionary[StringName, float]({&"joy": 10.0})
+footprint = Vector2(4.65, 1.1)
+role = &"climb"
+optional = true
+perches = Array[Vector3]([Vector3(-2.35, 0.165, 0.4), Vector3(-1.75, 0.565, 0.36), Vector3(-1.15, 1.065, 0.05), Vector3(-0.45, 1.365, -0.28), Vector3(0.35, 1.405, -0.3), Vector3(1.1, 1.105, 0.02), Vector3(1.7, 0.585, 0.34), Vector3(2.3, 0.165, 0.4)])

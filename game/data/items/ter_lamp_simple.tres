@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/ter_lamp_simple.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/terrarium/ter_lamp_simple.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"ter_lamp_simple"
+title = "Wärmelampe"
+description = "Wärmt die Sonnenplatte darunter."
+category = 15
+price = 0
+icon = ExtResource("3")
+habitat = &"terrarium"
+model = ExtResource("2")
+for_sale = false
+footprint = Vector2(1.8, 1.9)
+role = &"heat"
+entrance = 1.5
+surface_height = 0.1

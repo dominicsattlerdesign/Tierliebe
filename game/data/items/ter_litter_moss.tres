@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BeddingData" format=3]
+
+[ext_resource type="Script" path="res://game/data/bedding_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/ter_litter_moss.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/terrarium/ter_litter_moss.glb" id="2"]
+[ext_resource type="PackedScene" path="res://game/models/terrarium/ter_ground_moss.glb" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"ter_litter_moss"
+title = "Moosteppich"
+description = "Weich, grün und kühl."
+category = 10
+price = 55
+icon = ExtResource("3")
+habitat = &"terrarium"
+model = ExtResource("2")
+floor_model = ExtResource("4")
+effects = Dictionary[StringName, float]({&"cleanliness": 60.0, &"joy": 4.0})
+slot = &"terrarium_bedding"

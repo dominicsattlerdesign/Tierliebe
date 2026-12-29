@@ -51,6 +51,9 @@ func connect_parts(camera: Camera3D) -> void:
 		(feeding as CageFeeding).map = map
 	if pet.walker is PetClimber:
 		(pet.walker as PetClimber).pieces = func() -> Array[Furnishing.Placed]: return furnishing.placed
+	if pet.walker is PetSlither:
+		(pet.walker as PetSlither).pieces = func() -> Array[Furnishing.Placed]: return furnishing.placed
+		(pet.walker as PetSlither).snake.limits = Rect2(-size / 2.0, size)
 	# Das Tier ist kleiner im Bild, als seine eigenen Meter vermuten lassen
 	var quality := pet.model.get_node_or_null(^"FurQuality") as FurQuality
 	if quality != null:
@@ -102,7 +105,7 @@ func _process(_delta: float) -> void:
 
 ## Das Moebel, in dem dieses Gehege steckt.
 func piece_in_room() -> Furnishing.Placed:
-	return animal.habitat.find_piece(stands_in) if stands_in != null else null
+	return animal.habitat.find_piece(stands_in, id) if stands_in != null else null
 
 
 func _follow_piece() -> void:

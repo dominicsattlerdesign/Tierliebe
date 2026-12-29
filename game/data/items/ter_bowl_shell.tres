@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/icons/ter_bowl_shell.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/terrarium/ter_bowl_shell.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"ter_bowl_shell"
+title = "Muschelschale"
+description = "Mit einer Perle am Rand."
+category = 0
+price = 55
+icon = ExtResource("3")
+habitat = &"terrarium"
+model = ExtResource("2")
+effects = Dictionary[StringName, float]({&"joy": 3.0})
+footprint = Vector2(0.85, 0.85)
+role = &"food_bowl"

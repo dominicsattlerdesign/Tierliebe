@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MeetingData" format=3]
+
+[ext_resource type="Script" path="res://game/data/meeting_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"snake_snake_hello"
+animal_a = &"snake"
+animal_b = &"snake"
+from_value = 0.0
+to_value = 100.0
+weight = 1.0
+gain = 4.0
+steps_a = Array[String](["go", "look", "meet", "mood:warm", "clip:peek", "wait:2", "clip:joy"])
+steps_b = Array[String](["go", "look", "meet", "mood:warm", "wait:1", "clip:peek", "wait:2"])
+tells = "%a und %b recken die Köpfe und züngeln sich zu."

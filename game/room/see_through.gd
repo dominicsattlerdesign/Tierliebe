@@ -72,10 +72,10 @@ func is_faded(piece: Furnishing.Placed) -> bool:
 
 func _in_the_way(piece: Furnishing.Placed) -> bool:
 	# Worauf es sitzt oder gerade springt, bleibt immer zu sehen
-	var climber := enclosure.pet.walker as PetClimber if enclosure != null else null
-	if climber != null and climber.is_using(piece):
+	if enclosure != null and enclosure.pet.walker.is_using(piece):
 		return false
-	if piece.data.flat or piece.data.soft or piece.data.floats or piece.data.is_essential() or decorator.active:
+	# Ein duenner Ast verdeckt nichts
+	if piece.data.category == ItemData.Category.CLIMB or piece.data.flat or piece.data.soft or piece.data.floats or piece.data.is_essential() or decorator.active:
 		return false
 	var to_piece := piece.node.global_transform.affine_inverse()
 	var eye := to_piece * rig.camera.global_position

@@ -20,6 +20,8 @@ extends Resource
 @export var piece: StringName = &""
 ## Gibt es das Moebel in mehreren Ausfuehrungen (Aquariengroessen), zaehlt jedes mit dieser Aufgabe.
 @export var piece_role: StringName = &""
+## Jedes Tier dieser Art hat sein eigenes Moebel (Furnishing.Placed.owner), statt es zu teilen.
+@export var each_own := false
 ## Wohin es nach dem Kauf moeglichst kommt (x, z).
 @export var piece_near := Vector2.ZERO
 ## Drehung dabei, in Grad.
@@ -53,6 +55,11 @@ func word(key: StringName) -> String:
 	return words.get(key, WORDS[key])
 
 
-## Das Moebel im Wohnzimmer, in dem dieses Zuhause steckt.
-func find_piece(room: Furnishing) -> Furnishing.Placed:
+## Das Moebel im Wohnzimmer, in dem dieses Zuhause steckt. owner = ID des Tiers, falls jedes sein eigenes hat.
+func find_piece(room: Furnishing, owner: StringName = &"") -> Furnishing.Placed:
+	if each_own:
+		for one in room.placed:
+			if one.data.id == piece and one.owner == owner:
+				return one
+		return null
 	return room.find_role(piece_role) if piece_role != &"" else room.find(piece)

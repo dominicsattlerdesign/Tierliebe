@@ -40,6 +40,14 @@ static func of(animal: AnimalData, worn: Dictionary[StringName, LookData]) -> Te
 	return picture
 
 
+## Kopf und Schultern von schraeg vorn; wer am Boden liegt (AnimalData.stage_box), ist ganz zu sehen.
+static func aim(camera: Camera3D, animal: AnimalData) -> void:
+	if not animal.stage_box.has_volume():
+		camera.look_at_from_position(Vector3(0.75, 0.85, 2.5), Vector3(0.0, 0.57, 0.1))
+	else:
+		camera.look_at_from_position(Vector3(0.75, 1.45, 4.1), Vector3(-0.28, 0.24, -0.1))
+
+
 func _ready() -> void:
 	size = Vector2i(SIZE, SIZE) * 2
 	own_world_3d = true
@@ -62,7 +70,7 @@ func _ready() -> void:
 	var camera := Camera3D.new()
 	camera.fov = 24
 	add_child(camera)
-	camera.look_at_from_position(Vector3(0.75, 0.85, 2.5), Vector3(0.0, 0.57, 0.1))
+	aim(camera, _animal)
 	var pet := _animal.scene.instantiate()
 	add_child(pet)
 	(pet.get_node(_animal.life_path) as IdleLife).blink_pause = Vector2(99, 99)

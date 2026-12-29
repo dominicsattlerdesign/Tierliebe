@@ -47,7 +47,7 @@ func run() -> void:
 		if not await wait(2.4):
 			return
 	# Eine Katze rollt sich auch gern dort oben ein, wo sie gerade sitzt
-	var bed := {} if pet.walker.is_perched() and not chosen else world.bed()
+	var bed := {} if pet.walker is PetClimber and pet.walker.is_perched() and not chosen else world.bed()
 	if not bed.is_empty():
 		if not await walk_to(bed.spot, bed.yaw, true):
 			return
@@ -61,7 +61,7 @@ func run() -> void:
 	fell_asleep.emit()
 	needs.pace[&"energy"] = 0.0
 	# Im Schlaf vergehen Hunger und Durst langsamer oder gar nicht
-	for need: StringName in [&"hunger", &"thirst", &"joy", &"affection", &"cleanliness", &"water"]:
+	for need: StringName in [&"hunger", &"thirst", &"joy", &"affection", &"cleanliness", &"water", &"warmth"]:
 		needs.pace[need] = pet.animal.asleep_pace
 	var slept := 0.0
 	while not cancelled and (needs.value(&"energy") < goal or slept < shortest):

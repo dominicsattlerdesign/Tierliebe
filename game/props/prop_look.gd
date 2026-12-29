@@ -2,7 +2,7 @@ class_name PropLook
 ## Gemeinsame Materialien aller Moebel und Gegenstaende, eins je Materialart.
 ##
 ## Die GLBs aus blender_src/props bringen ihre Farben in den Eckpunkten mit und nennen ihre Materialien nach der
-## Art (wood, fabric, plush, ceramic, metal, glass, pane, plain, leaf, glow). Wer hier etwas aendert, aendert alle Dinge im Raum.
+## Art (wood, fabric, plush, ceramic, metal, glass, pane, plain, leaf, foliage, glow). Wer hier etwas aendert, aendert alle Dinge im Raum.
 
 const STRUCTURE := "res://game/models/structure/%s.png"
 
@@ -93,6 +93,12 @@ static func material(kind: StringName) -> Material:
 			m.roughness = 0.3
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.metallic_specular = 0.05
+		&"foliage":
+			# Blaetter an Land: duenn, von beiden Seiten zu sehen, und sie wiegen sich nicht wie im Wasser
+			m.roughness = 0.6
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			m.backlight_enabled = true
+			m.backlight = Color(0.16, 0.2, 0.08)
 		&"glow":
 			# Lampen leuchten in ihrer eigenen Farbe
 			m.albedo_color = Color.WHITE

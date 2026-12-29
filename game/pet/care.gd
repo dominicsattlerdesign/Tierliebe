@@ -111,6 +111,19 @@ func _ask_to(activity: NodePath, missing: String) -> void:
 		brain.request(activity)
 
 
+## Dreht an der Waermelampe im Terrarium. Ist es danach angenehm, geht die Schlange gleich hin, wenn sie Waerme braucht.
+func turn_heat(degrees: float) -> void:
+	var home := world.home as Terrarium
+	home.turn_heat(degrees)
+	if home.is_too_cold() or home.is_too_hot():
+		return
+	home.rewards.child_did(&"warmth")
+	var bask := brain.find(^"Bask")
+	if needs.value(&"warmth") < 80.0 and bask.is_possible() and not is_asleep() and not brain.is_doing(^"Eat") and not brain.is_doing(^"Drink"):
+		bask.ask()
+		brain.request(^"Bask")
+
+
 ## Laesst es ein Kunststueck ueben oder zeigen.
 func show_trick(trick: TrickData) -> void:
 	var tricks := brain.find(^"Tricks") as PracticeTricks

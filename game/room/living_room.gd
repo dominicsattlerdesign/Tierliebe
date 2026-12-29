@@ -82,6 +82,7 @@ func _ready() -> void:
 	_open_garden()
 	state.parts.merge({"garden": outdoors.garden, "furniture": furnishing, "feeding": feeding, "toys": toys, "sounds": sounds, "friends": friends.relationships, "deeds": deeds, "coin_book": coins, "tasks": tasks})
 	state.shop.hindrance = _hindrance
+	state.shop.homes_for = _homes_for
 	add_child(loader)
 	guide.name = "ToyGuide"
 	guide.toys = toys
@@ -234,7 +235,8 @@ func _keep_score() -> void:
 func _upgrade(saved: Dictionary) -> Dictionary:
 	var housing := {}
 	for habitat in habitats:
-		if habitat.scene_path != "" and not habitat.lives_outside:
+		# Bis Version 1 gab es von jeder Sorte nur das erste, etwa als Kaefig nur den des Hamsters
+		if habitat.scene_path != "" and not habitat.lives_outside and not housing.has((Catalog.find(habitat.piece) as FurnitureData).role):
 			housing[(Catalog.find(habitat.piece) as FurnitureData).role] = [habitat.piece_near, habitat.piece_turn]
 	return SaveMigration.upgrade(saved, shell.size, START_ROOM, housing)
 
@@ -382,9 +384,10 @@ func _unlock(item: PetItemData, number := 0) -> PetHome:
 	var habitat := animal.habitat
 	if habitat.lives_outside:
 		return _settle_outside(animal, number)
-	_place_enclosure(habitat)
+	var entry := _entry(animal, number)
+	_place_enclosure(habitat, entry.id)
 	var enclosure: Enclosure = (load(habitat.scene_path) as PackedScene).instantiate()
-	enclosure.prepare(animal, state, _entry(animal, number))
+	enclosure.prepare(animal, state, entry)
 	enclosure.stands_in = furnishing
 	add_child(enclosure)
 	enclosure.connect_parts(rig.camera)
@@ -417,7 +420,7 @@ func _hand_out(habitat: HabitatData) -> void:
 	for id in habitat.start_items:
 		# Einrichtung bringt jedes Gehege selbst mit, alles andere gibt es nur einmal
 		# Was im Garten steht, teilen sich dort alle
-		if not state.inventory.owns(id) or Catalog.find(id).category in Shop.MANY and not habitat.lives_outside:
+		if not state.inventory.owns(id) or Catalog.find(id).category in Shop.MANY and not habitat.lives_outside or Catalog.find(id) is FurnitureData and habitat.each_own:
 			state.inventory.add(id, habitat.start_items[id])
 	for id in habitat.start_equipped:
 		if state.inventory.equipped(Catalog.find(id).slot) == null:
@@ -444,25 +447,36 @@ func _settle_outside(animal: AnimalData, number: int) -> PetHome:
 
 
 ## Stellt das Gehege ins Wohnzimmer, falls es dort noch nicht steht.
-func _place_enclosure(habitat: HabitatData) -> void:
-	if habitat.find_piece(furnishing) != null:
+func _place_enclosure(habitat: HabitatData, owner: StringName) -> void:
+	if habitat.find_piece(furnishing, owner) != null:
 		return
 	var piece: FurnitureData = Catalog.find(habitat.piece)
-	if not state.inventory.owns(piece.id):
+	if state.inventory.count(piece.id) <= (furnishing.count(piece.id) if habitat.each_own else 0):
 		state.inventory.add(piece.id)
 	var space := _space_for(habitat)
 	if space.is_empty():
 		# Nur bei einem beschaedigten Spielstand: lieber eng als gar nicht
 		space = [furnishing.clamp_to_room(piece, habitat.piece_near, deg_to_rad(habitat.piece_turn)), deg_to_rad(habitat.piece_turn)]
-	furnishing.place(piece, space[0], space[1], false)
+	var placed := furnishing.place(piece, space[0], space[1], false)
+	placed.owner = owner if habitat.each_own else &""
+
+
+## So viele Zuhause gibt es, die sich etwas nicht teilen (HabitatData.each_own).
+func _homes_for(item: ItemData) -> int:
+	return maxi(homes.filter(func(other: PetHome) -> bool: return other.animal.habitat.each_own and item is FurnitureData and item.fits_habitat(other.animal.habitat.id)).size(), 1)
 
 
 ## Freier Platz fuers Gehege als [Ort, Drehung], sonst leer.
 func _space_for(habitat: HabitatData) -> Array:
 	var piece: FurnitureData = Catalog.find(habitat.piece)
 	var turn := deg_to_rad(habitat.piece_turn)
+	var near := habitat.piece_near
+	if habitat.each_own:
+		# Das zweite kommt neben das erste, nicht davor: Sonst verdeckt eins das andere
+		for one in furnishing.placed.filter(func(other: Furnishing.Placed) -> bool: return other.data == piece):
+			near = one.spot + Vector2((piece.footprint.x + 0.4) * -signf(one.spot.x), 0.0)
 	for yaw: float in [turn, turn + PI / 2]:
-		var spot := furnishing.find_space(piece, habitat.piece_near, yaw)
+		var spot := furnishing.find_space(piece, near, yaw)
 		if not is_nan(spot.x):
 			return [spot, yaw]
 	return []
@@ -472,7 +486,7 @@ func _space_for(habitat: HabitatData) -> Array:
 func _has_space(habitat: HabitatData) -> bool:
 	var piece: FurnitureData = Catalog.find(habitat.piece)
 	var turn := deg_to_rad(habitat.piece_turn)
-	return furnishing.fits(piece, furnishing.clamp_to_room(piece, habitat.piece_near, turn), turn) or not _space_for(habitat).is_empty()
+	return not habitat.each_own and furnishing.fits(piece, furnishing.clamp_to_room(piece, habitat.piece_near, turn), turn) or not _space_for(habitat).is_empty()
 
 
 ## Was einem Kauf im Weg steht, als Satz fuer das Kind.
@@ -481,11 +495,11 @@ func _hindrance(item: ItemData) -> String:
 		var animal: AnimalData = item.animal()
 		var habitat := animal.habitat
 		if animal.at_most > 0 and state.inventory.count(item.id) >= animal.at_most:
-			return "Mehr als %d davon werden im Garten zu viel." % animal.at_most
+			return ("Mehr als %d davon werden im Garten zu viel." if habitat.lives_outside else "Mehr als %d davon werden im Zimmer zu viel.") % animal.at_most
 		if animal.joins != &"":
 			var aquarium := home_of(animal.joins) as Aquarium
 			return aquarium.objection(animal) if aquarium != null else "Zuerst braucht es ein Aquarium. Das bringt der Goldfisch mit."
-		if not habitat.lives_outside and habitat.find_piece(furnishing) == null and not _has_space(habitat):
+		if not habitat.lives_outside and (habitat.each_own or habitat.find_piece(furnishing) == null) and not _has_space(habitat):
 			return habitat.word(&"no_space")
 	elif item.made_for != &"" and not homes.any(func(other: PetHome) -> bool: return other.animal.habitat.id == item.made_for):
 		return "Dafür brauchst du erst das passende Tier aus dem Tier-Shop."

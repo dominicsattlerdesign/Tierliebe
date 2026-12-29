@@ -125,7 +125,7 @@ script = ExtResource("scratch")
 [node name="WatchNeighbour" type="Node" parent="Brain"]
 script = ExtResource("watch_neighbour")
 neighbour = &"parrot"
-also = Array[StringName]([&"goldfish", &"hamster", &"guinea_pig", &"arctic_fox"])
+also = Array[StringName]([&"snake", &"goldfish", &"hamster", &"guinea_pig", &"arctic_fox"])
 call_clip = &"meow"
 pause = 45.0
 

@@ -39,7 +39,7 @@ func _ready() -> void:
 	life.random_gestures = [&"lick"] as Array[StringName]
 	for bone in animal.touch_zones:
 		_zone_bones[bone] = skeleton.find_bone(bone)
-	walker = PetSwimmer.new() if animal.swims else PetFlyer.new() if animal.flies else PetClimber.new() if animal.climbs else PetWalker.new()
+	walker = PetSwimmer.new() if animal.swims else PetFlyer.new() if animal.flies else PetClimber.new() if animal.climbs else PetSlither.new() if animal.slithers else PetWalker.new()
 	walker.animal = animal
 	walker.name = "Walker"
 	walker.life = life
@@ -88,7 +88,9 @@ func mouth_position() -> Vector3:
 func touch(from: Vector3, direction: Vector3) -> Dictionary:
 	var best := {}
 	for zone in _zone_bones:
-		var center := _in_home(_zone_bones[zone])
+		var center := walker.zone_position(zone)
+		if not center.is_finite():
+			center = _in_home(_zone_bones[zone])
 		var radius := animal.touch_zones[zone]
 		var along := (center - from).dot(direction)
 		var miss := (from + direction * along - center).length()
@@ -139,10 +141,10 @@ func _process(delta: float) -> void:
 func _mood_from_needs() -> StringName:
 	if needs.is_low(&"energy"):
 		return &"tired"
-	for need: StringName in [&"hunger", &"thirst", &"joy", &"affection", &"water"]:
+	for need: StringName in [&"hunger", &"thirst", &"joy", &"affection", &"water", &"warmth"]:
 		if needs.is_low(need):
 			return &"sad"
-	if needs.value(&"joy") > 80.0 and needs.value(&"affection") > 65.0:
+	if needs.value(&"joy") > 80.0 and (needs.data(&"affection") == null or needs.value(&"affection") > 65.0):
 		return &"happy"
 	return &""
 

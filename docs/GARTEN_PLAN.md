@@ -8,7 +8,7 @@ Reihenfolge und Entscheidungen für das Garten-Update. Nach jeder Phase wird get
 | 2 | Garten, Einrichtung, Polarfuchs und Katze draußen | fertig |
 | 3 | Australian Shepherd | fertig |
 | 4 | Pony mit Weide und Führleine | fertig |
-| 5 | Schlange mit Terrarium | offen |
+| 5 | Schlange mit Terrarium | fertig |
 | 6 | Alles zusammen prüfen | offen |
 
 ## Was schon da war
@@ -61,6 +61,17 @@ Tiere bleiben draußen. Getroffen wird sich über den Zaun (`Meetings`), an Stel
 
 **Führen:** `Lead` legt den Rundweg `GardenLayout.LEAD` um die Möbel herum zu einem `WalkPath`. Das Pony folgt der Stelle auf dem Weg, zu der
 die Hand zieht, und kommt am Ende immer nach Hause. Ein Reiter könnte denselben Weg benutzen und nur etwas anderes ziehen lassen.
+
+## Das Terrarium (seit Phase 5)
+
+`HabitatData.each_own = true`: Jede Schlange hat ihr eigenes Möbel, `Furnishing.Placed.owner` merkt sich, wem es gehört. Höhlen, Lampen und
+Schalen darf man dann einmal je Terrarium kaufen (`Shop.homes_for`).
+
+**Körper:** Nur Kopf und Hals sind animiert. `SnakeBody` legt den übrigen Körper auf den Weg, den der Kopf genommen hat, am Boden wie auf
+einem Ast. `PetSlither` führt sie dorthin; ein Ast ist ein Möbel mit `perches` in der Kategorie `CLIMB`. Sie kommt an einem Ende hinauf und am
+anderen herunter, deshalb brauchen beide Enden etwas Platz.
+
+**Wärme:** `Terrarium.heat` gehört zum Terrarium und wird mitgespeichert. Ob das Sonnen gut tut, sagt `comfort()`.
 
 ## Bekannte Fehler von früher, noch offen
 

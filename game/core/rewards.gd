@@ -16,7 +16,7 @@ signal cared(need: StringName)
 @export var points_for_care := 12.0
 
 ## Wofuer das Kind gerade gesorgt hat. Was sich ein Tier allein holt oder putzt, zaehlt nicht.
-const HELPS: Dictionary[StringName, Array] = {&"food": [&"hunger"], &"water": [&"thirst", &"water"], &"bedding": [&"cleanliness"], &"stroke": [&"cleanliness", &"affection", &"water"]}
+const HELPS: Dictionary[StringName, Array] = {&"food": [&"hunger"], &"water": [&"thirst", &"water"], &"bedding": [&"cleanliness"], &"warmth": [&"warmth"], &"stroke": [&"cleanliness", &"affection", &"water"]}
 
 var _helped: Dictionary[StringName, bool] = {}
 var _open: Dictionary[StringName, float] = {}

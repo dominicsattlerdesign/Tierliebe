@@ -119,6 +119,16 @@ func is_perched() -> bool:
 	return false
 
 
+## Sitzt es auf diesem Moebel, oder ist es gerade auf dem Weg hinauf oder hinunter?
+func is_using(_piece: Furnishing.Placed) -> bool:
+	return false
+
+
+## Wo ein Koerperteil zum Streicheln wirklich liegt, wenn es der Knochen nicht verraet; INF = am Knochen.
+func zone_position(_zone: StringName) -> Vector3:
+	return Vector3.INF
+
+
 func _follow_ground(delta: float) -> void:
 	if hop > 0.0:
 		body.position.y = float(ground.call(body.position)) + hop
