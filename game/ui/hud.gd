@@ -10,6 +10,7 @@ signal visit_wanted(home: PetHome)
 const CARE_BUTTONS: Dictionary[StringName, Array] = {
 	&"feed": ["bowl_dry", "Füttern"], &"drink": ["drop", "Trinken"], &"pet": ["hand", "Streicheln"], &"brush": ["brush", "Pflegen"],
 	&"play": ["toy_ball", "Spielen"], &"toys": ["toy_busy", "Spielen"], &"wheel": ["wheel_wood", "Laufrad"],
+	&"swing": ["swing_bird", "Schaukeln"], &"talk": ["note", "Plappern"],
 	&"bedding": ["litter_paper", "Einstreu"], &"watch": ["pet_goldfish", "Zuschauen"], &"clean": ["sponge", "Putzen"],
 	&"water": ["drop", "Wasser"], &"gravel": ["gravel_color", "Boden"], &"light": ["light_color", "Licht"], &"sleep": ["moon", "Schlafen"],
 }
@@ -350,7 +351,7 @@ func _care_pressed(what: StringName) -> void:
 		&"pet":
 			_close_tray()
 			rig.set_close(true)
-			say("Streichle %s mit dem Finger übers Fell." % care.pet_name)
+			say(home.animal.habitat.word(&"stroke") % care.pet_name)
 			if not care.brain.is_doing(^"Enjoy") and not care.is_asleep():
 				care.call_to_player()
 		&"watch":
@@ -369,6 +370,12 @@ func _care_pressed(what: StringName) -> void:
 		&"toys":
 			_close_tray()
 			care.use_toys()
+		&"swing":
+			_close_tray()
+			care.ride_swing()
+		&"talk":
+			_close_tray()
+			care.chat()
 		&"sleep":
 			_close_tray()
 			care.send_to_bed()

@@ -3,9 +3,6 @@ extends Enclosure
 ## Das Aquarium als Zuhause: Becken in vier Groessen, Wasser, Bodengrund, Technik und Licht. Welche Fischart darin
 ## lebt, steht wie bei jedem Tier in AnimalData.
 
-## Ein anderes Becken: Die Kamera muss neu Mass nehmen.
-signal view_changed
-
 ## Lichtstimmungen; die mit lamp gibt es nur mit der farbigen Aquariumbeleuchtung.
 const LIGHTS: Array[Dictionary] = [
 	{"id": &"day", "title": "Tageslicht", "tint": Color("8adbe6"), "deep": Color("3aa0bd"), "light": Color("fff3d6"), "lamp_light": Color("fff6e2"),
@@ -23,13 +20,12 @@ const LIGHTS: Array[Dictionary] = [
 const FILLED := 0.9
 ## Dicke des Bodengrunds in Zimmermetern.
 const GROUND := 0.045
-## So breit ist das Becken, fuer das HabitatData.view gemacht ist.
-const VIEW_FOR := 1.0
 
 @export var bubbles: Bubbles
 @export var water: WaterBody
 
-var tank: TankData
+var tank: TankData:
+	get: return housing as TankData
 var light: StringName = &"day"
 
 var _gravel := GravelBed.new()
@@ -50,8 +46,6 @@ func connect_parts(camera: Camera3D) -> void:
 	add_child(_lamp)
 	_lamp.shadow_enabled = false
 	_lamp.light_specular = 0.4
-	tank = piece_in_room().data
-	_measure()
 	super(camera)
 	_glow.shader = preload("res://game/aquarium/caustics_glow.gdshader")
 	_glow.set_shader_parameter(&"caustics", preload("res://game/aquarium/caustics.png"))
@@ -65,7 +59,6 @@ func connect_parts(camera: Camera3D) -> void:
 	needs.changed.connect(func(need: StringName, _value: float) -> void:
 		if need == &"water":
 			_show_dirt())
-	_use_size()
 	show_light(light)
 
 
@@ -78,17 +71,17 @@ func _make_map() -> RoomMap:
 
 
 func _measure() -> void:
-	size = Vector2(tank.inside.x, tank.inside.z) / scale_in_room
-	floor_height = tank.glass_at + GROUND
+	super()
+	floor_height += GROUND
 	water.depth = (tank.inside.y * FILLED - GROUND) / scale_in_room
 
 
 ## Alles auf die Beckengroesse einstellen.
 func _use_size() -> void:
+	super()
 	water.fill(size, water.depth, GravelBed.THICK)
 	bubbles.surface = water.depth
 	furnishing.float_height = water.depth
-	furnishing.room_size = size
 	feeding_place().use_map(map as WaterMap)
 	_lamp.position = Vector3(0, water.depth + 0.5, -tank.lamp_back / scale_in_room)
 	# Reichweite gilt in der Welt
@@ -98,79 +91,11 @@ func _use_size() -> void:
 	_place_tech()
 
 
-# --- Becken wechseln -------------------------------------------------------------------------------------------------
-
 func use(item: ItemData) -> void:
-	if item is TankData:
-		use_tank(item)
-	elif item is TechData:
+	if item is TechData:
 		use_tech(item)
 	else:
 		super(item)
-
-
-## Passt dieses Becken ins Zimmer, wenn das jetzige dafuer weicht?
-func has_space_for(new_tank: TankData) -> bool:
-	return not is_nan(_space_for(new_tank)[0].x)
-
-
-func _space_for(new_tank: TankData) -> Array:
-	var old := piece_in_room()
-	for yaw: float in [old.yaw, old.yaw + PI / 2]:
-		var spot := stands_in.find_space(new_tank, old.spot, yaw, old)
-		if not is_nan(spot.x):
-			return [spot, yaw]
-	return [Vector2(NAN, NAN), 0.0]
-
-
-func use_tank(new_tank: TankData) -> void:
-	if new_tank == tank:
-		return
-	var space := _space_for(new_tank)
-	if is_nan(space[0].x):
-		care.said.emit(animal.habitat.word(&"no_space"))
-		care.inventory.equip(tank)
-		return
-	stands_in.swap(piece_in_room(), new_tank, space[0], space[1])
-	tank = new_tank
-	_measure()
-	map = _make_map()
-	world.map = map
-	pet.walker.room = map
-	_follow_piece()
-	_use_size()
-	_squeeze_in()
-	furnishing.changed.emit()
-	pet.place(Vector2(pet.model.position.x, pet.model.position.z), pet.model.rotation.y)
-	brain.interrupt()
-	view_changed.emit()
-
-
-## Nach dem Umzug in ein kleineres Becken: Was nicht mehr passt, kommt zurueck ins Lager.
-func _squeeze_in() -> void:
-	var before := furnishing.placed.duplicate()
-	before.sort_custom(func(a: Furnishing.Placed, b: Furnishing.Placed) -> bool: return a.data.footprint.length() > b.data.footprint.length())
-	furnishing.placed.clear()
-	for piece: Furnishing.Placed in before:
-		var spot := furnishing.clamp_to_room(piece.data, piece.spot, piece.yaw)
-		if not furnishing.fits(piece.data, spot, piece.yaw):
-			spot = furnishing.find_space(piece.data, spot, piece.yaw)
-		if is_nan(spot.x):
-			piece.node.queue_free()
-			continue
-		furnishing.placed.append(piece)
-		furnishing._put(piece, spot, piece.yaw)
-
-
-func view() -> CameraView:
-	var base := animal.habitat.view
-	var k := pow(tank.inside.x / VIEW_FOR, 0.85) if tank != null else 1.0
-	var fitted := base.duplicate() as CameraView
-	for length: StringName in [&"distance", &"max_distance", &"decorate_distance"]:
-		fitted.set(length, base.get(length) * k)
-	fitted.look_height = tank.inside.y * 0.42
-	fitted.pan_limit = base.pan_limit * k
-	return fitted
 
 
 # --- Bodengrund, Technik, Licht --------------------------------------------------------------------------------------

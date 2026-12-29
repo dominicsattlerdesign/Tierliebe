@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://game/data/item_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/aviary/bird_food_fruit.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/bird_food_fruit.png" id="3"]
+[ext_resource type="PackedScene" path="res://game/models/aviary/bird_fill_fruit.glb" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"bird_food_fruit"
+title = "Obst"
+description = "Apfel, Traube und Banane, süß und saftig."
+category = 1
+price = 20
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"aviary"
+effects = Dictionary[StringName, float]({&"hunger": 42.0, &"joy": 6.0})
+portions = 5
+fill_model = ExtResource("4")

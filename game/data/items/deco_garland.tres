@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/aviary/deco_garland.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/deco_garland.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"deco_garland"
+title = "Wimpelkette"
+description = "Macht jeden Tag zum Fest."
+category = 12
+price = 45
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"aviary"
+effects = Dictionary[StringName, float]({&"joy": 2.0})
+footprint = Vector2(2.45, 0.2)
+hangs = true
+hooks = Array[Vector3]([Vector3(-1.15, 3.39, 0), Vector3(1.15, 3.39, 0)])

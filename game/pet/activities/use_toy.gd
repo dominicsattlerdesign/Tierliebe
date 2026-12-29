@@ -2,6 +2,8 @@ extends PetActivity
 ## Beschaeftigt sich mit einem Spielzeug, das im Gehege steht: nagen, stupsen, nach Futter suchen.
 
 signal played(item: ItemData)
+## Jetzt geht es los; Haengendes klingt und pendelt dazu.
+signal begun(item: ItemData)
 
 var _asked := false
 var _quiet_until := 18.0
@@ -35,6 +37,9 @@ func run() -> void:
 		return
 	pet.react(&"curious", 3.0)
 	for i in 2 if asked else 1:
+		begun.emit(toy.data)
+		if toy.node is HangingPiece:
+			_nudge(toy.node)
 		if not await perform(toy.data.play_clip):
 			return
 		for need in toy.data.effects:
@@ -43,3 +48,13 @@ func run() -> void:
 	pet.react(&"happy", 4.0)
 	if asked:
 		await perform(&"joy")
+
+
+## Stupst etwas Haengendes ein paarmal an.
+func _nudge(toy: HangingPiece) -> void:
+	for i in 4:
+		if not await wait(0.55) or not is_instance_valid(toy):
+			return
+		var away := (Vector3(toy.position.x, 0, toy.position.z) - Vector3(pet.model.position.x, 0, pet.model.position.z)).normalized()
+		away = toy.basis.inverse() * away
+		toy.push(Vector2(away.z, away.x) * 0.5)

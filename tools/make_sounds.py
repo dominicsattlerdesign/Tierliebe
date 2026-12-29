@@ -229,9 +229,43 @@ def music():
     save("music", out, .65)
 
 
+def parrot():
+    """Papagei: helle, runde Rufe mit Triller; dazu Fluegelschlag, Gloeckchen und Seilknarren."""
+    def call(f, s, trill=0., v=1.):
+        t = t_(s)
+        g = np.interp(t, np.linspace(0, s, len(f)), f) * (1 + trill * np.sin(2 * np.pi * 34 * t))
+        ph = 2 * np.pi * np.cumsum(g) / SR
+        x = np.sin(ph + .5 * np.sin(ph)) + .30 * np.sin(2 * ph) + .16 * np.sin(3 * ph)
+        return v * x * np.sin(np.pi * np.clip(t / s, 0, 1)) ** .5
+    save("chirp_happy_1", mix(.52, [(0, call((1500, 2300, 2050), .12)), (.17, call((1800, 2700, 2300), .13)), (.35, call((2000, 3000, 2500), .14, .03))]), .17)
+    save("chirp_happy_2", mix(.60, [(0, call((1700, 2500, 1900), .16, .05)), (.22, call((2100, 1700, 2600), .30, .05))]), .17)
+    save("chirp_happy_3", mix(.62, [(i * .11, call((1900 + i * 120, 2700 + i * 90, 2200), .09, 0, .7 + .1 * i)) for i in range(5)]), .16)
+    save("chirp_sad", mix(.9, [(0, call((1900, 1700, 1350), .34)), (.42, call((1650, 1450, 1100), .40))]), .14)
+    save("chirp_yawn", mix(1.0, [(0, call((1000, 1500, 1650, 1200, 900), .95) + .10 * noise(.95, 1200, 4000))]), .12)
+    # Passt zu den Toenen im Clip chirp (.30, .56, .86, 1.36)
+    save("chirp_song_1", mix(1.9, [(.30, call((1800, 2500, 2100), .18)), (.56, call((2100, 2900, 2400), .20)), (.86, call((2400, 2000, 2700), .40, .06)), (1.36, call((2300, 3100, 1900), .34, .03))]), .16)
+    save("chirp_song_2", mix(1.9, [(.30, call((2300, 1800), .16)), (.56, call((2500, 2000), .18)), (.86, call((1700, 2600, 2300, 2800), .42, .05)), (1.36, call((2800, 2200, 2500), .36, .04))]), .16)
+    # Passt zu talk (.35, .75, 1.15, 1.80, 2.10); die Pause vorn laesst der Clip selbst
+    save("chirp_hello", mix(.95, [(0, call((950, 1250, 1150), .22)), (.40, call((1150, 1500, 1000), .42, .012))]), .19)
+    save("chirp_whistle", mix(1.25, [(0, whistled(1400, 2300, .34)), (.42, whistled(1250, 1900, .20)), (.64, whistled(1900, 1050, .55))]), .17)
+    save("flutter", mix(.40, [(i * .11, noise(.10, 250, 1700) * env(t_(.10), .025, .03) * v) for i, v in enumerate((1, .8, .55))]), .12)
+    save("jingle", mix(1.2, [(at, bell(f, .8, 1.4) * v) for at, f, v in ((0, 2100, 1), (.10, 2350, .7), (.27, 2100, .8), (.41, 2600, .45), (.60, 2100, .4))]), .17)
+    save("rattle", mix(.55, [(rng.uniform(0, .42), noise(.03, 900, 3800) * env(t_(.03), .001, .008) * rng.uniform(.4, 1)) for _ in range(12)]), .13)
+    save("creak", mix(.7, [(0, band(np.sign(np.sin(2 * np.pi * np.cumsum(np.linspace(38, 62, int(.6 * SR))) / SR)) * np.sin(np.pi * t_(.6) / .6), 300, 1300))]), .05)
+    save("spray", noise(.30, 2500, 9000) * env(t_(.30), .02, .08), .09)
+
+
+def whistled(f0, f1, s):
+    t = t_(s)
+    f = f0 + (f1 - f0) * (.5 - .5 * np.cos(np.pi * t / s))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    return (np.sin(ph) + .06 * np.sin(2 * ph) + .02 * noise(s, 1500, 6000)) * np.sin(np.pi * t / s) ** .5
+
+
 os.makedirs(OUT, exist_ok=True)
 effects()
 music_sleep()
 music()
 hamster()  # zuletzt, damit der Zufall fuer Musik und Fuchs gleich bleibt
 goldfish()
+parrot()

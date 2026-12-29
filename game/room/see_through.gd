@@ -32,9 +32,11 @@ func _process(delta: float) -> void:
 	if enclosure != null:
 		pieces.append_array(enclosure.furnishing.placed)
 		pieces.append_array(enclosure.posts)
+		pieces.append_array(enclosure.screens)
 	for piece: Furnishing.Placed in pieces:
-		var blocks := _post_in_the_way(piece) if piece.data == null else _in_the_way(piece)
-		var swims := pet.animal.swims and piece.data != null and piece.data.habitat == pet.animal.habitat.id
+		var blocks := _in_the_way(piece) if piece.data != null else enclosure.looks_through(piece, rig.camera.global_position) if piece in enclosure.screens else _post_in_the_way(piece)
+		# Fisch und Vogel sind staendig unterwegs
+		var swims := (pet.animal.swims or pet.animal.flies) and piece.data != null and piece.data.habitat == pet.animal.habitat.id
 		if swims:
 			_linger[piece] = LINGER if blocks else maxf(_linger.get(piece, 0.0) - delta, 0.0)
 			blocks = _linger[piece] > 0.0
@@ -80,7 +82,7 @@ func _in_the_way(piece: Furnishing.Placed) -> bool:
 	var hidden := 0
 	for point in _body_points(0.25):
 		var hit := piece.bounds.grow(-0.04).intersects_segment(eye, to_piece * point) != null
-		if hit and pet.animal.swims and piece.data.habitat == pet.animal.habitat.id:
+		if hit and (pet.animal.swims or pet.animal.flies) and piece.data.habitat == pet.animal.habitat.id:
 			hit = _really_hit(piece, rig.camera.global_position, point)
 		hidden += int(hit)
 	return hidden >= 2

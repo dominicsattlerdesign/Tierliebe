@@ -231,7 +231,7 @@ func _tap() -> void:
 func _enclosure() -> Furnishing.Placed:
 	var ray := _ray()
 	var piece := world.furnishing.pick(ray[0], ray[1])
-	if piece.is_empty() or piece.piece.data.role not in [&"cage", &"tank"]:
+	if piece.is_empty() or not (piece.piece.data is HousingData or piece.piece.data.role == &"cage"):
 		return null
 	var hit := _pet_hit()
 	return piece.piece if hit.is_empty() or piece.distance < hit.distance else null

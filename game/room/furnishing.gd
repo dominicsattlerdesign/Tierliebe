@@ -21,6 +21,8 @@ const WALL_GAP := 0.03
 
 var room_size := Vector2(8.8, 7.0)
 var placed: Array[Placed] = []
+## Hoehe der Decke, an der Haengendes haengt.
+var ceiling := 0.0
 ## Wasserhoehe, auf der Schwimmpflanzen liegen.
 var float_height := 0.0
 ## Belegte Stellen ohne Moebel, etwa der Filter: [Mitte, Groesse, Drehung, Hoehe].
@@ -105,10 +107,17 @@ func fits(data: FurnitureData, spot: Vector2, yaw: float, ignore: Placed = null)
 		if not data.floats and not Geometry2D.intersect_polygons(corners, _box(taken[0], taken[1], taken[2])).is_empty():
 			return false
 	for other in placed:
-		if other != ignore and not other.data.flat and other.data.floats == data.floats \
+		if other != ignore and not other.data.flat and other.data.floats == data.floats and _meet(data, other.data) \
 				and not Geometry2D.intersect_polygons(corners, _corners(other.data, other.spot, other.yaw)).is_empty():
 			return false
 	return true
+
+
+## Haengendes darf ueber Niedrigem haengen.
+func _meet(a: FurnitureData, b: FurnitureData) -> bool:
+	if not a.hangs and not b.hangs:
+		return true
+	return a.heights().x < b.heights().y and b.heights().x < a.heights().y
 
 
 ## Der naechste erlaubte Ort innerhalb der Waende.
@@ -137,7 +146,7 @@ func find_space(data: FurnitureData, near: Vector2, yaw := 0.0, ignore: Placed =
 ## Stellflaechen, um die das Tier herumgeht.
 func obstacles() -> Array:
 	return placed.filter(func(piece: Placed) -> bool: return not piece.data.flat and not piece.data.floats and not piece.data.soft) \
-			.map(func(piece: Placed) -> Array: return [piece.spot, piece.data.footprint, piece.yaw, piece.bounds.end.y]) + reserved
+			.map(func(piece: Placed) -> Array: return [piece.spot, piece.data.footprint, piece.yaw, piece.bounds.end.y, piece.bounds.position.y if piece.data.hangs else 0.0]) + reserved
 
 
 ## Tueren von Haeuschen und Laufraedern fuer RoomMap.
@@ -186,6 +195,8 @@ func _put(piece: Placed, spot: Vector2, yaw: float) -> void:
 	piece.yaw = wrapf(yaw, -PI, PI)
 	piece.node.position = Vector3(spot.x, height_of(piece.data), spot.y)
 	piece.node.rotation.y = yaw
+	if piece.data.hangs:
+		(piece.node as HangingPiece).hang(ceiling)
 
 
 func height_of(data: FurnitureData) -> float:

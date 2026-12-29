@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="AnimalData" format=3]
+
+[ext_resource type="Script" path="res://game/data/animal_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://animals/parrot/parrot.tscn" id="2"]
+[ext_resource type="Resource" path="res://game/data/habitats/aviary.tres" id="3"]
+[ext_resource type="Texture2D" path="res://game/icons/pet_parrot.png" id="4"]
+[ext_resource type="Texture2D" path="res://game/icons/bird_food_seeds.png" id="5"]
+[ext_resource type="Texture2D" path="res://game/icons/bird_mister.png" id="6"]
+[ext_resource type="Texture2D" path="res://game/icons/toy_bell.png" id="7"]
+
+[resource]
+script = ExtResource("1")
+id = &"parrot"
+title = "Papagei"
+nickname = "Coco"
+habitat = ExtResource("3")
+portrait = ExtResource("4")
+button_icons = Dictionary[StringName, Texture2D]({&"feed": ExtResource("5"), &"brush": ExtResource("6"), &"toys": ExtResource("7")})
+interactions = Array[StringName]([&"feed", &"drink", &"pet", &"brush", &"swing", &"toys", &"talk", &"sleep"])
+scene = ExtResource("2")
+skeleton_path = NodePath("Model/parrot_rig/Skeleton3D")
+flies = true
+walk_radius = 0.38
+eat_reach = 0.55
+drink_reach = 0.55
+touch_zones = Dictionary[StringName, float]({&"head": 0.3, &"chest": 0.24, &"hips": 0.22})
+head_zones = Array[StringName]([&"head"])
+asleep_pace = 0.4
+absence_pace = 0.8
+voice = &"chirp"
+collar_bone = &""

@@ -34,6 +34,7 @@ const WORDS: Dictionary[StringName, String] = {
 	&"missed": "Zieh das Futter zum Napf.",
 	&"still_food": "Im Napf ist noch etwas.",
 	&"care": "Streich damit übers Fell.",
+	&"stroke": "Streichle %s mit dem Finger übers Fell.",
 	&"bedding_fresh": "Die Einstreu ist noch ganz frisch.",
 	&"bedding_new": "Alles frisch und kuschelig!",
 	&"clean": "%s ist blitzsauber!",

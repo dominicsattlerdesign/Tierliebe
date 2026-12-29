@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/aviary/perch_climb.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/perch_climb.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"perch_climb"
+title = "Kletterstange"
+description = "Drei Sprossen übereinander zum Hinaufklettern."
+category = 18
+price = 90
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"aviary"
+effects = Dictionary[StringName, float]({&"joy": 3.0})
+footprint = Vector2(2.1, 1.14)
+perches = Array[Vector3]([Vector3(-0.46, 1.0, 0), Vector3(0.46, 1.65, 0), Vector3(-0.46, 2.3, 0)])

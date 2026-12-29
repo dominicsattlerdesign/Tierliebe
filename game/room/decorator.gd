@@ -120,11 +120,16 @@ func store_selected() -> void:
 func bring(item: FurnitureData, near: Vector2) -> bool:
 	if in_storage(item) <= 0:
 		return false
+	var yaw := 0.0
 	var spot := furnishing.find_space(item, near)
+	if is_nan(spot.x):
+		# Quer passt es vielleicht noch
+		yaw = PI / 2
+		spot = furnishing.find_space(item, near, yaw)
 	if is_nan(spot.x):
 		said.emit("Dafür ist hier gerade kein Platz.")
 		return false
-	select(furnishing.place(item, spot))
+	select(furnishing.place(item, spot, yaw))
 	return true
 
 
@@ -147,5 +152,5 @@ func _show_ring() -> void:
 
 
 func _floor(from: Vector3, direction: Vector3) -> Variant:
-	var hit: Variant = Plane(Vector3.UP, furnishing.height_of(selected.data)).intersects_ray(from, direction)
+	var hit: Variant = Plane(Vector3.UP, selected.bounds.get_center().y if selected.data.hangs else furnishing.height_of(selected.data)).intersects_ray(from, direction)
 	return null if hit == null else Vector2(hit.x, hit.z)

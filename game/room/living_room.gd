@@ -159,10 +159,9 @@ func _unlock(item: PetItemData) -> PetHome:
 	state.inventory.equipped_changed.connect(func(_slot: StringName, equipped: ItemData) -> void:
 		if equipped != null and equipped.fits_habitat(habitat.id):
 			enclosure.use(equipped))
-	if enclosure is Aquarium:
-		enclosure.view_changed.connect(func() -> void:
-			if current == enclosure:
-				rig.enter(enclosure))
+	enclosure.view_changed.connect(func() -> void:
+		if current == enclosure:
+			rig.enter(enclosure))
 	enclosure.pet.place(enclosure.map.nearest_free(Vector2(0, 0.3)), 0.2)
 	_move_in(enclosure)
 	return enclosure
@@ -200,9 +199,9 @@ func _hindrance(item: ItemData) -> String:
 			return habitat.word(&"no_space")
 	elif not homes.any(func(other: PetHome) -> bool: return item.fits_habitat(other.animal.habitat.id)):
 		return "Dafür brauchst du erst das passende Tier aus dem Tier-Shop."
-	elif item is TankData:
+	elif item is HousingData:
 		for other in homes:
-			if other is Aquarium and not other.has_space_for(item):
+			if other is Enclosure and item.fits_habitat(other.animal.habitat.id) and not other.has_space_for(item):
 				return other.animal.habitat.word(&"no_space")
 	return ""
 

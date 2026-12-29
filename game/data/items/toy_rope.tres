@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/aviary/toy_rope.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/toy_rope.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"toy_rope"
+title = "Kletterseil"
+description = "Weiches Seil mit Knoten zum Balancieren."
+category = 3
+price = 55
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"aviary"
+effects = Dictionary[StringName, float]({&"joy": 3.0})
+footprint = Vector2(2.3, 0.95)
+role = &"rope"
+hooks = Array[Vector3]([Vector3(-1.02, 2.85, 0), Vector3(1.02, 2.85, 0)])
+perches = Array[Vector3]([Vector3(-0.52, 1.79, 0), Vector3(0, 1.7, 0), Vector3(0.52, 1.79, 0)])
+hangs = true
+optional = true

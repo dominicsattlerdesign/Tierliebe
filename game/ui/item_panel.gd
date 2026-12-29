@@ -248,7 +248,7 @@ func _own_button(button: Button, item: ItemData) -> void:
 		button.pressed.connect(func() -> void: use_wanted.emit(item))
 	elif inventory.is_equipped(item):
 		var collar := item.slot == &"collar"
-		button.text = "Ablegen" if collar else _word(item, &"in_use") if item is BeddingData or item is TankData or item is TechData else "Ist im Zimmer" if item is SurfaceData else "Steht im Raum"
+		button.text = "Ablegen" if collar else _word(item, &"in_use") if item is BeddingData or item is HousingData or item is TechData else "Ist im Zimmer" if item is SurfaceData else "Steht im Raum"
 		button.disabled = not collar
 		UiLook.tint(button, UiLook.CORAL, Color.WHITE, 25, 8)
 		button.pressed.connect(func() -> void: inventory.unequip(item.slot))

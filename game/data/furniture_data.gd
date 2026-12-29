@@ -2,6 +2,11 @@ class_name FurnitureData
 extends ItemData
 ## Ein Moebelstueck: Gegenstand mit Stellflaeche.
 
+## Ein sitzender Papagei samt Schopf.
+const HEADROOM := 1.05
+
+static var _heights: Dictionary[StringName, Vector2] = {}
+
 ## Stellflaeche in Metern (Breite, Tiefe) ohne Drehung.
 @export var footprint := Vector2.ONE
 ## Liegt flach (Teppich): Das Tier geht darueber, und anderes darf darauf stehen.
@@ -10,7 +15,15 @@ extends ItemData
 @export var floats := false
 ## Weich wie eine Wasserpflanze: Das Tier darf hindurch.
 @export var soft := false
+## Haengt an der Decke: Das Modell ist fuer den Boden darunter gebaut, die Seile von hooks bis zur Decke kommen im Spiel
+## dazu. Darunter ist Platz fuer anderes.
+@export var hangs := false
+## Haken, an denen es haengt.
+@export var hooks: Array[Vector3] = []
+## Sitzplaetze fuer Voegel: Oberkante der Stange. Stangen laufen laengs X.
+@export var perches: Array[Vector3] = []
 ## Aufgabe im Raum: bed, feeding, cage, im Gehege auch food_bowl, water, wheel, tunnel, toy; im Aquarium hide, arch, bubbler;
+## in der Voliere swing;
 ## leer = nur Deko.
 @export var role: StringName = &""
 ## Hat eine Aufgabe, darf aber trotzdem weggeraeumt werden.
@@ -35,8 +48,24 @@ func is_essential() -> bool:
 	return role != &"" and not optional
 
 
+## Platz, den es nach oben und unten braucht: (unten, oben). Haengendes reicht bis zur Decke, und wo ein Vogel sitzen
+## kann, braucht er Luft ueber dem Kopf.
+func heights() -> Vector2:
+	if not _heights.has(id):
+		var node := PropLook.create(model)
+		var box := PropLook.bounds(node)
+		node.free()
+		var top := INF if hangs else box.end.y
+		for perch in perches:
+			top = maxf(top, perch.y + HEADROOM)
+		_heights[id] = Vector2(box.position.y if hangs else 0.0, top)
+	return _heights[id]
+
+
 ## Modell samt beweglichem Teil.
 func build() -> Node3D:
+	if hangs:
+		return HangingPiece.create(self)
 	var node := PropLook.create(model)
 	if part_model != null:
 		var part := PropLook.create(part_model)

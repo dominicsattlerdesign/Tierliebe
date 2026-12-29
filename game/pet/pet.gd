@@ -36,7 +36,7 @@ func _ready() -> void:
 	life.random_gestures = [&"lick"] as Array[StringName]
 	for bone in animal.touch_zones:
 		_zone_bones[bone] = skeleton.find_bone(bone)
-	walker = PetSwimmer.new() if animal.swims else PetWalker.new()
+	walker = PetSwimmer.new() if animal.swims else PetFlyer.new() if animal.flies else PetWalker.new()
 	walker.animal = animal
 	walker.name = "Walker"
 	walker.life = life
@@ -54,6 +54,7 @@ func _ready() -> void:
 func place(at: Vector2, yaw: float) -> void:
 	model.position = Vector3(at.x, walker.resting_height(at), at.y)
 	model.rotation = Vector3(0.0, yaw, 0.0)
+	walker.was_placed()
 
 
 func spot() -> Vector2:

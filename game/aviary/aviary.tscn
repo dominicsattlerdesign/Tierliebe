@@ -1,0 +1,159 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/aviary/aviary.gd" id="enclosure"]
+[ext_resource type="Script" path="res://game/core/needs.gd" id="needs"]
+[ext_resource type="Script" path="res://game/core/bond.gd" id="bond"]
+[ext_resource type="Script" path="res://game/core/rewards.gd" id="rewards"]
+[ext_resource type="Script" path="res://game/room/furnishing.gd" id="furnishing"]
+[ext_resource type="Script" path="res://game/room/cage_feeding.gd" id="feeding"]
+[ext_resource type="Script" path="res://game/pet/pet.gd" id="pet"]
+[ext_resource type="Script" path="res://game/pet/pet_world.gd" id="world"]
+[ext_resource type="Script" path="res://game/pet/pet_brain.gd" id="brain"]
+[ext_resource type="Script" path="res://game/pet/care.gd" id="care"]
+[ext_resource type="Script" path="res://game/room/effects.gd" id="effects"]
+[ext_resource type="Script" path="res://game/data/need_data.gd" id="need_data"]
+[ext_resource type="Script" path="res://game/pet/activities/rest.gd" id="rest"]
+[ext_resource type="Script" path="res://game/aviary/flutter.gd" id="flutter"]
+[ext_resource type="Script" path="res://game/pet/activities/eat.gd" id="eat"]
+[ext_resource type="Script" path="res://game/pet/activities/drink.gd" id="drink"]
+[ext_resource type="Script" path="res://game/pet/activities/beg.gd" id="beg"]
+[ext_resource type="Script" path="res://game/pet/activities/sleep.gd" id="sleep"]
+[ext_resource type="Script" path="res://game/pet/activities/visit_player.gd" id="visit_player"]
+[ext_resource type="Script" path="res://game/pet/activities/come.gd" id="come"]
+[ext_resource type="Script" path="res://game/pet/activities/enjoy.gd" id="enjoy"]
+[ext_resource type="Script" path="res://game/aviary/ride_swing.gd" id="ride_swing"]
+[ext_resource type="Script" path="res://game/aviary/mimic.gd" id="mimic"]
+[ext_resource type="Script" path="res://game/pet/activities/use_toy.gd" id="use_toy"]
+[ext_resource type="Script" path="res://game/pet/activities/habit.gd" id="habit"]
+[ext_resource type="PackedScene" path="res://game/models/aviary/bird_water.glb" id="water_model"]
+[ext_resource type="Resource" path="res://game/data/needs/hunger.tres" id="hunger"]
+[ext_resource type="Resource" path="res://game/data/needs/thirst.tres" id="thirst"]
+[ext_resource type="Resource" path="res://game/data/needs/energy.tres" id="energy"]
+[ext_resource type="Resource" path="res://game/data/needs/joy.tres" id="joy"]
+[ext_resource type="Resource" path="res://game/data/needs/cleanliness.tres" id="cleanliness"]
+[ext_resource type="Resource" path="res://game/data/needs/affection.tres" id="affection"]
+
+[node name="Aviary" type="Node3D" node_paths=PackedStringArray("needs", "bond", "rewards", "pet", "world", "brain", "furnishing", "feeding", "care", "effects")]
+script = ExtResource("enclosure")
+scale_in_room = 0.32
+view_for = 1.45
+size = Vector2(4.53, 3.12)
+needs = NodePath("Needs")
+bond = NodePath("Bond")
+rewards = NodePath("Rewards")
+pet = NodePath("Pet")
+world = NodePath("World")
+brain = NodePath("Brain")
+furnishing = NodePath("Furnishing")
+feeding = NodePath("Feeding")
+care = NodePath("Care")
+effects = NodePath("Effects")
+
+[node name="Needs" type="Node" parent="."]
+script = ExtResource("needs")
+list = Array[ExtResource("need_data")]([ExtResource("hunger"), ExtResource("thirst"), ExtResource("energy"), ExtResource("joy"), ExtResource("cleanliness"), ExtResource("affection")])
+
+[node name="Bond" type="Node" parent="."]
+script = ExtResource("bond")
+
+[node name="Rewards" type="Node" parent="." node_paths=PackedStringArray("needs", "bond")]
+script = ExtResource("rewards")
+needs = NodePath("../Needs")
+bond = NodePath("../Bond")
+
+[node name="Furnishing" type="Node3D" parent="."]
+script = ExtResource("furnishing")
+
+[node name="Feeding" type="Node3D" parent="." node_paths=PackedStringArray("furnishing")]
+script = ExtResource("feeding")
+furnishing = NodePath("../Furnishing")
+water_model = ExtResource("water_model")
+water_at = Vector3(0, 0.085, 0)
+drink_at = Vector3(0, 0.1, 0)
+from_any_side = true
+
+[node name="Pet" type="Node3D" parent="." node_paths=PackedStringArray("needs")]
+script = ExtResource("pet")
+needs = NodePath("../Needs")
+
+[node name="World" type="Node" parent="."]
+script = ExtResource("world")
+
+[node name="Brain" type="Node" parent="." node_paths=PackedStringArray("pet", "world", "needs")]
+script = ExtResource("brain")
+pet = NodePath("../Pet")
+world = NodePath("../World")
+needs = NodePath("../Needs")
+
+[node name="Rest" type="Node" parent="Brain"]
+script = ExtResource("rest")
+
+[node name="Flutter" type="Node" parent="Brain"]
+script = ExtResource("flutter")
+
+[node name="Eat" type="Node" parent="Brain"]
+script = ExtResource("eat")
+
+[node name="Drink" type="Node" parent="Brain"]
+script = ExtResource("drink")
+
+[node name="Beg" type="Node" parent="Brain"]
+script = ExtResource("beg")
+
+[node name="Sleep" type="Node" parent="Brain"]
+script = ExtResource("sleep")
+
+[node name="VisitPlayer" type="Node" parent="Brain" node_paths=PackedStringArray("bond")]
+script = ExtResource("visit_player")
+bond = NodePath("../../Bond")
+
+[node name="Come" type="Node" parent="Brain"]
+script = ExtResource("come")
+
+[node name="Enjoy" type="Node" parent="Brain"]
+script = ExtResource("enjoy")
+
+[node name="RideSwing" type="Node" parent="Brain"]
+script = ExtResource("ride_swing")
+
+[node name="Mimic" type="Node" parent="Brain"]
+script = ExtResource("mimic")
+
+[node name="UseToy" type="Node" parent="Brain"]
+script = ExtResource("use_toy")
+
+[node name="Chirp" type="Node" parent="Brain"]
+script = ExtResource("habit")
+clip = &"chirp"
+likes = 0.16
+pause = 20.0
+effects = Dictionary[StringName, float]({&"joy": 1.0})
+
+[node name="Preen" type="Node" parent="Brain"]
+script = ExtResource("habit")
+clip = &"preen"
+likes = 0.13
+pause = 42.0
+effects = Dictionary[StringName, float]({&"cleanliness": 2.0})
+
+[node name="LookAround" type="Node" parent="Brain"]
+script = ExtResource("habit")
+clip = &"look_around"
+likes = 0.12
+pause = 30.0
+
+[node name="Stretch" type="Node" parent="Brain"]
+script = ExtResource("habit")
+clip = &"stretch"
+likes = 0.1
+pause = 70.0
+
+[node name="Care" type="Node" parent="." node_paths=PackedStringArray("pet", "brain", "world", "needs")]
+script = ExtResource("care")
+pet = NodePath("../Pet")
+brain = NodePath("../Brain")
+world = NodePath("../World")
+needs = NodePath("../Needs")
+
+[node name="Effects" type="Node3D" parent="."]
+script = ExtResource("effects")

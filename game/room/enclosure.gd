@@ -3,14 +3,24 @@ extends PetHome
 ## Ein Gehege, das als Moebel im Wohnzimmer steht, etwa der Hamsterkaefig. Innen gelten eigene Meter, in denen das
 ## Tier so gross ist wie seine Modelldatei; scale_in_room verkleinert alles zusammen.
 
+## Eine andere Groesse steht da: Die Kamera muss neu Mass nehmen.
+signal view_changed
+
 @export var scale_in_room := 0.24
 ## Hoehe des Kaefigbodens ueber dem Zimmerboden.
 @export var floor_height := 0.56
 
+## So breit ist das Zuhause, fuer das HabitatData.view gemacht ist.
+@export var view_for := 1.0
+
+## Die benutzte Groesse; null, wenn es nur eine gibt (Hamsterkaefig).
+var housing: HousingData
 ## Einrichtung des Wohnzimmers, in der das Gehege als Moebel steht.
 var stands_in: Furnishing
 ## Die Eckpfosten; SeeThrough blendet sie aus, wenn einer das Tier verdeckt.
 var posts: Array[Furnishing.Placed] = []
+## Gitterseiten (Voliere); wer davor steht, schaut hindurch: SeeThrough blendet die Seiten zur Kamera hin aus.
+var screens: Array[Furnishing.Placed] = []
 
 var _bedding: BeddingData
 var _floor: Node3D
@@ -24,6 +34,9 @@ func furnish() -> void:
 
 
 func connect_parts(camera: Camera3D) -> void:
+	housing = piece_in_room().data as HousingData if piece_in_room() != null else null
+	if housing != null:
+		_measure()
 	super(camera)
 	if feeding is CageFeeding:
 		(feeding as CageFeeding).map = map
@@ -36,11 +49,15 @@ func connect_parts(camera: Camera3D) -> void:
 			_show_dirt())
 	_follow_piece()
 	_find_posts()
+	if housing != null:
+		_use_size()
 
 
 ## Etwas mit festem Platz wird benutzt, etwa Einstreu.
 func use(item: ItemData) -> void:
-	if item is BeddingData:
+	if item is HousingData:
+		use_housing(item)
+	elif item is BeddingData:
 		use_bedding(item)
 
 
@@ -81,16 +98,112 @@ func _follow_piece() -> void:
 		transform = piece.node.transform * Transform3D(Basis.from_scale(Vector3.ONE * scale_in_room), Vector3.UP * floor_height)
 
 
+# --- Groessen --------------------------------------------------------------------------------------------------------
+
+## Innenmasse aus der benutzten Groesse, bevor die Teile verbunden werden.
+func _measure() -> void:
+	size = Vector2(housing.inside.x, housing.inside.z) / scale_in_room
+	floor_height = housing.glass_at
+
+
+## Alles auf die benutzte Groesse einstellen.
+func _use_size() -> void:
+	furnishing.room_size = size
+
+
+## Passt diese Groesse ins Zimmer, wenn die jetzige dafuer weicht?
+func has_space_for(new_housing: HousingData) -> bool:
+	return not is_nan(_space_for(new_housing)[0].x)
+
+
+func _space_for(new_housing: HousingData) -> Array:
+	var old := piece_in_room()
+	for yaw: float in [old.yaw, old.yaw + PI / 2]:
+		var spot := stands_in.find_space(new_housing, old.spot, yaw, old)
+		if not is_nan(spot.x):
+			return [spot, yaw]
+	return [Vector2(NAN, NAN), 0.0]
+
+
+func use_housing(new_housing: HousingData) -> void:
+	if new_housing == housing:
+		return
+	var space := _space_for(new_housing)
+	if is_nan(space[0].x):
+		care.said.emit(animal.habitat.word(&"no_space"))
+		care.inventory.equip(housing)
+		return
+	stands_in.swap(piece_in_room(), new_housing, space[0], space[1])
+	housing = new_housing
+	_measure()
+	map = _make_map()
+	world.map = map
+	if feeding is CageFeeding:
+		(feeding as CageFeeding).map = map
+	pet.walker.room = map
+	_follow_piece()
+	_find_posts()
+	_use_size()
+	_squeeze_in()
+	furnishing.changed.emit()
+	pet.place(Vector2(pet.model.position.x, pet.model.position.z), pet.model.rotation.y)
+	brain.interrupt()
+	view_changed.emit()
+
+
+## Nach dem Umzug in etwas Kleineres: Was nicht mehr passt, kommt zurueck ins Lager.
+func _squeeze_in() -> void:
+	var before := furnishing.placed.duplicate()
+	before.sort_custom(func(a: Furnishing.Placed, b: Furnishing.Placed) -> bool:
+		return a.data.footprint.length() + 9.0 * float(a.data.is_essential()) > b.data.footprint.length() + 9.0 * float(b.data.is_essential()))
+	furnishing.placed.clear()
+	for piece: Furnishing.Placed in before:
+		var spot := furnishing.clamp_to_room(piece.data, piece.spot, piece.yaw)
+		if not furnishing.fits(piece.data, spot, piece.yaw):
+			spot = furnishing.find_space(piece.data, spot, piece.yaw)
+		if is_nan(spot.x):
+			piece.node.queue_free()
+			continue
+		furnishing.placed.append(piece)
+		furnishing._put(piece, spot, piece.yaw)
+
+
+func view() -> CameraView:
+	var base := animal.habitat.view
+	if housing == null:
+		return base
+	var k := pow(housing.inside.x / view_for, 0.85)
+	var fitted := base.duplicate() as CameraView
+	for length: StringName in [&"distance", &"max_distance", &"decorate_distance"]:
+		fitted.set(length, base.get(length) * k)
+	fitted.look_height = housing.inside.y * 0.42
+	fitted.pan_limit = base.pan_limit * k
+	return fitted
+
+
 func _find_posts() -> void:
+	posts.clear()
+	screens.clear()
 	var piece := piece_in_room()
 	if piece == null:
 		return
 	for mesh in PropLook.meshes(piece.node):
-		if mesh.name.begins_with("post"):
+		var side := mesh.name.begins_with("side")
+		if side or mesh.name.begins_with("post"):
 			var post := Furnishing.Placed.new()
 			post.node = mesh
 			post.bounds = mesh.get_aabb()
-			posts.append(post)
+			(screens if side else posts).append(post)
+
+
+## Schaut die Kamera von aussen durch diese Gitterseite?
+func looks_through(screen: Furnishing.Placed, eye: Vector3) -> bool:
+	var local := screen.node.global_transform.affine_inverse() * eye
+	var center := screen.bounds.get_center()
+	if screen.node.name.begins_with("side_top"):
+		return local.y > screen.bounds.position.y
+	# Die Seite liegt duenn in einer Ebene; aussen ist dort, wohin ihre Mitte zeigt
+	return local.x * signf(center.x) > absf(center.x) if screen.bounds.size.x < screen.bounds.size.z else local.z * signf(center.z) > absf(center.z)
 
 
 func _on_furniture_changed() -> void:

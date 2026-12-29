@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="HousingData" format=3]
+
+[ext_resource type="Script" path="res://game/data/housing_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/furniture/aviary_large.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/aviary_large.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"aviary_large"
+title = "Große Voliere"
+description = "Mehr Platz zum Fliegen, mit kleinem Giebel."
+category = 17
+price = 380
+icon = ExtResource("3")
+model = ExtResource("2")
+habitat = &"aviary"
+slot = &"aviary"
+footprint = Vector2(2.05, 1.32)
+role = &"aviary"
+inside = Vector3(1.85, 1.62, 1.12)
+glass_at = 0.42

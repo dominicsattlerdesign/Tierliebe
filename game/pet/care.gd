@@ -87,6 +87,20 @@ func use_toys() -> void:
 	_send(^"UseToy", &"toy", "Stell erst ein Spielzeug auf.")
 
 
+## Setzt es auf die Schaukel.
+func ride_swing() -> void:
+	_send(^"RideSwing", &"swing", "Häng erst eine Schaukel auf.")
+
+
+## Ein Papagei plappert nach, was er gehoert hat.
+func chat() -> void:
+	if is_asleep():
+		said.emit("Psst, %s schläft gerade." % pet_name)
+	elif not brain.is_doing(^"Mimic"):
+		brain.find(^"Mimic").ask()
+		brain.request(^"Mimic")
+
+
 func _send(activity: NodePath, role: StringName, missing: String) -> void:
 	if world.furnishing.find_role(role) == null:
 		said.emit(missing)

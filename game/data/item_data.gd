@@ -3,7 +3,7 @@ extends Resource
 ## Beschreibt einen Gegenstand. Neue Gegenstaende brauchen nur eine weitere .tres in game/data/items, keinen Code.
 
 ## Neue nur hinten anfuegen: Die .tres speichern die Nummer.
-enum Category { BOWL, FOOD, ACCESSORY, TOY, CARE, FURNITURE, SURFACE, BED, WHEEL, TUNNEL, BEDDING, PET, DECOR, PLANT, AQUARIUM, TECH, GRAVEL }
+enum Category { BOWL, FOOD, ACCESSORY, TOY, CARE, FURNITURE, SURFACE, BED, WHEEL, TUNNEL, BEDDING, PET, DECOR, PLANT, AQUARIUM, TECH, GRAVEL, AVIARY, PERCH }
 
 ## Passt in jeden Lebensraum.
 const ANYWHERE := &"any"
@@ -15,6 +15,7 @@ const CATEGORY_NAMES: Dictionary[Category, String] = {
 	Category.TUNNEL: "Tunnel", Category.BEDDING: "Einstreu", Category.PET: "Tiere",
 	Category.DECOR: "Dekoration", Category.PLANT: "Pflanzen", Category.AQUARIUM: "Aquarien",
 	Category.TECH: "Technik", Category.GRAVEL: "Boden",
+	Category.AVIARY: "Volieren", Category.PERCH: "Sitzplätze",
 }
 
 ## Eindeutig und fuer immer gleich: So steht der Gegenstand im Spielstand.

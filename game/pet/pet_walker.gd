@@ -95,6 +95,11 @@ func resting_height(_at: Vector2) -> float:
 	return 0.0
 
 
+## Pet.place() hat das Tier umgesetzt.
+func was_placed() -> void:
+	pass
+
+
 static func yaw_to(from: Vector2, to: Vector2) -> float:
 	return atan2(to.x - from.x, to.y - from.y)
 

@@ -10,7 +10,7 @@ const SKIP := ["water_fill", "water_stream", "foam", "window", "picture", "pictu
 ## Blick von oben statt von schraeg vorn.
 const FROM_ABOVE := ["rug_round", "rug_long", "toy_feather", "food_mat"]
 ## Portraets der Tiere.
-const PETS := {"pet_arctic_fox": "res://animals/arctic_fox/arctic_fox.tscn", "pet_hamster": "res://animals/hamster/hamster.tscn", "pet_goldfish": "res://animals/goldfish/goldfish.tscn"}
+const PETS := {"pet_arctic_fox": "res://animals/arctic_fox/arctic_fox.tscn", "pet_hamster": "res://animals/hamster/hamster.tscn", "pet_goldfish": "res://animals/goldfish/goldfish.tscn", "pet_parrot": "res://animals/parrot/parrot.tscn"}
 const FRONTAL := ["heart", "star", "drop", "moon", "coin", "hand", "bag", "note"]
 
 
@@ -41,7 +41,7 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(OUT)
 
 	var models: Dictionary[String, Array] = {}
-	for folder: String in ["items", "furniture", "hamster", "aquarium"]:
+	for folder: String in ["items", "furniture", "hamster", "aquarium", "aviary"]:
 		for file in ResourceLoader.list_directory("res://game/models/" + folder):
 			if file.ends_with(".glb") and not file.get_basename() in SKIP and not _is_part(file):
 				models[file.get_basename()] = ["%s/%s" % [folder, file]]
@@ -81,6 +81,8 @@ func _initialize() -> void:
 		stage.rotation_degrees.y = 0.0 if frontal else -28.0
 		if icon.begins_with("brush"):
 			stage.rotation_degrees = Vector3(50, 0, 35)
+		elif icon == "bird_mister":
+			stage.rotation_degrees = Vector3(-90, -25, 0)
 		elif icon.begins_with("collar"):
 			stage.rotation_degrees = Vector3(30, -12, 0)
 		var box := stage.transform * PropLook.bounds(stage)
@@ -109,7 +111,7 @@ func _initialize() -> void:
 
 ## Fuellungen, Einstreuflaechen und Raeder allein brauchen kein Bild.
 func _is_part(file: String) -> bool:
-	return file.begins_with("bit_") or file == "pebble.glb" or file.begins_with("ham_fill") or file.begins_with("bedding_") or file.ends_with("_rotor.glb") or file.begins_with("ham_bottle_water")
+	return file.begins_with("bit_") or file == "pebble.glb" or file.begins_with("ham_fill") or file.begins_with("bedding_") or file.ends_with("_rotor.glb") or file.begins_with("ham_bottle_water") or file.begins_with("bird_fill") or file == "bird_water.glb"
 
 
 ## Kopf und Schultern des Tiers von schraeg vorn.
@@ -120,7 +122,9 @@ func _portrait(icon: String, view: SubViewport, stage: Node3D, camera: Camera3D,
 	if pet.has_node(^"FurQuality"):
 		(pet.get_node(^"FurQuality") as FurQuality).level = FurQuality.Level.HIGH
 	look.ambient_light_energy = 0.7
-	if pet.has_node(^"FurQuality"):
+	if pet.has_node(^"BirdLook"):
+		camera.look_at_from_position(Vector3(0.95, 0.75, 2.35), Vector3(0.0, 0.52, 0.0))
+	elif pet.has_node(^"FurQuality"):
 		camera.look_at_from_position(Vector3(0.75, 0.85, 2.5), Vector3(0.0, 0.57, 0.1))
 	else:
 		# Der Fisch hat seinen Ursprung in der Mitte und ist lang statt hoch

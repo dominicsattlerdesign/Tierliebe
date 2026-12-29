@@ -2,11 +2,14 @@ class_name CageFeeding
 extends FeedingPlace
 ## Futterstelle im Gehege: Napf und Trinkflasche sind dort Moebel und stehen, wo das Kind sie hinstellt.
 
-## Wo das Roehrchen der Flasche endet und wo der Wasserstand beginnt.
-const NOZZLE := Vector3(0, 0.51, 0.24)
-const WATER_AT := Vector3(0, 0.68, 0)
-
 @export var furnishing: Furnishing
+@export_group("Wasser")
+@export var water_model: PackedScene = preload("res://game/models/hamster/ham_bottle_water.glb")
+## Wo der Wasserstand beginnt und wo getrunken wird, etwa am Ende des Roehrchens.
+@export var water_at := Vector3(0, 0.68, 0)
+@export var drink_at := Vector3(0, 0.51, 0.24)
+## Aus einem runden Napf laesst sich von jeder Seite trinken.
+@export var from_any_side := false
 
 var map: RoomMap
 
@@ -46,8 +49,8 @@ func rebuild() -> void:
 		_water_fill = null
 		_bottle = bottle
 		if bottle != null:
-			_water_fill = PropLook.create(preload("res://game/models/hamster/ham_bottle_water.glb"))
-			_water_fill.position = WATER_AT
+			_water_fill = PropLook.create(water_model)
+			_water_fill.position = water_at
 			bottle.node.add_child(_water_fill)
 	_show()
 
@@ -69,26 +72,32 @@ func food_position() -> Vector3:
 
 
 func water_position() -> Vector3:
-	return _bottle.node.transform * NOZZLE if _bottle != null else Vector3.ZERO
+	return _bottle.node.transform * drink_at if _bottle != null else Vector3.ZERO
 
 
 ## Zum runden Napf geht es von der Seite, die am freiesten ist; am liebsten so, dass das Kind das Gesicht sieht.
 func food_spot(reach: float) -> Dictionary:
-	if _bowl_piece == null:
+	return _round_about(_bowl_piece, reach)
+
+
+func _round_about(piece: Furnishing.Placed, reach: float) -> Dictionary:
+	if piece == null:
 		return {"spot": Vector2.ZERO, "yaw": 0.0}
 	var best := Vector2(0, -1)
 	for turn: float in [0.0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, PI]:
 		var way := Vector2(0, -1).rotated(turn)
-		if map.is_free(_bowl_piece.spot + way * (reach + 0.35)):
+		if map.is_free(piece.spot + way * (reach + 0.35)):
 			best = way
 			break
-	return {"spot": _bowl_piece.spot + best * reach, "yaw": atan2(-best.x, -best.y)}
+	return {"spot": piece.spot + best * reach, "yaw": atan2(-best.x, -best.y)}
 
 
 func water_spot(reach: float) -> Dictionary:
 	if _bottle == null:
 		return {"spot": Vector2.ZERO, "yaw": 0.0}
-	return {"spot": _bottle.beside(Vector2(0, NOZZLE.z + reach)), "yaw": wrapf(_bottle.yaw + PI, -PI, PI)}
+	if from_any_side:
+		return _round_about(_bottle, reach)
+	return {"spot": _bottle.beside(Vector2(0, drink_at.z + reach)), "yaw": wrapf(_bottle.yaw + PI, -PI, PI)}
 
 
 func pick(from: Vector3, direction: Vector3) -> StringName:
