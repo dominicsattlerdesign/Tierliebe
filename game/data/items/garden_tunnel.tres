@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/garden/garden_tunnel.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/garden_tunnel.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"garden_tunnel"
+title = "Gartentunnel"
+description = "Bunter Stofftunnel zum Durchlaufen."
+category = 9
+price = 90
+icon = ExtResource("3")
+habitat = &"garden"
+model = ExtResource("2")
+footprint = Vector2(2.26, 1.34)
+role = &"tunnel"
+optional = true
+passage = 1.75
+effects = Dictionary[StringName, float]({&"joy": 6.0})

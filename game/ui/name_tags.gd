@@ -76,6 +76,8 @@ func pet_at(at: Vector2) -> PetHome:
 	var beside: PetHome = null
 	var gap := NEAR
 	for home in _tags:
+		if not home.pet.is_visible_in_tree():
+			continue
 		var to_home := home.global_transform.affine_inverse()
 		var hit := home.pet.touch(to_home * eye, (to_home.basis * way).normalized())
 		if not hit.is_empty():
@@ -102,7 +104,7 @@ func _process(delta: float) -> void:
 	for home in _tags:
 		var tag := _tags[home]
 		var above := _above(home)
-		var shown := not quiet and (home == pointed or home == _tapped and _tapped_for > 0.0) and not camera.is_position_behind(above)
+		var shown := not quiet and (home == pointed or home == _tapped and _tapped_for > 0.0) and home.pet.is_visible_in_tree() and not camera.is_position_behind(above)
 		tag.modulate.a = move_toward(tag.modulate.a, 1.0 if shown else 0.0, delta * FADE)
 		tag.visible = tag.modulate.a > 0.0
 		if tag.visible:

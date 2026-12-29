@@ -15,6 +15,10 @@ var hour: Callable = func() -> float:
 	return now.hour + now.minute / 60.0
 
 
+## Wo das Kind ein Tier gut sieht, das zu ihm kommt; leer = dicht vor der Kamera, wie im Zimmer.
+var in_view := Callable()
+
+
 ## Schlafplatz als {spot, yaw, height}, leer ohne Bett.
 func bed() -> Dictionary:
 	var beds := furnishing.usable(&"bed")
@@ -47,6 +51,8 @@ func player_spot() -> Vector2:
 
 ## Freier Platz zwischen Tier und Kind, nah vor der Kamera.
 func spot_near_player() -> Vector2:
+	if in_view.is_valid():
+		return map.nearest_free(in_view.call())
 	var forward := home.global_basis.inverse() * -camera.global_basis.z
 	var center := map.keep_inside(player_spot() + Vector2(forward.x, forward.z).normalized() * 3.4)
 	return map.nearest_free(center)

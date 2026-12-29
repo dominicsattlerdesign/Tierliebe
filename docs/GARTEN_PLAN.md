@@ -5,7 +5,7 @@ Reihenfolge und Entscheidungen für das Garten-Update. Nach jeder Phase wird get
 | Phase | Inhalt | Stand |
 |---|---|---|
 | 1 | Analyse, Aussehen-System, Bereiche und Türen | fertig |
-| 2 | Garten, Einrichtung, Polarfuchs und Katze draußen | offen |
+| 2 | Garten, Einrichtung, Polarfuchs und Katze draußen | fertig |
 | 3 | Australian Shepherd | offen |
 | 4 | Pony mit Weide und Führleine | offen |
 | 5 | Schlange mit Terrarium | offen |
@@ -23,6 +23,8 @@ Reihenfolge und Entscheidungen für das Garten-Update. Nach jeder Phase wird get
 **Garten (Phase 2).** Ein eigener Bereich mit eigenem `Furnishing` und eigenem Lebensraum `garden` im Shop. `WorldMap` verbindet ihn mit dem
 Zimmer. Kamera, Hand, Einrichten und Oberfläche bleiben dieselben und wenden sich dem Bereich zu, so wie heute einem Gehege. Gezeichnet wird
 immer nur der Bereich, den man besucht. Vor den Fenstern wird aus der Winterlandschaft ein grüner Garten.
+
+Spielelemente für das Pony gehören zu seiner Weide und kommen mit Phase 4.
 
 **Wer hinaus darf.** Fuchs, Katze und Hund frei; sie gehen von selbst und auf Ruf. Das Pony bleibt auf seiner Weide und verlässt sie nur an der
 Führleine auf dem Weg. Die Schlange bleibt im Terrarium. Hamster, Meerschweinchen, Vogel und Fische bleiben, wo sie sind.
@@ -44,7 +46,4 @@ gehört.
 
 ## Bekannte Fehler von früher, noch offen
 
-- **Beim Spielen im Möbelrand:** Fuchs, Katze und Meerschweinchen stehen selten ein paar Sekunden im Rand eines Möbels, zum Beispiel
-  wenn das Spielzeug direkt daran liegt. `tests/test_toys.gd` (dritter Teil) meldet es in etwa jedem siebten Lauf, schon seit Prototyp 37.
-  Der Garten bringt neue Möbel und Hindernisse; dort wird es mit behoben.
 - **Neugier der Katze:** Sehr selten klettert sie, statt zum Nachbarn zu schauen (`tests/test_cat_home.gd`, vierter Teil).

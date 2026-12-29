@@ -51,6 +51,11 @@ var air := 0.0
 ## Abstand zu den Waenden, laengs X und Z. Im Wasser braucht es daneben noch Platz fuer einen Fisch.
 var margin := Vector2.ONE * WALL
 
+## Mitte des Bodens; nur der Garten liegt nicht um den Ursprung.
+var origin := Vector2.ZERO
+## Hoehe des blossen Bodens; leer = ueberall 0.
+var base := Callable()
+
 ## Wege um alles, was zu hoch zum Hinwegheben ist.
 var _around: RoomMap
 
@@ -74,6 +79,30 @@ func read(furnishing: Furnishing, enclosures: Array[Enclosure]) -> void:
 		_add_enclosure(piece, home, tall)
 	_around = RoomMap.new(size, 0.2)
 	_around.set_obstacles(tall)
+
+
+## Der Garten: eine offene Wiese mit Huegel. Seine Einrichtung rechnet von seiner Mitte aus.
+func read_garden(furnishing: Furnishing, middle: Vector2, height: Callable) -> void:
+	size = furnishing.room_size
+	origin = middle
+	base = height
+	margin = Vector2.ONE * 0.5
+	blocks.clear()
+	var tall := []
+	for piece in furnishing.placed:
+		if not piece.data.flat and not piece.data.is_up():
+			_add(piece.spot + origin, piece.data.footprint, piece.yaw, piece.bounds.end.y + base_at(piece.spot + origin))
+	for fixed: Array in furnishing.reserved:
+		_add(fixed[0] + origin, fixed[1], fixed[2], fixed[3])
+	for block in blocks:
+		if block.top > LIFT_OVER:
+			tall.append([block.center, block.half * 2.0, block.yaw])
+	_around = RoomMap.new(size, 0.2, origin)
+	_around.set_obstacles(tall)
+
+
+func base_at(at: Vector2) -> float:
+	return base.call(at) if base.is_valid() else 0.0
 
 
 ## Der Boden in einem geschlossenen Zuhause, in dessen eigenen Metern.
@@ -147,7 +176,7 @@ func _add(center: Vector2, footprint: Vector2, yaw: float, top: float) -> Block:
 
 func keep_inside(at: Vector2) -> Vector2:
 	var limit := size / 2.0 - margin
-	return at.clamp(-limit, limit)
+	return at.clamp(origin - limit, origin + limit)
 
 
 ## Steckt dieser Ort in einem der Kloetze? Etwas Spiel, damit Anliegen nicht zaehlt.
@@ -178,7 +207,7 @@ func clear_of(at: Vector2, girth: float, of: Array[Block]) -> Vector2:
 ## Hoehe unter einem Spielzeug dieser Dicke: Boden, Podest oder Moebel.
 ## Hoeheres als most zaehlt nicht mit.
 func height_at(at: Vector2, girth := 0.0, most := INF) -> float:
-	var height := 0.0
+	var height := base_at(at)
 	for block in blocks:
 		if block.top > height and block.top <= most and block.apart(at) <= (0.0 if block.is_floor else girth):
 			height = block.top
@@ -222,7 +251,7 @@ func nearest_free(at: Vector2, girth: float) -> Vector2:
 			var there := at + Vector2.from_angle(TAU * i / count) * ring * 0.1
 			if is_free(there, girth):
 				return there
-	return Vector2.ZERO
+	return origin
 
 
 ## Das offene Gehege an dieser Stelle, sonst null.
@@ -240,11 +269,16 @@ func aim(from: Vector3, direction: Vector3, girth: float) -> Vector2:
 	direction.y = minf(direction.y, -0.06)
 	var nearest := -from.y / direction.y
 	var at := Vector2(from.x, from.z) + Vector2(direction.x, direction.z) * nearest
+	if base.is_valid():
+		# Auf dem Huegel liegt der Boden naeher
+		for i in 5:
+			nearest = (base_at(keep_inside(at)) - from.y) / direction.y
+			at = Vector2(from.x, from.z) + Vector2(direction.x, direction.z) * nearest
 	for block in blocks:
-		var origin := (Vector2(from.x, from.z) - block.center).rotated(block.yaw)
+		var start := (Vector2(from.x, from.z) - block.center).rotated(block.yaw)
 		var way := Vector2(direction.x, direction.z).rotated(block.yaw)
 		var box := AABB(Vector3(-block.half.x, 0.0, -block.half.y), Vector3(block.half.x * 2.0, block.top, block.half.y * 2.0))
-		var hit: Variant = box.intersects_ray(Vector3(origin.x, from.y, origin.y), Vector3(way.x, direction.y, way.y))
+		var hit: Variant = box.intersects_ray(Vector3(start.x, from.y, start.y), Vector3(way.x, direction.y, way.y))
 		if hit == null:
 			continue
 		var point: Vector3 = hit

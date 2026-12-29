@@ -23,6 +23,8 @@ signal furniture_changed
 @export var size := Vector2(15.0, 11.0)
 
 var map: RoomMap
+## Fuehrt es in den Garten und zurueck; null = es bleibt immer drinnen.
+var outing: Outing
 ## Schaut das Kind gerade nach ihm? Setzt der Raum.
 var is_visited := false
 ## Wer hier wohnt: ID, Tierart und Name.
@@ -121,7 +123,7 @@ func _on_furniture_changed() -> void:
 	map.set_obstacles(furnishing.obstacles(), furnishing.gates())
 	_arrange()
 	# Ein laufender Weg koennte jetzt durch ein Moebel fuehren
-	if brain.current != null and pet.walker.is_busy():
+	if brain.current != null and pet.walker.is_busy() and not is_outside():
 		brain.interrupt()
 	furniture_changed.emit()
 
@@ -137,6 +139,12 @@ func _arrange() -> void:
 ## Wo das Tier einem anderen am naechsten kommt, in den Koordinaten dieses Zuhauses. Jedes bleibt in seinem Zuhause;
 ## der Punkt darf deshalb auch ausserhalb liegen (PetWalker.go_near haelt es drinnen).
 func meeting_point(other: PetHome) -> Vector3:
+	if is_outside() and other.is_outside():
+		# Auf der Wiese: neben das andere, nicht hinein
+		var there := to_local(other.pet.model.global_position)
+		var gap := pet.model.position - there
+		gap.y = 0.0
+		return there + gap.normalized() * (animal.eat_reach + 0.7)
 	if other.host() == host():
 		# Im selben Becken: in die Mitte zwischen beiden, jeder auf seiner Seite
 		var way := pet.model.position - other.pet.model.position
@@ -154,6 +162,16 @@ func meeting_point(other: PetHome) -> Vector3:
 	return to_local(other.pet.model.global_position)
 
 
+## Ist es gerade im Garten?
+func is_outside() -> bool:
+	return outing != null and outing.is_outside
+
+
+## Worum die Kamera kreist, solange man hier zu Besuch ist.
+func anchor() -> Node3D:
+	return self
+
+
 ## Ist das Tier gerade ausserhalb seines Geheges unterwegs?
 func is_away() -> bool:
 	return false
@@ -161,7 +179,7 @@ func is_away() -> bool:
 
 ## Die Einrichtung, zwischen der es gerade ist.
 func surroundings() -> Furnishing:
-	return furnishing
+	return outing.garden.furnishing if is_outside() else furnishing
 
 
 ## Im Wohnzimmer zu Hause oder in einem eigenen Gehege?

@@ -52,7 +52,12 @@ func is_leaping() -> bool:
 
 ## Sitzt es auf diesem Moebel, oder springt es gerade hinauf oder hinunter?
 func is_using(piece: Furnishing.Placed) -> bool:
-	return seat != null and seat.piece == piece or _leaping and (_seat_goal != null and _seat_goal.piece == piece or _leaves == piece)
+	return seat != null and _is(seat.piece, piece) or _leaping and (_seat_goal != null and _is(_seat_goal.piece, piece) or _is(_leaves, piece))
+
+
+## Im Garten benutzt es das Abbild des echten Stuecks.
+static func _is(used: Furnishing.Placed, piece: Furnishing.Placed) -> bool:
+	return used != null and (used == piece or used.original == piece)
 
 
 func go(to: Vector2, facing := NAN, exact := false, hurry := false, straight := false) -> void:

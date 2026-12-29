@@ -12,6 +12,9 @@ var value := 0.0
 ## Vom Kind gewuenscht.
 var wished := false
 var is_over := false
+## Sie treffen sich im Garten; an diesem Ort der Welt, jeder auf seiner Seite.
+var outdoors := false
+var middle := Vector3.ZERO
 var seconds := 0.0
 
 var _here: Array[PetHome] = []
@@ -24,6 +27,14 @@ func steps_of(home: PetHome) -> Array[String]:
 
 func partner(home: PetHome) -> PetHome:
 	return b if home == a else a
+
+
+## Wo dieses Tier im Garten steht, in der Welt.
+func spot_of(home: PetHome) -> Vector3:
+	var reach := 0.0
+	for one: PetHome in [a, b]:
+		reach += one.animal.eat_reach * one.global_basis.x.length()
+	return middle + Vector3.RIGHT * reach * 0.85 * (1.0 if home == a else -1.0)
 
 
 ## Dieses Tier ist an seinem Platz und schaut hin.

@@ -34,6 +34,11 @@ var _outside: Array = []
 ## 0 = gerade losgefahren, 1 = angekommen.
 var _glide := 1.0
 var _glide_from: Array = []
+## Dort fliegt sie auf halbem Weg hindurch, etwa durch die Gartentuer; wie _glide_from.
+var _through: Array = []
+## Der Bereich, der gerade gezeigt wird, wenn man bei keinem Gehege ist: Mitte und Ansicht. null = das Wohnzimmer.
+var _place: Node3D
+var _place_view: CameraView
 
 @onready var camera: Camera3D = $Camera3D
 
@@ -66,7 +71,7 @@ func enter(home: PetHome) -> void:
 	set_close(false)
 	if _outside.is_empty():
 		_outside = [_yaw, _pitch, _distance, free, _focus, target]
-	center = home
+	center = home.anchor()
 	target = home.pet.model
 	view = home.view()
 	reset_view()
@@ -78,8 +83,8 @@ func leave() -> void:
 	if _outside.is_empty():
 		return
 	set_close(false)
-	center = null
-	view = room_view
+	center = _place
+	view = _place_view if _place != null else room_view
 	_yaw = _near_turn(_outside[0])
 	_pitch = _outside[1]
 	_distance = _outside[2]
@@ -90,11 +95,24 @@ func leave() -> void:
 	_start_glide()
 
 
+## Wechselt den Bereich. through = [Ort, Neigung, Drehung, Abstand] der Kamera auf halbem Weg.
+func change_place(place: Node3D, new_view: CameraView, through: Array) -> void:
+	set_close(false)
+	_outside = []
+	_place = place
+	_place_view = new_view
+	center = place
+	view = new_view
+	reset_view()
+	_start_glide(through)
+
+
 ## Zeigt zwei Orte zugleich, bis reset_view() kommt.
 func show_both(one: Vector3, two: Vector3) -> void:
 	set_close(false)
 	var middle := (one + two) / 2.0
-	_focus = Vector3(clampf(middle.x, -view.pan_limit.x, view.pan_limit.x), middle.y, clampf(middle.z, -view.pan_limit.y, view.pan_limit.y))
+	var around := center.global_position if center != null else Vector3.ZERO
+	_focus = Vector3(clampf(middle.x, around.x - view.pan_limit.x, around.x + view.pan_limit.x), middle.y, clampf(middle.z, around.z - view.pan_limit.y, around.z + view.pan_limit.y))
 	set_view(_near_turn(_start_yaw()), 15.0, maxf(one.distance_to(two) * 1.15 + 2.4, 3.6))
 	free = true
 	_start_glide()
@@ -104,7 +122,15 @@ func is_gliding() -> bool:
 	return _glide < 1.0
 
 
-func _start_glide() -> void:
+## 0 = steht noch am Anfang, 1 = angekommen.
+func glided() -> float:
+	return smoothstep(0.0, 1.0, _glide)
+
+
+func _start_glide(through: Array = []) -> void:
+	# Im selben Bild noch ein zweites Ziel: der Weg durch die Tuer bleibt
+	if not through.is_empty() or _glide > 0.0:
+		_through = through
 	_glide = 0.0
 	_glide_from = [position, rotation.x, rotation.y, camera.position.z]
 
@@ -166,7 +192,7 @@ func _wanted_focus() -> Vector3:
 	var middle := center.global_position if center != null else Vector3.ZERO
 	var focus := middle
 	var height := view.look_height
-	if target != null:
+	if target != null and target.is_visible_in_tree():
 		# Weit weg bleibt der Raum in der Mitte, nah dran das Tier
 		var near := view.follow_between.x
 		var far := view.follow_between.y
@@ -183,12 +209,25 @@ func _process(delta: float) -> void:
 		_focus = _wanted_focus()
 	if _glide < 1.0:
 		# Sanft anfahren und sanft ankommen, auch wenn das Ziel sich dabei noch bewegt
-		_glide = minf(_glide + delta / glide_seconds, 1.0)
-		var k := smoothstep(0.0, 1.0, _glide)
-		position = (_glide_from[0] as Vector3).lerp(_focus, k)
-		rotation.x = lerpf(_glide_from[1], deg_to_rad(-_pitch), k)
-		rotation.y = lerpf(_glide_from[2], deg_to_rad(_yaw), k)
-		camera.position.z = lerpf(_glide_from[3], _distance, k)
+		_glide = minf(_glide + delta / (glide_seconds * (1.0 if _through.is_empty() else 1.7)), 1.0)
+		var k := glided()
+		var from := _glide_from
+		var to := [_focus, deg_to_rad(-_pitch), deg_to_rad(_yaw), _distance]
+		if not _through.is_empty():
+			var way: Array = _through.duplicate()
+			way[2] = lerp_angle(from[2], way[2], 1.0)
+			if k < 0.5:
+				to = way
+			else:
+				to[2] = lerp_angle(way[2], to[2], 1.0)
+				from = way
+			k = k * 2.0 if k < 0.5 else k * 2.0 - 1.0
+		position = (from[0] as Vector3).lerp(to[0], k)
+		rotation.x = lerpf(from[1], to[1], k)
+		rotation.y = lerpf(from[2], to[2], k)
+		camera.position.z = lerpf(from[3], to[3], k)
+		if _glide >= 1.0:
+			rotation.y = deg_to_rad(_yaw)
 		return
 	position = position.lerp(_focus, t * 0.6)
 	rotation.x = lerpf(rotation.x, deg_to_rad(-_pitch), t)

@@ -12,6 +12,8 @@ class Placed:
 	var spot := Vector2.ZERO
 	var yaw := 0.0
 	var bounds: AABB
+	## Dasselbe Stueck in den Metern der Welt, wenn dieses hier nur dessen Abbild ist (MirrorFurnishing).
+	var original: Placed
 
 	## Ein Punkt neben dem Moebel; at = (rechts, vorn) in seinen eigenen Richtungen.
 	func beside(at: Vector2) -> Vector2:
@@ -31,6 +33,12 @@ var float_height := 0.0
 var on_walls: Array = []
 ## Belegte Stellen ohne Moebel, etwa der Filter: [Mitte, Groesse, Drehung, Hoehe].
 var reserved: Array = []
+## Hier steht nichts, aber jeder darf hindurch, etwa vor der Gartentuer: [Mitte, Groesse].
+var keep_clear: Array = []
+## Hoehe des Bodens an einem Ort, etwa auf einem Huegel.
+var ground: Callable = func(_at: Vector2) -> float: return 0.0
+## Mitte der Flaeche; nur ein Abbild liegt nicht um den Ursprung.
+var center := Vector2.ZERO
 
 
 ## Stellt etwas auf; null, wenn dort kein Platz ist.
@@ -117,6 +125,9 @@ func fits(data: FurnitureData, spot: Vector2, yaw: float, ignore: Placed = null)
 	for taken: Array in reserved:
 		if not data.floats and not Geometry2D.intersect_polygons(corners, _box(taken[0], taken[1], taken[2])).is_empty():
 			return false
+	for clear: Array in keep_clear:
+		if not data.is_up() and not Geometry2D.intersect_polygons(corners, _box(clear[0], clear[1], 0.0)).is_empty():
+			return false
 	for other in placed:
 		if other != ignore and not other.data.flat and other.data.floats == data.floats and _meet(data, other.data) \
 				and not Geometry2D.intersect_polygons(corners, _corners(other.data, other.spot, other.yaw)).is_empty():
@@ -180,7 +191,7 @@ func find_space(data: FurnitureData, near: Vector2, yaw := 0.0, ignore: Placed =
 
 ## Ist an dieser Stelle Platz fuer ein Tier? ignore = das Moebel, das es gerade benutzt.
 func is_open(at: Vector2, radius: float, ignore: Placed = null) -> bool:
-	if absf(at.x) > room_size.x / 2.0 - radius or absf(at.y) > room_size.y / 2.0 - radius:
+	if absf(at.x - center.x) > room_size.x / 2.0 - radius or absf(at.y - center.y) > room_size.y / 2.0 - radius:
 		return false
 	for other in placed:
 		if other != ignore and not (other.data.flat or other.data.soft or other.data.floats or other.data.is_up()) \
@@ -274,7 +285,7 @@ func _put(piece: Placed, spot: Vector2, yaw: float) -> void:
 	yaw = yaw_at(piece.data, spot, yaw)
 	piece.spot = spot
 	piece.yaw = wrapf(yaw, -PI, PI)
-	piece.node.position = Vector3(spot.x, height_of(piece.data), spot.y)
+	piece.node.position = Vector3(spot.x, height_of(piece.data) + ground.call(spot), spot.y)
 	piece.node.rotation.y = yaw
 	if piece.data.hangs:
 		(piece.node as HangingPiece).hang(ceiling)

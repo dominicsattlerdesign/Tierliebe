@@ -28,6 +28,7 @@ var guide: ToyGuide:
 		guide = value
 		guide.chosen.connect(_on_toy_chosen)
 var home: PetHome
+var outdoors: Outdoors
 ## Was die Hand gerade haelt; null = nur die Hand.
 var tool: ItemData
 
@@ -289,12 +290,27 @@ func _cancel_press() -> void:
 	_guiding = false
 
 
+## Die Einrichtung des Bereichs, den man gerade sieht.
+func _surroundings() -> Furnishing:
+	if outdoors == null or outdoors.is_with(home):
+		return home.surroundings()
+	return outdoors.garden.furnishing if outdoors.is_shown else outdoors.homes[0].furnishing
+
+
 ## Antippen mit leerer Hand: Das Vorderste gewinnt.
 func _tap() -> void:
 	var ray := _ray()
 	var enclosure := _enclosure()
 	if enclosure != null:
 		enclosure_tapped.emit(enclosure)
+		return
+	var in_world := _ray_to(outdoors.homes[0]) if outdoors != null else ([] as Array[Vector3])
+	if outdoors != null and not outdoors.is_with(home):
+		# Das Tier ist noch im anderen Bereich: Ein Tipp ruft es her
+		if outdoors.door_hit(in_world[0], in_world[1]):
+			outdoors.go(not outdoors.is_shown)
+		elif home.outing != null:
+			outdoors.go(outdoors.is_shown)
 		return
 	var hit := _pet_hit()
 	var at_home := _ray_to(world.furnishing)
@@ -308,24 +324,26 @@ func _tap() -> void:
 	elif bowl == &"water":
 		care.give_water()
 	else:
-		var around := _ray_to(home.surroundings())
-		var piece := home.surroundings().pick(around[0], around[1])
-		if not piece.is_empty() and piece.piece.data.role == &"bed" and not home.is_away():
+		var around := _ray_to(_surroundings())
+		var piece := _surroundings().pick(around[0], around[1])
+		if not piece.is_empty() and piece.piece.data.role == &"bed" and (not home.is_away() or home.is_outside()):
 			care.send_to_bed()
+		elif piece.is_empty() and outdoors != null and outdoors.door_hit(in_world[0], in_world[1]):
+			outdoors.go(not outdoors.is_shown)
 		elif piece.is_empty() or piece.piece.data.flat:
 			var floor_hit := _on_plane(0.0)
-			if floor_hit != Vector3.INF and floor_hit.length() < world.map.size.length() * 0.62:
+			if floor_hit != Vector3.INF and Vector2(floor_hit.x, floor_hit.z).distance_to(world.map.origin) < world.map.size.length() * 0.62:
 				care.call_to(world.map.keep_inside(Vector2(floor_hit.x, floor_hit.z)))
 
 
 ## Das Gehege unter dem Finger, wenn davor nichts anderes steht.
 func _enclosure() -> Furnishing.Placed:
-	var ray := _ray_to(home.surroundings())
-	var piece := home.surroundings().pick(ray[0], ray[1])
+	var ray := _ray_to(_surroundings())
+	var piece := _surroundings().pick(ray[0], ray[1])
 	if piece.is_empty() or not (piece.piece.data is HousingData or piece.piece.data.role == &"cage"):
 		return null
 	var hit := _pet_hit()
-	var to_here := home.global_basis.x.length() / home.surroundings().global_basis.x.length()
+	var to_here := home.global_basis.x.length() / _surroundings().global_basis.x.length()
 	return piece.piece if hit.is_empty() or piece.distance < hit.distance * to_here else null
 
 
@@ -412,12 +430,16 @@ func _ray_to(node: Node3D, at := _pointer) -> Array[Vector3]:
 
 func _pet_hit() -> Dictionary:
 	var ray := _ray()
+	if not pet.is_visible_in_tree():
+		return {}
 	return pet.touch(ray[0], ray[1])
 
 
 ## Wo die leere Hand oder das Werkzeug gerade etwas bewirkt.
 func _care_hit() -> Dictionary:
 	var ray := _ray()
+	if not pet.is_visible_in_tree():
+		return {}
 	return home.care_target(tool, ray[0], ray[1])
 
 

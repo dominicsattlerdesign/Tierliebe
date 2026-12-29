@@ -438,6 +438,9 @@ func _check_stops(home: PetHome) -> void:
 		home.pet.walker.go(home.pet.spot() + Vector2(home.pet.model.basis.z.x, home.pet.model.basis.z.z) * near)
 		await _wait(5.0)
 		stuck += int(life.is_moving())
+	# So ein Ziel kann auch mal in einem Moebel liegen; dort soll das Spielen danach nicht anfangen
+	if not home.map.is_free(home.pet.spot()):
+		home.pet.place(home.map.nearest_free(home.pet.spot()), home.pet.model.rotation.y)
 	_check(tried >= 2 and stuck == 0, "%s: neues Ziel direkt vor den Fuessen, es bleibt stehen (%d Versuche)" % [home.pet_name, tried])
 	home.brain.set_process(true)
 

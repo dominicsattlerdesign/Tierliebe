@@ -89,6 +89,17 @@ immer in ihren eigenen Gehegen, ihre Sachen passen nicht ins jeweils andere.
 (`stalk.gd`). Die Nachbarn schaut sie sich von ihrer Ecke aus an, gern von oben, und antwortet auf Töne. Sie verlässt ihr Podest nie.
 Fell- und Augenfarbe sucht man beim Einzug im Namensfenster aus und ändert sie später über „Name und Farben“.
 
+## Garten
+
+Der Garten (`game/world/`) ist ein zweiter Bereich in denselben Koordinaten wie das Wohnzimmer, hinter der Gartentür. `Outdoors` entscheidet,
+was zu sehen ist: Gezeichnet wird immer nur ein Bereich, das andere läuft weiter. `Garden` hält Landschaft und Einrichtung.
+
+- **Ein Tier darf hinaus** mit `goes_out = true` in seiner `.tres`. Dann bekommt es einen `Outing`-Knoten, der es durch die Tür bringt
+- **Verhalten** fragen wie immer `PetWorld` nach Karte, Möbeln und Futter; draußen sind das die des Gartens. Neue Gartenverhalten erben von
+  `OutdoorActivity` und stehen in der Liste in `outing.gd`
+- **Landschaft:** `blender_src/props/propkit/garden.py` baut die Modelle und schreibt `garden_layout.gd` (Beete, Ufer, Hügel, Hindernisse)
+- **Gegenstand für den Garten:** `habitat = &"garden"`, sonst wie jeder andere
+
 ## Bedürfnisse
 
 Alle Werte laufen von 0 bis 100, und **100 ist immer gut** (satt, wach, sauber). Der volle Ring heißt also: alles bestens.

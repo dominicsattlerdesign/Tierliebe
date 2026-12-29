@@ -220,6 +220,11 @@ func is_asleep() -> bool:
 	return pet.life.heading_for() == &"sleep"
 
 
+## Zum Wecken noch zu muede; aus einem Nickerchen steht es gern auf.
+func is_fast_asleep() -> bool:
+	return is_asleep() and needs.value(&"energy") < 40.0
+
+
 ## Streicht mit der Hand (tool = null), einer Buerste oder Shampoo ueber das Fell. hit kommt von Pet.touch().
 ## Liefert false, wenn nichts mehr im Flaeschchen ist.
 func stroke(tool: ItemData, meters: float, delta: float, hit: Dictionary) -> bool:

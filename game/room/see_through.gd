@@ -17,6 +17,7 @@ const LINGER := 0.8
 
 ## Das Gehege, das gerade besucht wird; sonst null.
 var enclosure: Enclosure
+var outdoors: Outdoors
 
 ## Moebel -> [Deckkraft, eigene Materialien]. Nur, solange es nicht ganz deckend ist.
 var _fading: Dictionary[Furnishing.Placed, Array] = {}
@@ -28,14 +29,15 @@ var _shapes: Dictionary[Mesh, TriangleMesh] = {}
 
 
 func _process(delta: float) -> void:
-	var pieces := furnishing.placed.duplicate()
-	var inside := enclosure != null and not enclosure.is_away()
+	var in_garden := outdoors != null and outdoors.is_shown
+	var pieces := outdoors.garden.furnishing.placed + outdoors.garden.trees if in_garden else furnishing.placed.duplicate()
+	var inside := not in_garden and enclosure != null and not enclosure.is_away()
 	if inside:
 		pieces.append_array(enclosure.furnishing.placed)
 		pieces.append_array(enclosure.posts)
 		pieces.append_array(enclosure.screens)
 	for piece: Furnishing.Placed in pieces:
-		var blocks := _in_the_way(piece) if piece.data != null else enclosure.looks_through(piece, rig.camera.global_position) if piece in enclosure.screens else _post_in_the_way(piece)
+		var blocks := _in_the_way(piece) if piece.data != null else enclosure.looks_through(piece, rig.camera.global_position) if inside and piece in enclosure.screens else _post_in_the_way(piece)
 		# Fisch und Vogel sind staendig unterwegs
 		var swims := piece.data != null and _is_airy(piece)
 		if swims:

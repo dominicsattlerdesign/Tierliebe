@@ -35,7 +35,11 @@ func _do(step: String, now: Meeting, other: PetHome) -> bool:
 	var how := step.get_slice(":", 1) if ":" in step else ""
 	match what:
 		"go":
-			pet.walker.go_near(home.meeting_point(other))
+			if now.outdoors:
+				var spot := home.to_local(now.spot_of(home))
+				pet.walker.go(pet.walker.room.nearest_free(Vector2(spot.x, spot.z)), NAN, false, true)
+			else:
+				pet.walker.go_near(home.meeting_point(other))
 			await pet.walker.finished
 		"look":
 			gaze.watch(other.pet)

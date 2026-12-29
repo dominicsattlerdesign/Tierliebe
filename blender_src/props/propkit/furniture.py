@@ -166,22 +166,26 @@ def picture_heart():
 
 
 def garden_door():
-    """Zweifluegelige Glastuer in den Garten; Mitte der Oeffnung im Ursprung, Wand bei Y = 0."""
+    """Zweifluegelige Glastuer in den Garten; Mitte der Oeffnung im Ursprung, Wand bei Y = 0.
+    Die Fluegel sind eigene Teile, die das Spiel um ihre Angeln dreht (SwingDoor)."""
     w, h, m, c = 1.9, 2.6, mat("wood_window", "FBF3E6"), mat("fabric_curtain", "F3B79B")
     p = [box((w + .28, .16, .14), m, (0, -.04, h / 2 + .07), .04), box((w + .2, .26, .05), mat("wood_leg", DARK), (0, -.05, -h / 2 + .02), .02)]
     p += [box((.14, .16, h + .1), m, (s * (w / 2 + .07), -.04, 0), .04) for s in (-1, 1)]
+    wings = {}
     for s in (-1, 1):                                                  # je Fluegel: Rahmen, Sprossen, Holzfuellung, Klinke
         x, q = s * w / 4, w / 2 - .01
-        p += [box((.11, .09, h - .02), m, (x + t * (q / 2 - .055), -.02, 0), .03) for t in (-1, 1)]
-        p += [box((q, .09, .12), m, (x, -.02, z), .03) for z in (h / 2 - .07, -h / 2 + .10)] + [box((q - .1, .07, .06), m, (x, -.02, z), .02) for z in (.62, .02)]
-        p += [box((q - .1, .05, .56), m, (x, -.01, -h / 2 + .40), .02), box((q - .34, .07, .34), mat("wood_front", "E8C79C"), (x, -.02, -h / 2 + .40), .03), box((q - .1, .09, .09), m, (x, -.02, -h / 2 + .70), .03)]
-        p += [tube([(s * .055, -.07, -.16), (s * .055, -.13, -.16), (s * .17, -.13, -.16)], .018, mat("metal_gold", "F2BC4B"))]
+        wing = [box((.11, .09, h - .02), m, (x + t * (q / 2 - .055), -.02, 0), .03) for t in (-1, 1)]
+        wing += [box((q, .09, .12), m, (x, -.02, z), .03) for z in (h / 2 - .07, -h / 2 + .10)] + [box((q - .1, .07, .06), m, (x, -.02, z), .02) for z in (.62, .02)]
+        wing += [box((q - .1, .05, .56), m, (x, -.01, -h / 2 + .40), .02), box((q - .34, .07, .34), mat("wood_front", "E8C79C"), (x, -.02, -h / 2 + .40), .03), box((q - .1, .09, .09), m, (x, -.02, -h / 2 + .70), .03)]
+        wing += [tube([(s * .055, -.07, -.16), (s * .055, -.13, -.16), (s * .17, -.13, -.16)], .018, mat("metal_gold", "F2BC4B"))]
+        wings["wing_left" if s < 0 else "wing_right"] = wing
         for i in range(5):                                             # Vorhang, mit Band zur Seite gerafft
             a, tie = s * (w / 2 + .46 - i * .085), s * (w / 2 + .40 - i * .03)
             p.append(tube([(a, -.2, h / 2 + .30), (a, -.21, h / 2 - .2), (tie, -.21, -.10), (a + s * .02, -.21, -h / 2 + .5), (a + s * .03, -.21, -h / 2 + .06)], [.055, .06, .042, .06, .07], c, n=10, k=4))
         p.append(tube([(s * (w / 2 + .46), -.23, -.12), (s * (w / 2 + .32), -.29, -.10), (s * (w / 2 + .2), -.23, -.12)], .022, mat("fabric_tie", "F2B661")))
         p.append(ball(.09, mat("wood_leg", DARK), (s * (w / 2 + .56), -.2, h / 2 + .3), n=(14, 10)))
-    return p + [tube([(-w / 2 - .53, -.2, h / 2 + .3), (w / 2 + .53, -.2, h / 2 + .3)], .028, mat("wood_leg", DARK), k=2)]
+    p.append(tube([(-w / 2 - .53, -.2, h / 2 + .3), (w / 2 + .53, -.2, h / 2 + .3)], .028, mat("wood_leg", DARK), k=2))
+    return {"garden_door": p, **wings}
 
 
 def wall_clock():

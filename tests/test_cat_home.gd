@@ -304,6 +304,8 @@ func _test_neighbours() -> void:
 			inside = inside and _is_inside(home)
 		_check(why == "" and frames > 0 and pair.value > value and inside, "Begegnung mit %s, jeder bleibt bei sich (%.1f) %s" % [other, pair.value, why])
 	print("Drei Minuten fuer sich")
+	# In den Garten geht sie hier nicht; das prueft test_garden.gd
+	home.brain.find(^"Stroll")._quiet_until = 1e6
 	var inside := true
 	var others := true
 	var high := 0

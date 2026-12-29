@@ -27,6 +27,10 @@ var posts: Array[Furnishing.Placed] = []
 ## Gitterseiten (Voliere); wer davor steht, schaut hindurch: SeeThrough blendet die Seiten zur Kamera hin aus.
 var screens: Array[Furnishing.Placed] = []
 
+## Das Tier ist draussen unterwegs (Outing). Dann liegt dieser Knoten ueber der ganzen Welt, nur in seinen Metern, und
+## die Einrichtung wird gegengerechnet, damit sie stehen bleibt; so wie beim Freiflug der Voliere.
+var roams := false
+
 var _bedding: BeddingData
 var _floor: Node3D
 var _floor_materials: Array[StandardMaterial3D] = []
@@ -102,9 +106,35 @@ func piece_in_room() -> Furnishing.Placed:
 
 
 func _follow_piece() -> void:
-	var piece := piece_in_room()
-	if piece != null:
-		transform = piece.node.transform * Transform3D(Basis.from_scale(Vector3.ONE * scale_in_room), Vector3.UP * floor_height)
+	if piece_in_room() == null:
+		return
+	transform = Transform3D(Basis.from_scale(Vector3.ONE * scale_in_room), Vector3.ZERO) if roams else corner_frame()
+	var back := transform.affine_inverse() * corner_frame() if roams else Transform3D.IDENTITY
+	for part: Node3D in [furnishing, _floor]:
+		if part != null:
+			part.transform = back
+
+
+## Lage der Ecke im Wohnzimmer.
+func corner_frame() -> Transform3D:
+	return piece_in_room().node.transform * Transform3D(Basis.from_scale(Vector3.ONE * scale_in_room), Vector3.UP * floor_height)
+
+
+## Wechselt die Koordinaten, ohne dass sich das Tier sichtbar bewegt.
+func set_roaming(new_roams: bool) -> void:
+	var pose := pet.model.global_transform
+	roams = new_roams
+	_follow_piece()
+	pet.model.global_transform = pose
+	pet.model.transform = Transform3D(Basis(Vector3.UP, pet.model.rotation.y), pet.model.position)
+
+
+func is_away() -> bool:
+	return roams
+
+
+func anchor() -> Node3D:
+	return piece_in_room().node if roams else self
 
 
 # --- Groessen --------------------------------------------------------------------------------------------------------
@@ -218,7 +248,7 @@ func looks_through(screen: Furnishing.Placed, eye: Vector3) -> bool:
 func _on_furniture_changed() -> void:
 	super()
 	# Steht das Tier jetzt mitten in einem Moebel, rueckt es daneben
-	if brain.current != null and not pet.walker.is_perched() and not map.is_free(pet.spot()) and map.door_of(pet.spot()) == Vector2.INF:
+	if brain.current != null and not is_away() and not pet.walker.is_perched() and not map.is_free(pet.spot()) and map.door_of(pet.spot()) == Vector2.INF:
 		pet.place(map.nearest_free(pet.spot()), pet.model.rotation.y)
 		brain.interrupt()
 

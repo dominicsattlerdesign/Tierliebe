@@ -19,6 +19,8 @@ const FOLDER := "res://game/data/meetings"
 ## Nur bei so vertrauten Tieren.
 @export_range(0.0, 100.0, 1.0) var from_value := 0.0
 @export_range(0.0, 100.0, 1.0) var to_value := 100.0
+## Nur, wenn sich beide im Garten treffen.
+@export var outdoors_only := false
 ## Wie oft sie im Vergleich zu anderen drankommt.
 @export var weight := 1.0
 ## So viel waechst die Freundschaft.
@@ -57,12 +59,12 @@ func _match(a: StringName, b: StringName) -> int:
 
 
 ## Alles, was dieses Paar gerade erleben kann. Eigens fuer sie Gemachtes geht vor.
-static func for_pair(a: StringName, b: StringName, value: float) -> Array[MeetingData]:
+static func for_pair(a: StringName, b: StringName, value: float, outdoors := false) -> Array[MeetingData]:
 	var best := 0
 	var found: Array[MeetingData] = []
 	for data in all():
 		var fit := data.suits(a, b)
-		if fit == 0 or value < data.from_value or value > data.to_value:
+		if fit == 0 or data.outdoors_only and not outdoors or value < data.from_value or value > data.to_value:
 			continue
 		if fit > best:
 			best = fit

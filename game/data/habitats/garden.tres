@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="HabitatData" format=3]
+
+[ext_resource type="Script" path="res://game/data/habitat_data.gd" id="1"]
+[ext_resource type="Resource" path="res://game/data/habitats/garden_view.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"garden"
+title = "Garten"
+categories = Array[int]([5, 7, 9, 0, 13, 12, 3])
+placeable = Array[int]([5, 7, 9, 0, 13, 12])
+start_items = Dictionary[StringName, int]({&"garden_bench": 1, &"garden_flowerbox": 1, &"garden_ball": 1})
+start_layout = Array[Array]([["garden_bench", -3.6, -6.6, 12.0], ["garden_flowerbox", 0.6, 8.2, 180.0]])
+view = ExtResource("2")
+words = Dictionary[StringName, String]({&"standing": "Steht im Garten", &"in_use": "Im Garten"})

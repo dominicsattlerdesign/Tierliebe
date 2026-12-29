@@ -3,6 +3,8 @@ extends PetActivity
 
 var _quiet_until := 25.0
 var _clock := 0.0
+## Gerade mitten im Tunnel; dann laeuft es erst zu Ende.
+var _is_inside := false
 
 
 func _process(delta: float) -> void:
@@ -15,7 +17,12 @@ func wish() -> float:
 	return 0.18
 
 
+func can_be_interrupted() -> bool:
+	return not _is_inside
+
+
 func run() -> void:
+	_is_inside = false
 	_quiet_until = _clock + 45.0
 	var tunnels := world.furnishing.usable(&"tunnel")
 	if tunnels.is_empty():
@@ -28,9 +35,12 @@ func run() -> void:
 		return
 	if not await walk_to(enter, PetWalker.yaw_to(enter, tunnel.spot), true):
 		return
-	if randf() < 0.5 and not await perform(&"sniff"):
+	if randf() < 0.5 and pet.life.player.has_animation(&"sniff") and not await perform(&"sniff"):
 		return
-	if not await walk_to(leave, NAN, false, false, true):
+	_is_inside = true
+	var through := await walk_to(leave, NAN, false, false, true)
+	_is_inside = false
+	if not through:
 		return
 	for need in tunnel.data.effects:
 		needs.add(need, tunnel.data.effects[need])

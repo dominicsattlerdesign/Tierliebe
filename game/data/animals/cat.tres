@@ -127,6 +127,7 @@ scene_path = "res://animals/cat/cat.tscn"
 skeleton_path = NodePath("Model/cat_rig/Skeleton3D")
 fur_path = NodePath("BodyFur")
 climbs = true
+goes_out = true
 walk_radius = 0.44
 touch_zones = Dictionary[StringName, float]({&"head": 0.28, &"nod": 0.27, &"neck": 0.2, &"chest": 0.2, &"spine": 0.19, &"hips": 0.19, &"tail_02": 0.12, &"tail_03": 0.14, &"tail_04": 0.16, &"tail_05": 0.17, &"tail_06": 0.17})
 head_zones = Array[StringName]([&"head", &"nod"])

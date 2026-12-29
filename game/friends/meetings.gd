@@ -96,7 +96,7 @@ func _pick() -> Relationships.Pair:
 	var fitting: Array[Relationships.Pair] = []
 	var weights: PackedFloat32Array = []
 	for pair in relationships.pairs():
-		if is_free(home_of(pair.a)) and is_free(home_of(pair.b)):
+		if home_of(pair.a).is_outside() == home_of(pair.b).is_outside() and is_free(home_of(pair.a)) and is_free(home_of(pair.b)):
 			fitting.append(pair)
 			# Wer sich mag, sucht sich oefter; reihum kommen trotzdem alle dran
 			# Wer im selben Becken lebt, sieht sich ohnehin staendig
@@ -119,7 +119,8 @@ func bring_together(a: StringName, b: StringName) -> String:
 
 
 func _begin(pair: Relationships.Pair, wished := false) -> void:
-	var data := _choose(pair)
+	var outdoors := _meets_outdoors(home_of(pair.a), home_of(pair.b))
+	var data := _choose(pair, outdoors)
 	if data == null:
 		return
 	var meeting := Meeting.new()
@@ -134,6 +135,9 @@ func _begin(pair: Relationships.Pair, wished := false) -> void:
 		in_order = randf() < 0.5
 	meeting.a = first if in_order else second
 	meeting.b = second if in_order else first
+	meeting.outdoors = outdoors
+	if outdoors:
+		meeting.middle = _meadow_between(meeting.a, meeting.b)
 	current = meeting
 	_last = pair
 	meeting.ended.connect(_on_ended.bind(meeting), CONNECT_ONE_SHOT)
@@ -143,8 +147,30 @@ func _begin(pair: Relationships.Pair, wished := false) -> void:
 		home.brain.request(^"Meet")
 
 
-func _choose(pair: Relationships.Pair) -> MeetingData:
-	var fitting := MeetingData.for_pair(home_of(pair.a).animal.id, home_of(pair.b).animal.id, pair.value)
+## Ist eins im Garten und darf das andere auch hinaus, treffen sie sich dort; sonst drinnen.
+func _meets_outdoors(a: PetHome, b: PetHome) -> bool:
+	return a.outing != null and b.outing != null and (a.is_outside() or b.is_outside())
+
+
+## Ein freier Platz auf der Wiese, moeglichst mitten zwischen beiden.
+func _meadow_between(a: PetHome, b: PetHome) -> Vector3:
+	var out := [a, b].filter(func(one: PetHome) -> bool: return one.is_outside())
+	var middle: Vector3 = out.reduce(func(sum: Vector3, one: PetHome) -> Vector3: return sum + one.pet.model.global_position, Vector3.ZERO) / out.size()
+	var map := a.outing.map
+	var free := func(at: Vector2) -> bool:
+		return [-0.9, 0.0, 0.9].all(func(side: float) -> bool: return map.is_free((at + Vector2(side, 0)) / a.outing.zoom))
+	var best := Vector2(Garden.CENTER.x, Garden.CENTER.z)
+	var least := INF
+	for spot: Vector2 in GardenLayout.SUN:
+		var at := spot + Vector2(Garden.CENTER.x, Garden.CENTER.z)
+		if at.distance_to(Vector2(middle.x, middle.z)) < least and free.call(at):
+			least = at.distance_to(Vector2(middle.x, middle.z))
+			best = at
+	return Vector3(best.x, 0.0, best.y)
+
+
+func _choose(pair: Relationships.Pair, outdoors := false) -> MeetingData:
+	var fitting := MeetingData.for_pair(home_of(pair.a).animal.id, home_of(pair.b).animal.id, pair.value, outdoors)
 	if fitting.is_empty():
 		return null
 	var weights := PackedFloat32Array(fitting.map(func(data: MeetingData) -> float: return data.weight))

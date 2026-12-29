@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/garden/garden_station.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/garden_station.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"garden_station"
+title = "Futterstelle"
+description = "Ein Napf unter einem kleinen Dach. So fressen alle auch draußen."
+category = 0
+price = 70
+icon = ExtResource("3")
+habitat = &"garden"
+model = ExtResource("2")
+footprint = Vector2(0.95, 0.95)
+role = &"food_bowl"
+optional = true
+effects = Dictionary[StringName, float]({&"joy": 3.0})

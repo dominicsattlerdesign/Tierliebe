@@ -17,6 +17,9 @@ const PICTURES: Dictionary[StringName, Array] = {
 	&"Right": [["picture", Vector2(-1.75, 2.25)], ["picture_heart", Vector2(-0.55, 2.25)]],
 }
 
+## Die Fluegel der Gartentuer; setzt der Raum vor dem Einhaengen.
+var door := SwingDoor.new()
+
 @export var size := Vector2(15.0, 11.0)
 ## Bis etwas anderes ausgesucht ist.
 @export var wallpaper: SurfaceData = preload("res://game/data/items/wall_stripes.tres")
@@ -32,6 +35,8 @@ var taken: Array = []
 
 
 func _ready() -> void:
+	door.name = "GardenDoor"
+	add_child(door)
 	# Rueckwand mit Fenster, links, rechts, vorn; jede in eigenen Koordinaten: X nach rechts, Z in den Raum
 	_wall("Back", Vector3(0, 0, -size.y / 2), 0.0, size.x)
 	_wall("Left", Vector3(-size.x / 2, 0, 0), 90.0, size.y)
@@ -97,6 +102,11 @@ func _hang(wall: Node3D, model: String, at: Vector2) -> void:
 		for mesh in PropLook.meshes(node):
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	wall.add_child(node)
+	if model == "garden_door":
+		door.add(node)
+		var view := DoorView.garden()
+		view.position.x = at.x
+		wall.add_child(view)
 	var box := PropLook.bounds(node)
 	var middle := wall.transform * Vector3(at.x + box.get_center().x, 0.0, 0.2)
 	taken.append([Vector2(middle.x, middle.z), Vector2(box.size.x + 0.06, 0.4), wall.rotation.y, at.y + box.position.y, at.y + box.end.y])
@@ -113,29 +123,16 @@ func _wall(wall_name: String, at: Vector3, degrees: float, width: float) -> Node
 	return wall
 
 
-## Eine kleine Winterlandschaft vor den Fenstern dieser Wand. Sie steht dicht dahinter und endet knapp ueber den
-## Fenstern, damit man sie von oben nicht ueber die Wand hinweg sieht.
+## Der Garten vor den Fenstern dieser Wand, gemalt. Er steht dicht dahinter und endet knapp ueber den Fenstern, damit
+## man ihn von oben nicht ueber die Wand hinweg sieht. Hinter der Gartentuer ist er offen (DoorView).
 func _outside(wall: Node3D, width: float) -> void:
-	const TOP := 3.35
 	var view := MeshSketch.new()
-	var half := width / 2.0 - 0.05
-	view.gradient(-half, half, -0.3, TOP, -0.62, Color("fbeedd"), Color("8fc6ea"))
-	var x := -half + 1.0
-	var k := 0
-	while x < half:
-		view.hill(Vector2(x, 1.25 + 0.2 * (k % 2)), 1.7 + 0.25 * (k % 3), -0.6 + 0.01 * (k % 2), -0.3, Vector2(-half, half), Color("cfe3f0") if k % 2 else Color("dcebf5"))
-		x += 1.9
-		k += 1
-	view.quad(-half, half, -0.3, 1.0, -0.57, Color("f4f9fd"))
-	x = -half + 0.4
-	k = 0
-	while x < half - 0.3:
-		var foot := 0.8 + 0.18 * sin(k * 2.1)
-		var tall := 0.8 + 0.25 * sin(k * 1.3)
-		for ring in 3:
-			view.triangle(Vector2(x, foot + (0.1 + ring * 0.2) * tall), (0.27 - ring * 0.055) * tall, 0.36 * tall, -0.55 + ring * 0.01, Color("6fa99a").lightened(0.12 * ring))
-		x += 0.6 + 0.7 * absf(sin(k * 1.7))
-		k += 1
+	var from := -width / 2.0 + 0.05
+	for entry: Array in OPENINGS[wall.name]:
+		if entry[0] == "garden_door":
+			_meadow(view, from, entry[1].x - DoorView.HALF)
+			from = entry[1].x + DoorView.HALF
+	_meadow(view, from, width / 2.0 - 0.05)
 	# Die Wand hat eine Dicke: Enden und Oberkante verdecken die Landschaft von aussen und oben
 	const BACK := -0.66
 	for side: float in [-width / 2.0, width / 2.0]:
@@ -149,3 +146,30 @@ func _outside(wall: Node3D, width: float) -> void:
 	var mesh := view.build(material, false)
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	wall.add_child(mesh)
+
+
+## Himmel, Huegel, Wiese und runde Baeume zwischen zwei Stellen der Wand.
+func _meadow(view: MeshSketch, from: float, to: float) -> void:
+	const TOP := 3.35
+	var limit := Vector2(from, to)
+	view.gradient(from, to, -0.3, TOP, -0.62, Color("eaf6f4"), Color("8fcbe8"))
+	var x := from + 0.6
+	var k := 0
+	while x < to:
+		view.hill(Vector2(x, 1.15 + 0.2 * (k % 2)), 1.6 + 0.25 * (k % 3), -0.6 + 0.01 * (k % 2), -0.3, limit, Color("a5cf8e") if k % 2 else Color("b7d99d"))
+		x += 1.9
+		k += 1
+	view.quad(from, to, -0.3, 1.0, -0.57, Color("93c270"))
+	x = from + 0.45
+	k = 0
+	while x < to - 0.45:
+		var foot := 0.86 + 0.14 * sin(k * 2.1)
+		var tall := 0.8 + 0.25 * sin(k * 1.3)
+		var green := Color("74ad5c").lightened(0.1 * (k % 3))
+		view.quad(x - 0.035, x + 0.035, foot, foot + 0.4 * tall, -0.55, Color("9a6f4b"))
+		for ball: Array in [[0.0, 0.62, 0.27], [-0.17, 0.5, 0.19], [0.17, 0.52, 0.2]]:
+			view.hill(Vector2(x + ball[0] * tall, foot + (ball[1] + ball[2] * 0.55) * tall), ball[2] * tall, -0.545 + 0.003 * absf(ball[0]) * 10.0, foot, limit, green)
+		for bloom in 2:
+			view.hill(Vector2(x + 0.4 + 0.16 * bloom, foot - 0.02 - 0.05 * bloom), 0.03, -0.54, 0.0, limit, [Color("f28fb0"), Color("fbd35c"), Color("ffffff")][(k + bloom) % 3])
+		x += 0.75 + 0.7 * absf(sin(k * 1.7))
+		k += 1

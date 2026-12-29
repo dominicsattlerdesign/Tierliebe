@@ -53,7 +53,7 @@ func run() -> void:
 	if other == null:
 		return
 	pet.react(&"curious", 8.0)
-	pet.walker.go_near(home.to_local(other.pet.model.global_position))
+	pet.walker.go_near(home.meeting_point(other) if home.is_outside() else home.to_local(other.pet.model.global_position))
 	if not await pet.walker.finished or cancelled:
 		return
 	gaze.watch(other.pet)
@@ -101,7 +101,7 @@ func _is_interesting(other: PetHome) -> bool:
 
 
 func _is_there(other: PetHome) -> bool:
-	return is_instance_valid(other) and other.pet.life != null and other.pet.life.posture != &"sleep"
+	return is_instance_valid(other) and other.is_outside() == home.is_outside() and other.pet.life != null and other.pet.life.posture != &"sleep"
 
 
 func _spot_of(other: PetHome) -> Vector2:

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ToyData" format=3]
+
+[ext_resource type="Script" path="res://game/data/toy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/items/garden_bone.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/garden_bone.png" id="3"]
+[ext_resource type="Resource" path="res://game/data/styles/plush_arctic_fox.tres" id="s0"]
+[ext_resource type="Resource" path="res://game/data/styles/plush_cat.tres" id="s1"]
+[ext_resource type="Script" path="res://game/data/play_style.gd" id="s"]
+
+[resource]
+script = ExtResource("1")
+id = &"garden_bone"
+title = "Seilknochen"
+description = "Zum Ziehen, Tragen und Stupsen."
+category = 3
+price = 30
+model = ExtResource("2")
+icon = ExtResource("3")
+effects = Dictionary[StringName, float]({&"joy": 22.0, &"affection": 4.0})
+habitat = &"garden"
+kind = 2
+girth = 0.2
+hover = 0.0
+hint = "Seilknochen – Zieh ihn zu deinen Tieren."
+catch_text = ""
+styles = Dictionary[StringName, ExtResource("s")]({&"arctic_fox": ExtResource("s0"), &"cat": ExtResource("s1")})

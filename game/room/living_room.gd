@@ -44,6 +44,8 @@ var play := PlayTime.new()
 var deeds := Deeds.new()
 var coins := CoinBook.new()
 var tasks := DailyTasks.new()
+## Der Garten und der Weg dorthin.
+var outdoors := Outdoors.new()
 
 ## Im LookEditor ausgesucht, fuer das Tier, das gerade gekauft wird.
 var _wanted_look: Dictionary[StringName, StringName] = {}
@@ -77,7 +79,8 @@ func _ready() -> void:
 	furnishing.on_walls = shell.taken
 	home.connect_parts(rig.camera)
 	state.homes.append(home)
-	state.parts.merge({"furniture": furnishing, "feeding": feeding, "toys": toys, "sounds": sounds, "friends": friends.relationships, "deeds": deeds, "coin_book": coins, "tasks": tasks})
+	_open_garden()
+	state.parts.merge({"garden": outdoors.garden, "furniture": furnishing, "feeding": feeding, "toys": toys, "sounds": sounds, "friends": friends.relationships, "deeds": deeds, "coin_book": coins, "tasks": tasks})
 	state.shop.hindrance = _hindrance
 	add_child(loader)
 	guide.name = "ToyGuide"
@@ -128,6 +131,7 @@ func _ready() -> void:
 	feeding.rebuild()
 	pet.wear_collar(state.inventory.equipped(&"collar"))
 	pet.place(home.map.nearest_free(Vector2(-1.2, -0.6)), deg_to_rad(20.0))
+	outdoors.garden.furnish(state.inventory)
 	hud.hand.enclosure_tapped.connect(func(piece: Furnishing.Placed) -> void:
 		for other in homes:
 			if other is Enclosure and other.piece_in_room() == piece:
@@ -139,6 +143,7 @@ func _ready() -> void:
 	hud.visit_wanted.connect(visit)
 	_move_in(home)
 	visit(home)
+	hud.use_outdoors(outdoors)
 	rig.snap()
 	var pets := Catalog.in_category(ItemData.Category.PET, ItemPanel.PETS)
 	for item in pets:
@@ -154,6 +159,7 @@ func _ready() -> void:
 	_is_complete = true
 	tasks.start()
 	_read_ground()
+	_read_garden()
 	if asks_names:
 		for other in homes:
 			if not other.profile.named:
@@ -162,6 +168,33 @@ func _ready() -> void:
 		hud.names.finished.connect(_greet, CONNECT_ONE_SHOT)
 	else:
 		_greet()
+
+
+## Der Garten hinter der Tuer. Wer dort spielen darf, bekommt in _move_in seinen Ausgang.
+func _open_garden() -> void:
+	outdoors.rig = rig
+	outdoors.shell = shell
+	outdoors.door = shell.door
+	outdoors.environment = ($WorldEnvironment as WorldEnvironment).environment
+	outdoors.homes = homes
+	outdoors.visited = home
+	outdoors.visit = visit
+	outdoors.is_busy = func() -> bool: return hud.decorator.active or guide.is_holding() or hud.panel.visible or hud.names.visible or hud.looks.visible or friends.current != null and current in [friends.current.a, friends.current.b]
+	outdoors.setup()
+	add_child(outdoors)
+	see_through.outdoors = outdoors
+	furnishing.keep_clear.append([Garden.HERE, Vector2(1.5, 1.3)])
+	toys.garden = ToyGround.new()
+	toys.plays_outside = func() -> bool: return outdoors.is_shown
+	toys.is_outside = home.is_outside
+	toys.changed.connect(func() -> void: toys.lying.map(outdoors.show_toy))
+	outdoors.garden.furnishing.changed.connect(_read_garden)
+	outdoors.garden.furnishing.changed.connect(state.save_soon)
+
+
+func _read_garden() -> void:
+	toys.garden.read_garden(outdoors.garden.furnishing, Vector2(Garden.CENTER.x, Garden.CENTER.z), Garden.height_at)
+	toys.look_again()
 
 
 ## Wer was meldet, und wer dafuer Muenzen gibt.
@@ -207,7 +240,7 @@ func _upgrade(saved: Dictionary) -> Dictionary:
 
 func _process(_delta: float) -> void:
 	# Schatten reichen immer so weit, wie die Kamera gerade blickt
-	var reach := maxf(rig.view.shadow_distance, snappedf(rig.camera.position.z * 1.3 + 2.0, 1.0)) if rig.view == rig.room_view else rig.view.shadow_distance
+	var reach := maxf(rig.view.shadow_distance, snappedf(rig.camera.position.z * 1.3 + 2.0, 1.0)) if rig.view in [rig.room_view, Garden.HABITAT.view] else rig.view.shadow_distance
 	if not is_equal_approx(_key_light.directional_shadow_max_distance, reach):
 		_key_light.directional_shadow_max_distance = reach
 
@@ -228,11 +261,7 @@ func visit(wanted: PetHome) -> void:
 	hud.decorator.use_home(current)
 	see_through.pet = current.pet
 	see_through.enclosure = current.host() as Enclosure
-	if current.is_enclosure():
-		rig.enter(current)
-	else:
-		rig.target = current.pet.model
-		rig.leave()
+	outdoors.look_for(current)
 	if current.animal.nocturnal and not current.world.is_dusk_or_night():
 		hud.say("Tagsüber döst %s gern. Am Abend geht es richtig los!" % current.pet_name, 5.0)
 	visited.emit(current)
@@ -266,6 +295,7 @@ func _move_in(new_home: PetHome) -> void:
 	homes.append(new_home)
 	new_home.furniture_changed.connect(state.save_soon)
 	new_home.bond.grew.connect(state.save_soon.unbind(1))
+	outdoors.add(new_home, furnishing)
 	hud.add_home(new_home)
 	sounds.listen_to(new_home)
 	friends.add_home(new_home)
@@ -281,7 +311,7 @@ func _move_in(new_home: PetHome) -> void:
 
 ## Wie viele Stueck davon irgendwo stehen, im Zimmer und in allen Gehegen.
 func _count_placed(item: ItemData) -> int:
-	return homes.reduce(func(sum: int, other: PetHome) -> int: return sum + (other.furnishing.count(item.id) if other.host() == other else 0), 0)
+	return homes.reduce(func(sum: int, other: PetHome) -> int: return sum + (other.furnishing.count(item.id) if other.host() == other else 0), outdoors.garden.furnishing.count(item.id))
 
 
 ## Der Eintrag eines Tiers im Buch: das wievielte seiner Art (ab 0). Neue bekommen einen Namen, den noch keins hat.
@@ -395,6 +425,8 @@ func _hindrance(item: ItemData) -> String:
 			return aquarium.objection(animal) if aquarium != null else "Zuerst braucht es ein Aquarium. Das bringt der Goldfisch mit."
 		if habitat.find_piece(furnishing) == null and not _has_space(habitat):
 			return habitat.word(&"no_space")
+	elif item.habitat == Garden.HABITAT.id:
+		return ""
 	elif not homes.any(func(other: PetHome) -> bool: return item.fits_habitat(other.animal.habitat.id)):
 		return "Dafür brauchst du erst das passende Tier aus dem Tier-Shop."
 	elif item.made_for != &"" and not homes.any(func(other: PetHome) -> bool: return other.animal.habitat.id == item.made_for):
@@ -472,6 +504,17 @@ func _bring_together(a: StringName, b: StringName) -> void:
 		# Beide leben im selben Aquarium: dort zuschauen
 		visit(meeting.a)
 		hud.say(meeting.text(), 6.0)
+		return
+	if meeting.outdoors:
+		if not current in [meeting.a, meeting.b]:
+			visit(meeting.a)
+		outdoors.show(true)
+		rig.show_both(meeting.spot_of(meeting.a), meeting.spot_of(meeting.b))
+		hud.say(meeting.text(), 6.0)
+		await meeting.ended
+		if rig.free:
+			outdoors.look_for(current)
+			rig.reset_view()
 		return
 	visit(home)
 	var ends := [meeting.a, meeting.b].map(func(one: PetHome) -> Vector3:

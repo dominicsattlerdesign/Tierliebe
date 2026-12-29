@@ -35,6 +35,8 @@ var scene: PackedScene:
 @export var swims := false
 ## Kann fliegen (PetFlyer); auf dem Boden laeuft es kurze Strecken.
 @export var flies := false
+## Darf in den Garten (Outing).
+@export var goes_out := false
 ## Springt und klettert auf Moebel (PetClimber).
 @export var climbs := false
 ## Nur Schwimmer: so weit reicht der Koerper samt Flossen von der Mitte aus (links/rechts, unten/oben, Schwanz/Nase).

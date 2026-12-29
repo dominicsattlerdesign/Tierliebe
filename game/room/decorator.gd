@@ -45,9 +45,14 @@ func _ready() -> void:
 
 
 func use_home(home: PetHome) -> void:
-	active = false
 	_home = home
-	furnishing = home.furnishing
+	use(home.furnishing)
+
+
+## Richtet das hier ein, etwa den Garten.
+func use(which: Furnishing) -> void:
+	active = false
+	furnishing = which
 	global_transform = furnishing.global_transform
 
 
@@ -111,7 +116,7 @@ func drag(from: Vector3, direction: Vector3) -> void:
 	var at: Variant = _floor(from, direction)
 	if _dragging and at != null:
 		_wanted = furnishing.clamp_to_room(selected.data, ((at as Vector2) + _grab).snappedf(STEP), selected.yaw)
-		selected.node.position = Vector3(_wanted.x, furnishing.height_of(selected.data) + 0.04, _wanted.y)
+		selected.node.position = Vector3(_wanted.x, furnishing.height_of(selected.data) + furnishing.ground.call(_wanted) + 0.04, _wanted.y)
 		selected.node.rotation.y = furnishing.yaw_at(selected.data, _wanted, selected.yaw)
 		_show_ring()
 
@@ -181,7 +186,7 @@ func _drop() -> void:
 		_dragging = false
 		if not furnishing.move(selected, _wanted, selected.yaw):
 			said.emit("Da ist kein Platz.")
-			selected.node.position = Vector3(selected.spot.x, furnishing.height_of(selected.data), selected.spot.y)
+			selected.node.position = Vector3(selected.spot.x, furnishing.height_of(selected.data) + furnishing.ground.call(selected.spot), selected.spot.y)
 			selected.node.rotation.y = selected.yaw
 		else:
 			_check_use()
@@ -192,7 +197,7 @@ func _show_ring() -> void:
 	if selected != null:
 		var at := _wanted if _dragging else selected.spot
 		(_ring.mesh as BoxMesh).size = Vector3(selected.data.footprint.x + 0.12, 0.012, selected.data.footprint.y + 0.12)
-		_ring.position = Vector3(at.x, furnishing.height_of(selected.data) + (0.055 if selected.data.flat else 0.05), at.y)
+		_ring.position = Vector3(at.x, furnishing.height_of(selected.data) + furnishing.ground.call(at) + (0.055 if selected.data.flat else 0.05), at.y)
 		_ring.rotation.y = furnishing.yaw_at(selected.data, at, selected.yaw)
 		_ring_material.albedo_color = Color(0.45, 0.8, 0.55, 0.5) if furnishing.fits(selected.data, at, selected.yaw, selected) else Color(0.93, 0.42, 0.38, 0.55)
 

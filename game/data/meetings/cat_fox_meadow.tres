@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="MeetingData" format=3]
+
+[ext_resource type="Script" path="res://game/data/meeting_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cat_fox_meadow"
+animal_a = &"cat"
+animal_b = &"arctic_fox"
+from_value = 0.0
+to_value = 100.0
+outdoors_only = true
+weight = 2.0
+gain = 4.0
+steps_a = Array[String](["go", "look", "meet", "mood:warm", "wait:1.5", "clip:sniff", "sit", "wait:4"])
+steps_b = Array[String](["go", "look", "meet", "mood:warm", "wait:1", "sit", "wait:3", "clip:ear_twitch_L", "wait:2"])
+tells = "%a und %b treffen sich auf der Wiese."

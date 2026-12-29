@@ -176,12 +176,18 @@ func _process(delta: float) -> void:
 	var speed := life.current_speed() * life.player.speed_scale
 	if speed > 0.0 and not treadmill:
 		var next := _here() + Vector2(body.basis.z.x, body.basis.z.z) * speed * _fit * delta
-		if _phase == Phase.GO and not _straight:
-			var beside := room.stay_out(_here(), next, _goal)
-			if beside != next and life.heading_for() == &"run":
+		if _straight and _phase != Phase.IDLE:
+			next = room.keep_inside(next)
+		else:
+			# Auch wer mitten im Lauf anhaelt, bremst nicht in ein Moebel hinein
+			var goal := _goal if _phase != Phase.IDLE else Vector2.INF
+			var beside := room.stay_out(_here(), next, goal)
+			if _phase == Phase.GO and beside != next and life.heading_for() == &"run":
 				life.go_to(&"walk")
-			next = beside
-		next = room.keep_inside(next)
+			next = room.keep_inside(beside)
+			if next != beside and room.stay_out(_here(), next, goal) != next:
+				# Zwischen Moebel und Wand ist kein Platz
+				next = _here()
 		body.position.x = next.x
 		body.position.z = next.y
 	_follow_ground(delta)

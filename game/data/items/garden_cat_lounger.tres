@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FurnitureData" format=3]
+
+[ext_resource type="Script" path="res://game/data/furniture_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/models/garden/garden_cat_lounger.glb" id="2"]
+[ext_resource type="Texture2D" path="res://game/icons/garden_cat_lounger.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"garden_cat_lounger"
+title = "Katzenliege"
+description = "Eine kleine Hängematte für sonnige Tage."
+category = 7
+price = 75
+icon = ExtResource("3")
+habitat = &"garden"
+model = ExtResource("2")
+footprint = Vector2(1.3, 0.86)
+perches = Array[Vector3]([Vector3(0, 0.42, 0)])
+perches_flat = true
+role = &"climb"
+optional = true

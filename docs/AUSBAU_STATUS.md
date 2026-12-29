@@ -214,6 +214,26 @@ Der Bauplan mit allen sechs Phasen steht in [GARTEN_PLAN.md](GARTEN_PLAN.md).
 
 Geprüft mit `tests/test_world.gd`, `tests/test_cat_home.gd` (fünfter Teil) und allen früheren Prüfungen. Auf dem Handy nicht gemessen.
 
+### Phase 2: Garten (Prototyp 39)
+
+![Fuchs und Katze im Garten](bilder/garten.png)
+
+![Treffen auf der Wiese](bilder/garten_treffen.png)
+
+- **Garten hinter der Gartentür:** Wiese mit Hügel, Wege, Beete, Büsche, Bäume, Holzzaun, Teich und Schmetterlinge; sonnige und
+  schattige Plätze. Der Knopf „Garten/Haus“ oder ein Tipp auf die Tür wechselt, die Kamera fährt durch die Tür
+- **Fuchs und Katze gehen hinaus und kommen zurück**, auf Ruf oder selten von selbst, immer durch die Tür. Steht etwas davor, bleiben sie
+  da und das Spiel sagt es
+- **Was sie draußen tun:** Blumen anschauen, auf der Wiese liegen, Schmetterlingen folgen, toben, am Teich trinken, zusammen spielen
+- **Einrichten:** 21 Sachen im Shop, darunter Hundehütte, Kletterstämme, Kratzstamm, Tunnel, Tränke, Futterstelle, Bank und Pflanzen.
+  Bank, Blumenkasten und Gartenball sind von Anfang an da
+- **Spielzeug:** Gartenball und Knochen gehören in den Garten; was draußen liegt, bleibt dort
+- **Gemeinsam:** Münzen, Inventar, Freundschaften, Namen und Speichern. Alte Spielstände bekommen den Garten dazu
+- **Behoben:** Tiere bremsen beim Spielen nicht mehr in ein Möbel hinein, und niemand dreht mehr mitten im Tunnel um
+- **Unverändert:** alle Tiermodelle und Animationen
+
+Geprüft mit `tests/test_garden.gd` (fünf Teile) und allen früheren Prüfungen. Auf dem Handy nicht gemessen.
+
 ## Architektur in Kürze
 
 | Teil | Wie es weitergeht |
@@ -228,4 +248,6 @@ Geprüft mit `tests/test_world.gd`, `tests/test_cat_home.gd` (fünfter Teil) und
 | `PlayTime`, `ChaseToy`, `ChaseInWater` | wer etwas entdeckt und Lust hat; was es dann tut |
 | `LookPart`, `PetLook`, `LookEditor` | Aussehen: was man aussuchen kann, wie es ans Modell kommt, das Fenster dazu |
 | `WorldMap`, `Doorway` | mehrere Bereiche mit Türen; für die Tiere eine gewöhnliche `RoomMap` |
+| `Outdoors`, `Outing`, `Garden` | welcher Bereich zu sehen ist; wie ein Tier hinausgeht (`AnimalData.goes_out`); Landschaft und Einrichtung |
+| `OutdoorActivity` | was Tiere im Garten tun, für jede Tierart dasselbe |
 | `Deeds`, `CoinBook`, `DailyTasks` | was geschah, was es wert ist (einzige Stelle, die Münzen verdienen lässt), Tagesaufgaben |

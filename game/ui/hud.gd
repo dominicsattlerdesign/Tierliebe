@@ -36,6 +36,7 @@ const AT_HOME: Array[StringName] = [&"feed", &"drink", &"toys", &"swing", &"slee
 
 var home: PetHome
 var care: Care
+var outdoors: Outdoors
 var tray := ItemTray.new()
 var panel := ItemPanel.new()
 var friends := FriendsPanel.new()
@@ -185,7 +186,7 @@ func use_home(new_home: PetHome) -> void:
 		_toggle_decorating()
 	home = new_home
 	care = home.care
-	tray.habitat = home.animal.habitat.id
+	tray.habitat = habitat().id
 	for child in _needs_row.get_children():
 		_needs_row.remove_child(child)
 		child.queue_free()
@@ -205,6 +206,45 @@ func use_home(new_home: PetHome) -> void:
 	_show_pets()
 
 
+## Was man hier aufstellt und kauft: im Garten alles fuer den Garten, sonst das Zuhause des Tiers.
+func habitat() -> HabitatData:
+	return Garden.HABITAT if outdoors != null and outdoors.is_shown else home.animal.habitat
+
+
+## Verbindet den Knopf zwischen Haus und Garten.
+func use_outdoors(which: Outdoors) -> void:
+	outdoors = which
+	hand.outdoors = which
+	outdoors.said.connect(say.bind(4.0))
+	outdoors.changed.connect(func(_out: bool) -> void:
+		_close_tray()
+		if decorator.active:
+			_toggle_decorating()
+		_show_pets()
+		_show_place())
+	outdoors.arrived.connect(func(who: PetHome) -> void:
+		if home == who and _after_home != &"" and not decorator.active:
+			_care_pressed(_after_home))
+	_show_place()
+
+
+## Der Knopf sagt, wohin es geht.
+func _show_place() -> void:
+	var out := outdoors.is_shown
+	_buttons[&"place_garden"].icon = UiLook.icon("place_house" if out else "place_garden")
+	_buttons[&"place_garden"].text = "Haus" if out else "Garten"
+	decorator.use(outdoors.garden.furnishing if out else home.furnishing)
+
+
+func _change_place() -> void:
+	if _guide != null:
+		_guide.finish()
+	if home is Aviary and home.wants_out and not outdoors.is_shown:
+		home.call_home()
+	outdoors.go(not outdoors.is_shown)
+	say("Ab in den Garten!" if outdoors.is_shown else "Zurück ins Haus!", 2.0)
+
+
 ## Knoepfe zum Wechseln, sobald es mehr als ein Tier gibt.
 func _show_pets() -> void:
 	for row: HBoxContainer in [_pets_row, _mates_row]:
@@ -221,7 +261,7 @@ func _show_pets() -> void:
 	for other in _homes:
 		if other.host() == other:
 			_pets_row.add_child(_pet_button(other, 76, home != null and home.host() == other))
-	if home != null and home.is_enclosure():
+	if home != null and home.is_enclosure() and not (outdoors != null and outdoors.is_shown):
 		var back := Button.new()
 		back.text = "Zurück"
 		back.custom_minimum_size = Vector2(120, 60)
@@ -351,7 +391,7 @@ func _build_side() -> void:
 	money.add_child(_coins)
 	top.add_child(money.get_parent())
 	for entry: Array in [["bag", "Shop", func() -> void: _open_panel(true)], ["chest", "Meine Sachen", func() -> void: _open_panel(false)],
-			["friends", "Freunde", _open_friends], ["tasks", "Aufgaben", _open_tasks], ["sofa", "Einrichten", _toggle_decorating]]:
+			["friends", "Freunde", _open_friends], ["tasks", "Aufgaben", _open_tasks], ["sofa", "Einrichten", _toggle_decorating], ["place_garden", "Garten", _change_place]]:
 		var button := _round_button(entry[0], entry[1], 76)
 		button.size_flags_horizontal = Control.SIZE_SHRINK_END
 		button.pressed.connect(entry[2])
@@ -391,7 +431,7 @@ func _build_bottom() -> void:
 	tray.picked.connect(_pick)
 	tray.shop_wanted.connect(func(category: ItemData.Category) -> void:
 		_close_tray()
-		panel.open(true, category, home.animal.habitat.id))
+		panel.open(true, category, tray.habitat))
 	bottom.add_child(tray)
 	_care_bar = HBoxContainer.new()
 	_care_bar.add_theme_constant_override("separation", 10)
@@ -559,9 +599,22 @@ func _show_flight() -> void:
 
 func _care_pressed(what: StringName) -> void:
 	_after_home = &""
+	if outdoors != null and home.outing != null:
+		if not outdoors.is_with(home) and not home.outing.is_on_its_way():
+			outdoors.look_for(home)
+		if home.outing.is_on_its_way() and what in AT_HOME or what == &"feed" and home.is_outside() and not home.outing.feeding.has_bowl():
+			_close_tray()
+			if care.is_fast_asleep():
+				say("Psst, %s schläft noch." % home.pet_name)
+				return
+			_after_home = what
+			if not home.outing.is_on_its_way():
+				outdoors.go(false)
+				say("%s kommt zum Fressen ins Haus. Mit einer Futterstelle geht es auch im Garten." % home.pet_name, 5.0)
+			return
 	if home is Aviary and what in AT_HOME and home.wants_out and not (what == &"swing" and home.is_out and home.surroundings().find_role(&"swing") != null):
 		home.call_home()
-	if what in AT_HOME and home.is_away() and not (what == &"swing" and home.wants_out):
+	if what in AT_HOME and home is Aviary and home.is_away() and not (what == &"swing" and home.wants_out):
 		_close_tray()
 		_after_home = what
 		return
@@ -578,7 +631,7 @@ func _care_pressed(what: StringName) -> void:
 			_close_tray()
 			rig.set_close(true)
 			say(home.animal.habitat.word(&"stroke") % care.pet_name)
-			if not care.brain.is_doing(^"Enjoy") and not care.is_asleep() and not home.is_away():
+			if not care.brain.is_doing(^"Enjoy") and not care.is_asleep() and (not home.is_away() or home.outing != null):
 				care.call_to_player()
 		&"watch":
 			_close_tray()
@@ -621,6 +674,8 @@ func _open_tray(what: StringName) -> void:
 	var was_open := tray.visible and tray.categories == [category]
 	_close_tray()
 	if not was_open:
+		# Futter und Pflege gehoeren zum Tier, Spielzeug zum Ort
+		tray.habitat = habitat().id if what == &"play" else home.animal.habitat.id
 		tray.amount_of = func(item: ItemData) -> int: return state.inventory.count(item.id)
 		tray.for_playing = true
 		tray.open([category])
@@ -633,7 +688,7 @@ func _close_tray() -> void:
 
 func _pick(item: ItemData) -> void:
 	if decorator.active:
-		decorator.bring(item as FurnitureData, Vector2.ZERO if home.is_enclosure() else Vector2(rig.position.x, rig.position.z))
+		decorator.bring(item as FurnitureData, Vector2.ZERO if home.is_enclosure() and not outdoors.is_shown else Vector2(rig.position.x, rig.position.z) - (Vector2(Garden.CENTER.x, Garden.CENTER.z) if outdoors.is_shown else Vector2.ZERO))
 		tray.refresh.call_deferred()
 	elif item is BeddingData:
 		_close_tray()
@@ -661,7 +716,7 @@ func _open_panel(selling: bool) -> void:
 	_close_tray()
 	if decorator.active:
 		_toggle_decorating()
-	panel.open(selling, home.animal.habitat.categories[0] if panel.habitat != home.animal.habitat.id else panel.category, home.animal.habitat.id)
+	panel.open(selling, habitat().categories[0] if panel.habitat != habitat().id else panel.category, habitat().id)
 
 
 func _open_friends() -> void:
@@ -674,7 +729,13 @@ func _open_friends() -> void:
 
 func _use_from_inventory(item: ItemData) -> void:
 	panel.close()
-	if not item.fits_habitat(home.animal.habitat.id):
+	var for_garden := item.habitat == Garden.HABITAT.id
+	if for_garden:
+		if not outdoors.is_shown:
+			outdoors.go(true)
+	elif item is FurnitureData and outdoors.is_shown:
+		outdoors.show(false)
+	if not for_garden and not item.fits_habitat(home.animal.habitat.id):
 		for other in _homes:
 			if item.fits_habitat(other.animal.habitat.id):
 				visit_wanted.emit(other)
@@ -693,8 +754,11 @@ func _use_from_inventory(item: ItemData) -> void:
 func _toggle_decorating() -> void:
 	_close_tray()
 	# Fliegt der Vogel frei, richtet man das Zimmer ein, in dem er ist
-	if home.is_away() and not decorator.active:
+	if home is Aviary and home.is_away() and not decorator.active:
 		visit_wanted.emit(_homes[0])
+	if home.outing != null and not decorator.active and not outdoors.is_shown:
+		# Seine Ecke richtet man auch ein, wenn es gerade unterwegs ist
+		outdoors.show_corner(home)
 	decorator.active = not decorator.active
 	_care_bar.visible = not decorator.active
 	_decor_bar.visible = decorator.active
@@ -702,11 +766,14 @@ func _toggle_decorating() -> void:
 	if decorator.active:
 		tray.amount_of = decorator.in_storage
 		tray.for_playing = false
-		tray.open(home.animal.habitat.placeable)
+		tray.habitat = habitat().id
+		tray.open(habitat().placeable)
 		rig.show_decorating()
 		say("Tippe etwas an und zieh es an seinen Platz. Die Pfeile zeigen, von welcher Seite es benutzt wird.", 6.0)
 	else:
 		rig.reset_view()
+		if outdoors != null:
+			outdoors.look_again(home)
 		state.save_soon()
 
 

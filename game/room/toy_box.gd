@@ -13,12 +13,18 @@ const MOST := 5
 
 var map: RoomMap
 var ground := ToyGround.new()
+## Der Boden im Garten; null = es gibt keinen.
+var garden: ToyGround
+## Spielt das Kind gerade draussen, und ist das Tier aus dem Wohnzimmer dort?
+var plays_outside: Callable = func() -> bool: return false
+var is_outside: Callable = func() -> bool: return false
 var lying: Array[LooseToy] = []
 ## Zuletzt geworfen oder abgelegt, und zwar dort, wo der Fuchs hinkommt.
 var latest: LooseToy:
 	get:
+		var here := garden if is_outside.call() else ground
 		for i in range(lying.size() - 1, -1, -1):
-			if not lying[i].in_hand and lying[i].nest() == null and ground.enclosure_at(lying[i].spot()) == null:
+			if not lying[i].in_hand and lying[i].ground == here and ground.enclosure_at(lying[i].spot()) == null:
 				return lying[i]
 		return null
 var item: ItemData:
@@ -47,8 +53,10 @@ func read_home(home: Enclosure) -> void:
 
 ## Wo dieses Spielzeug hingehoert; null = das Tier dazu gibt es (noch) nicht.
 func ground_for(which: ItemData) -> ToyGround:
+	if which is ToyData and which.habitat == Garden.HABITAT.id:
+		return garden
 	if which == null or not which is ToyData or which.habitat in [ItemData.ANYWHERE, &"living_room"]:
-		return ground
+		return garden if garden != null and which is ToyData and which.habitat == ItemData.ANYWHERE and plays_outside.call() else ground
 	if _inside.has(visited) and visited.animal.habitat.id == which.habitat:
 		return _inside[visited]
 	for home in _inside:
@@ -60,6 +68,8 @@ func ground_for(which: ItemData) -> ToyGround:
 ## Wo etwas aus dem Spielstand lag; null = das Zuhause steht noch nicht.
 func _ground_of(entry: Dictionary) -> ToyGround:
 	var which := Catalog.find(StringName(str(entry.id)))
+	if entry.get("place") == "garden":
+		return garden
 	if not entry.has("home"):
 		return ground_for(which)
 	for home in _inside:
@@ -158,6 +168,8 @@ func to_save() -> Dictionary:
 		var entry := {"id": String(toy.item.id), "x": snappedf(toy.position.x, 0.001), "z": snappedf(toy.position.z, 0.001), "yaw": snappedf(rad_to_deg(toy.rotation.y), 0.1)}
 		if toy.nest() != null:
 			entry["home"] = String(toy.nest().id)
+		elif toy.ground == garden:
+			entry["place"] = "garden"
 		return entry)}
 
 
@@ -179,4 +191,5 @@ func from_save(saved: Dictionary) -> void:
 func _put_back(entry: Dictionary) -> void:
 	var toy := bring(Catalog.find(StringName(str(entry.id))), Vector3.ZERO, _ground_of(entry))
 	toy.rotation.y = deg_to_rad(float(entry.get("yaw", 0.0)))
-	toy.position = Vector3(float(entry.get("x", 0.0)), toy.rest_height(), float(entry.get("z", 0.0)))
+	toy.position = Vector3(float(entry.get("x", 0.0)), 0.0, float(entry.get("z", 0.0)))
+	toy.position.y = toy.ground.base_at(toy.spot()) + toy.rest_height()
