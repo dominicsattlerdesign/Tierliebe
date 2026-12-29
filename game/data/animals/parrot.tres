@@ -13,6 +13,7 @@ script = ExtResource("1")
 id = &"parrot"
 title = "Papagei"
 nickname = "Coco"
+name_ideas = Array[String](["Coco", "Kiki", "Rio", "Polly", "Mango", "Paco", "Lori"])
 habitat = ExtResource("3")
 portrait = ExtResource("4")
 button_icons = Dictionary[StringName, Texture2D]({&"feed": ExtResource("5"), &"brush": ExtResource("6"), &"toys": ExtResource("7")})

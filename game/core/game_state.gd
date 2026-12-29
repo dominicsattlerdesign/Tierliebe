@@ -24,6 +24,10 @@ const UNVISITED_PACE := 0.5
 
 ## Weitere Teile des Spielstands: Name -> Objekt mit to_save() und from_save().
 var parts: Dictionary[String, Object] = {}
+## IDs, Arten und Namen aller Tiere.
+var book := PetBook.new()
+## Bringt einen alten Spielstand auf den heutigen Stand; setzt der Raum.
+var upgrade: Callable = func(saved: Dictionary) -> Dictionary: return saved
 ## Alle PetHome. Die Teile des Fuchses stehen wie seit jeher oben im Spielstand, die der anderen unter "pets".
 var homes: Array[PetHome] = []
 ## Welches Zuhause gerade zu sehen ist; nur dort vergeht die Zeit in vollem Tempo.
@@ -39,7 +43,8 @@ var _save_in := SAVE_EVERY
 
 
 func _ready() -> void:
-	parts.merge({"needs": needs, "inventory": inventory})
+	parts.merge({"needs": needs, "inventory": inventory, "names": book})
+	book.renamed.connect(save_soon.unbind(1))
 	inventory.changed.connect(save_soon)
 	inventory.coins_changed.connect(save_soon.unbind(1))
 	inventory.equipped_changed.connect(save_soon.unbind(2))
@@ -50,6 +55,11 @@ func _ready() -> void:
 func load_game() -> void:
 	var saved := SaveFile.read(save_path)
 	is_new_game = saved.is_empty()
+	var version := int(saved.get("version", 1))
+	if not is_new_game and version < SaveFile.VERSION:
+		# Der alte Stand bleibt unveraendert daneben liegen
+		SaveFile.keep_copy(save_path, version)
+		saved = upgrade.call(saved)
 	if is_new_game:
 		for id in start_items:
 			inventory.add(id, start_items[id])
@@ -74,7 +84,7 @@ func load_game() -> void:
 ## Nimmt ein weiteres Tier auf und stellt seinen gespeicherten Stand wieder her; false = es ist neu.
 func adopt(home: PetHome) -> bool:
 	homes.append(home)
-	var stored: Variant = _pets.get(String(home.animal.id))
+	var stored: Variant = _pets.get(String(home.id))
 	if not stored is Dictionary:
 		return false
 	home.from_save(stored)
@@ -95,7 +105,7 @@ func save_now() -> bool:
 		content[part] = parts[part].to_save()
 	for home in homes:
 		if home.needs != needs:
-			_pets[String(home.animal.id)] = home.to_save()
+			_pets[String(home.id)] = home.to_save()
 	content["pets"] = _pets
 	return SaveFile.write(save_path, content)
 

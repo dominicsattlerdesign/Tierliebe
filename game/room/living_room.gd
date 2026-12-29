@@ -8,9 +8,14 @@ signal visited(home: PetHome)
 
 ## Einrichtung beim ersten Start: id, x, z, Drehung in Grad.
 const START_ROOM := [
-	["sofa", -1.5, -2.72, 0.0], ["lamp", 0.85, -3.05, 0.0], ["shelf", 2.1, -3.18, 0.0], ["rug_round", -0.1, 0.2, 0.0],
-	["dresser", -3.9, 0.3, 90.0], ["plant", -3.95, -3.05, 0.0], ["food_mat", -3.85, 2.15, 90.0],
-	["bed_basic", 3.42, -1.6, -90.0], ["armchair", 3.3, 1.75, -65.0],
+	# Sitzecke unter dem Fenster
+	["sofa", -3.0, -4.72, 0.0], ["lamp", -0.7, -5.05, 0.0], ["plant", -6.95, -4.95, 0.0], ["rug_round", -2.9, -1.75, 0.0], ["armchair", -5.75, -2.75, 62.0],
+	# Regal neben der Gartentuer, Kommode an der linken Wand
+	["shelf", 0.45, -5.18, 0.0], ["dresser", -6.98, -0.75, 90.0],
+	# Fuchsecke an der rechten Wand
+	["bed_basic", 6.4, -1.75, -90.0], ["food_mat", 6.95, 0.35, -90.0],
+	# Spielflaeche in der Mitte
+	["rug_meadow", 1.7, 1.5, 0.0], ["rug_long", 2.75, -3.6, 0.0], ["table", -3.0, -3.05, 0.0], ["plant", 6.95, 4.95, 0.0],
 ]
 
 @export var state: GameState
@@ -24,6 +29,8 @@ const START_ROOM := [
 @export var friends: Meetings
 ## Abteilungen im Shop.
 @export var habitats: Array[HabitatData] = []
+## Nach Namen fragen; Pruefungen schalten es ab.
+@export var asks_names := true
 
 ## Alle Tiere, die da sind; das erste wohnt im Wohnzimmer.
 var homes: Array[PetHome] = []
@@ -62,7 +69,9 @@ func _ready() -> void:
 	friends.relationships.changed.connect(state.save_soon.unbind(2))
 	friends.relationships.stage_reached.connect(_on_stage_reached)
 	sounds.voiced.connect(friends.heard)
+	state.upgrade = _upgrade
 	state.load_game()
+	home.profile = state.book.first_of(home.animal.id, home.animal.nickname)
 	if furnishing.placed.is_empty():
 		for entry: Array in START_ROOM:
 			var data: FurnitureData = Catalog.find(StringName(entry[0]))
@@ -79,7 +88,7 @@ func _ready() -> void:
 	sounds.mode_changed.connect(state.save_soon.unbind(1))
 	feeding.rebuild()
 	pet.wear_collar(state.inventory.equipped(&"collar"))
-	pet.place(home.map.nearest_free(Vector2(0.2, 0.7)), deg_to_rad(20.0))
+	pet.place(home.map.nearest_free(Vector2(-1.2, -0.6)), deg_to_rad(20.0))
 	hud.hand.enclosure_tapped.connect(func(piece: Furnishing.Placed) -> void:
 		for other in homes:
 			if other is Enclosure and other.piece_in_room() == piece:
@@ -94,7 +103,30 @@ func _ready() -> void:
 		if state.inventory.owns(item.id):
 			_unlock(item as PetItemData)
 	state.shop.bought.connect(_on_bought)
-	_greet()
+	if asks_names:
+		for other in homes:
+			if not other.profile.named:
+				hud.names.ask(other.profile, other.animal)
+	if hud.names.visible:
+		hud.names.finished.connect(_greet, CONNECT_ONE_SHOT)
+	else:
+		_greet()
+
+
+## Alte Spielstaende: Das Zimmer war kleiner.
+func _upgrade(saved: Dictionary) -> Dictionary:
+	var housing := {}
+	for habitat in habitats:
+		if habitat.scene_path != "":
+			housing[(Catalog.find(habitat.piece) as FurnitureData).role] = [habitat.piece_near, habitat.piece_turn]
+	return SaveMigration.upgrade(saved, shell.size, START_ROOM, housing)
+
+
+func _process(_delta: float) -> void:
+	# Schatten reichen immer so weit, wie die Kamera gerade blickt
+	var reach := maxf(rig.view.shadow_distance, snappedf(rig.camera.position.z * 1.3 + 2.0, 1.0)) if rig.view == rig.room_view else rig.view.shadow_distance
+	if not is_equal_approx(_key_light.directional_shadow_max_distance, reach):
+		_key_light.directional_shadow_max_distance = reach
 
 
 ## Zeigt ein anderes Tier: Kamera, Hand, Einrichten, Toene und Oberflaeche wenden sich ihm zu.
@@ -114,9 +146,8 @@ func visit(wanted: PetHome) -> void:
 	else:
 		rig.target = current.pet.model
 		rig.leave()
-	_key_light.directional_shadow_max_distance = rig.view.shadow_distance
 	if current.animal.nocturnal and not current.world.is_dusk_or_night():
-		hud.say("Tagsüber döst %s gern. Am Abend geht es richtig los!" % current.animal.nickname, 5.0)
+		hud.say("Tagsüber döst %s gern. Am Abend geht es richtig los!" % current.pet_name, 5.0)
 	visited.emit(current)
 
 
@@ -184,14 +215,15 @@ func _place_enclosure(habitat: HabitatData) -> void:
 	var space := _space_for(habitat)
 	if space.is_empty():
 		# Nur bei einem beschaedigten Spielstand: lieber eng als gar nicht
-		space = [furnishing.clamp_to_room(piece, habitat.piece_near, 0.0), 0.0]
+		space = [furnishing.clamp_to_room(piece, habitat.piece_near, deg_to_rad(habitat.piece_turn)), deg_to_rad(habitat.piece_turn)]
 	furnishing.place(piece, space[0], space[1], false)
 
 
 ## Freier Platz fuers Gehege als [Ort, Drehung], sonst leer.
 func _space_for(habitat: HabitatData) -> Array:
 	var piece: FurnitureData = Catalog.find(habitat.piece)
-	for yaw: float in [0.0, PI / 2]:
+	var turn := deg_to_rad(habitat.piece_turn)
+	for yaw: float in [turn, turn + PI / 2]:
 		var spot := furnishing.find_space(piece, habitat.piece_near, yaw)
 		if not is_nan(spot.x):
 			return [spot, yaw]
@@ -219,8 +251,15 @@ func _on_bought(item: ItemData) -> void:
 		visit(new_home)
 		new_home.pet.react(&"curious", 5.0)
 		new_home.effects.sparkle(&"heart", new_home.pet.head_position() + Vector3.UP * 0.3, 6)
-		hud.say("Das ist %s. Willkommen im neuen Zuhause!" % new_home.animal.nickname, 6.0)
 		state.save_now()
+		var welcome := func() -> void: hud.say("Das ist %s. Willkommen im neuen Zuhause!" % new_home.pet_name, 6.0)
+		if asks_names and not new_home.profile.named:
+			hud.names.ask(new_home.profile, new_home.animal)
+			hud.names.finished.connect(func() -> void:
+				state.save_now()
+				welcome.call(), CONNECT_ONE_SHOT)
+		else:
+			welcome.call()
 
 
 ## Das Kind moechte, dass zwei Tiere sich besuchen; die Kamera zeigt beide.
@@ -241,11 +280,11 @@ func _bring_together(a: StringName, b: StringName) -> void:
 
 
 func _on_stage_reached(a: StringName, b: StringName, stage: Relationships.Stage) -> void:
-	var one := home_of(a)
-	var two := home_of(b)
+	var one := friends.home_of(a)
+	var two := friends.home_of(b)
 	for each: PetHome in [one, two]:
 		each.effects.sparkle(&"heart", each.pet.head_position() + Vector3.UP * 0.3, 5)
-	hud.say(["", "%s und %s sind neugierig aufeinander.", "%s und %s kennen sich jetzt.", "%s und %s vertrauen einander.", "%s und %s sind gute Freunde geworden!"][stage] % [one.animal.nickname, two.animal.nickname], 5.0)
+	hud.say(["", "%s und %s sind neugierig aufeinander.", "%s und %s kennen sich jetzt.", "%s und %s vertrauen einander.", "%s und %s sind gute Freunde geworden!"][stage] % [one.pet_name, two.pet_name], 5.0)
 
 
 ## Auf Handys: hoechstens 1080 Punkte auf der kurzen Seite rechnen und ein Licht weniger.

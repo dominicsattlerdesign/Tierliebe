@@ -7,6 +7,7 @@ signal closed
 signal said(text: String)
 ## Aus dem Inventar benutzen: Futter, Spielzeug, Pflege in die Hand oder Moebel aufstellen.
 signal use_wanted(item: ItemData)
+signal rename_wanted(item: PetItemData)
 
 const PETS := &"pets"
 
@@ -16,6 +17,7 @@ const NEED_ICONS: Dictionary[StringName, String] = {
 
 var inventory: Inventory
 var shop: Shop
+var book: PetBook
 ## Lebensraum -> seine Einrichtung, fuer "Steht im Raum".
 var furnishings: Dictionary[StringName, Furnishing] = {}
 var habitats: Array[HabitatData] = []
@@ -160,9 +162,12 @@ func _card(item: ItemData) -> Control:
 	var picture := UiLook.picture(item.icon, 118)
 	column.add_child(picture)
 	var title := UiLook.label(item.title, 20, UiLook.BROWN, true)
+	if item is PetItemData and not selling:
+		title.text = ", ".join(book.of_species(item.animal().id).map(func(pet: PetBook.Entry) -> String: return pet.name))
+		title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
-	var text := UiLook.label(item.description, 15, UiLook.SOFT_BROWN)
+	var text := UiLook.label(item.title if item is PetItemData and not selling else item.description, 15, UiLook.SOFT_BROWN)
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -170,6 +175,14 @@ func _card(item: ItemData) -> Control:
 	column.add_child(text)
 	column.add_child(_effects(item))
 	column.add_child(_button(item))
+	if item is PetItemData and not selling:
+		var rename := Button.new()
+		rename.text = "Umbenennen"
+		rename.custom_minimum_size.y = 46
+		UiLook.tint(rename, UiLook.SAND, UiLook.BROWN, 23, 6)
+		rename.add_theme_font_size_override("font_size", 18)
+		rename.pressed.connect(func() -> void: rename_wanted.emit(item))
+		column.add_child(rename)
 	return card
 
 

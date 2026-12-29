@@ -59,6 +59,7 @@ func _wait(seconds: float) -> void:
 func _open_room() -> LivingRoom:
 	var room: LivingRoom = load("res://game/room/living_room.tscn").instantiate()
 	room.get_node("State").save_path = _save
+	room.asks_names = false
 	root.add_child(room)
 	await process_frame
 	await process_frame
@@ -153,7 +154,7 @@ func _test_panel() -> void:
 	await process_frame
 	_check(panel.shown == &"parrot" and panel._cards.get_child_count() == 3 and panel._chooser.get_child_count() == 4, "beim Papagei: drei andere, vier Bilder zum Wechseln")
 	var texts := panel._cards.get_child(0).find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
-	_check(room.home_of(&"hamster").animal.nickname in texts and "55 / 100" in texts and "Vertraut" in texts, "Name, Wert und Stufe stehen da (%s)" % [texts])
+	_check(room.home_of(&"hamster").pet_name in texts and "55 / 100" in texts and "Vertraut" in texts, "Name, Wert und Stufe stehen da (%s)" % [texts])
 	_check(panel._cards.get_children().all(func(card: Control) -> bool: return card.find_children("*", "TextureRect", true, false)[0].texture != null), "jedes mit Bild")
 	room.friends.relationships.met(&"parrot", &"hamster", 30.0)
 	texts = panel._cards.get_child(0).find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
@@ -246,7 +247,7 @@ func _test_every_pair(from: int) -> void:
 			_check(maxf(facing[0], facing[1]) < 1.65, "  und wenden sich einander zu (%.1f, %.1f)" % facing)
 			for i in 2:
 				var wanted: Array = meeting.steps_of(ends[i]).filter(func(step: String) -> bool: return step.begins_with("clip:"))
-				_check(wanted.all(func(step: String) -> bool: return Array(step.trim_prefix("clip:").split("|")).any(func(clip: String) -> bool: return clips[i].has(clip) or clips[i].has(StringName(clip)))), "  %s zeigt: %s" % [ends[i].animal.nickname, wanted])
+				_check(wanted.all(func(step: String) -> bool: return Array(step.trim_prefix("clip:").split("|")).any(func(clip: String) -> bool: return clips[i].has(clip) or clips[i].has(StringName(clip)))), "  %s zeigt: %s" % [ends[i].pet_name, wanted])
 			_check(worst[0] < 0.05, "  jedes bleibt in seinem Zuhause (%.2f)" % worst[0])
 			await _wait(0.5)
 	await _close_room(room)
@@ -260,6 +261,7 @@ func _test_new_animal() -> void:
 	var hamster := room.home_of(&"hamster")
 	hamster.animal = hamster.animal.duplicate()
 	hamster.animal.id = &"turtle"
+	hamster.profile = room.state.book.add(&"turtle", "Schildi")
 	room.friends.relationships.join(&"turtle")
 	_check(room.friends.relationships.of(&"turtle").size() == 4, "es bekommt mit jedem einen Eintrag")
 	_wake(room)

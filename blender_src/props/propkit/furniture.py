@@ -165,4 +165,43 @@ def picture_heart():
     return [box((.62, .06, .74), mat("wood_leg", DARK), (0, -.03, 0), .03), box((.48, .03, .60), mat("plain_canvas", "FBF3E6"), (0, -.055, 0), .012), cut(HEART * .32, .014, mat("plain_paint", "EC8C78"), (0, -.074, 0))]
 
 
-FURNITURE = [sofa, armchair, rug_round, rug_long, dresser, shelf, plant, lamp, table, bed_basic, bed_premium, food_mat, window, picture, picture_heart]
+def garden_door():
+    """Zweifluegelige Glastuer in den Garten; Mitte der Oeffnung im Ursprung, Wand bei Y = 0."""
+    w, h, m, c = 1.9, 2.6, mat("wood_window", "FBF3E6"), mat("fabric_curtain", "F3B79B")
+    p = [box((w + .28, .16, .14), m, (0, -.04, h / 2 + .07), .04), box((w + .2, .26, .05), mat("wood_leg", DARK), (0, -.05, -h / 2 + .02), .02)]
+    p += [box((.14, .16, h + .1), m, (s * (w / 2 + .07), -.04, 0), .04) for s in (-1, 1)]
+    for s in (-1, 1):                                                  # je Fluegel: Rahmen, Sprossen, Holzfuellung, Klinke
+        x, q = s * w / 4, w / 2 - .01
+        p += [box((.11, .09, h - .02), m, (x + t * (q / 2 - .055), -.02, 0), .03) for t in (-1, 1)]
+        p += [box((q, .09, .12), m, (x, -.02, z), .03) for z in (h / 2 - .07, -h / 2 + .10)] + [box((q - .1, .07, .06), m, (x, -.02, z), .02) for z in (.62, .02)]
+        p += [box((q - .1, .05, .56), m, (x, -.01, -h / 2 + .40), .02), box((q - .34, .07, .34), mat("wood_front", "E8C79C"), (x, -.02, -h / 2 + .40), .03), box((q - .1, .09, .09), m, (x, -.02, -h / 2 + .70), .03)]
+        p += [tube([(s * .055, -.07, -.16), (s * .055, -.13, -.16), (s * .17, -.13, -.16)], .018, mat("metal_gold", "F2BC4B"))]
+        for i in range(5):                                             # Vorhang, mit Band zur Seite gerafft
+            a, tie = s * (w / 2 + .46 - i * .085), s * (w / 2 + .40 - i * .03)
+            p.append(tube([(a, -.2, h / 2 + .30), (a, -.21, h / 2 - .2), (tie, -.21, -.10), (a + s * .02, -.21, -h / 2 + .5), (a + s * .03, -.21, -h / 2 + .06)], [.055, .06, .042, .06, .07], c, n=10, k=4))
+        p.append(tube([(s * (w / 2 + .46), -.23, -.12), (s * (w / 2 + .32), -.29, -.10), (s * (w / 2 + .2), -.23, -.12)], .022, mat("fabric_tie", "F2B661")))
+        p.append(ball(.09, mat("wood_leg", DARK), (s * (w / 2 + .56), -.2, h / 2 + .3), n=(14, 10)))
+    return p + [tube([(-w / 2 - .53, -.2, h / 2 + .3), (w / 2 + .53, -.2, h / 2 + .3)], .028, mat("wood_leg", DARK), k=2)]
+
+
+def wall_clock():
+    """Runde Wanduhr mit Pfoten statt Ziffern."""
+    face = lathe([(.40, 0), (.42, .02), (.41, .07), (.36, .085), (.345, .06), (1e-4, .055)], mat("wood_leg", DARK), n=48, k=2)
+    face.rotation_euler, dial = (np.pi / 2, 0, 0), cut(np.c_[np.cos(np.arange(40) * np.pi / 20), np.sin(np.arange(40) * np.pi / 20)] * .34, .012, mat("plain_canvas", "FBF3E6"), (0, -.066, 0))
+    dots = [ball((.045, .02, .045) if i % 3 else (.075, .025, .075), mat("plain_paint", "8FB9BA" if i % 3 else "EC8C78"), (.27 * np.sin(i * np.pi / 6), -.078, .27 * np.cos(i * np.pi / 6)), n=(12, 8)) for i in range(12)]
+    hands = [tube([(0, -.086, 0), (.07, -.086, .12)], .013, mat("wood_leg", DARK), n=8, k=2), tube([(0, -.09, 0), (-.13, -.09, .19)], .010, mat("wood_leg", DARK), n=8, k=2), ball(.028, mat("metal_gold", "F2BC4B"), (0, -.09, 0), n=(12, 8))]
+    return [face, dial] + dots + hands
+
+
+def rug_meadow():
+    """Grosser runder Wiesenteppich mit Blumen fuer die Mitte des Zimmers."""
+    p = _rug(2.1, [(1, "B9D3B4"), (.93, "F8EEDD"), (.87, "CFE0C6")])
+    for i in range(11):
+        a, r = i * 2.39996, .42 + .125 * i
+        x, y, c = r * np.cos(a), r * np.sin(a), ["F8EEDD", "F2B9A0", "F6D58A"][i % 3]
+        p += [ball((.13, .13, .018), mat("plush_petal", c), (x + .105 * np.cos(t), y + .105 * np.sin(t), .045), n=(14, 6)) for t in np.arange(5) * 2 * np.pi / 5 + i]
+        p.append(ball((.11, .11, .022), mat("plush_flowereye", "E8A95B"), (x, y, .050), n=(12, 6)))
+    return p
+
+
+FURNITURE = [rug_meadow, garden_door, wall_clock, sofa, armchair, rug_round, rug_long, dresser, shelf, plant, lamp, table, bed_basic, bed_premium, food_mat, window, picture, picture_heart]

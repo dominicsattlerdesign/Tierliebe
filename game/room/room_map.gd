@@ -4,7 +4,7 @@ extends RefCounted
 
 const CELL := 0.2
 
-var size := Vector2(8.8, 7.0)
+var size := Vector2(15.0, 11.0)
 
 var _margin := 0.42
 var _grid := AStarGrid2D.new()
@@ -31,11 +31,15 @@ func set_obstacles(obstacles: Array, gates: Array = []) -> void:
 	_obstacles = obstacles
 	for x in range(_grid.region.position.x, _grid.region.end.x):
 		for y in range(_grid.region.position.y, _grid.region.end.y):
-			var at := Vector2(x, y) * CELL
-			var blocked := not _inside(at)
-			for box: Array in obstacles:
-				blocked = blocked or _distance_to_box(at, box[0], box[1], box[2]) < _margin * 0.9
-			_grid.set_point_solid(Vector2i(x, y), blocked)
+			_grid.set_point_solid(Vector2i(x, y), not _inside(Vector2(x, y) * CELL))
+	# Jedes Moebel fasst nur die Zellen um sich herum an
+	for box: Array in obstacles:
+		var reach := Vector2.ONE * ((box[1] as Vector2).length() / 2.0 + _margin)
+		var cells := Rect2i(_cell(box[0] - reach), Vector2i.ZERO).expand(_cell(box[0] + reach)).grow(1).intersection(_grid.region)
+		for x in range(cells.position.x, cells.end.x):
+			for y in range(cells.position.y, cells.end.y):
+				if _distance_to_box(Vector2(x, y) * CELL, box[0], box[1], box[2]) < _margin * 0.9:
+					_grid.set_point_solid(Vector2i(x, y))
 
 
 func is_free(at: Vector2) -> bool:

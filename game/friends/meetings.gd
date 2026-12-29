@@ -39,7 +39,7 @@ func _ready() -> void:
 ## Ein Tier zieht ein; ab jetzt kann es allen anderen begegnen.
 func add_home(home: PetHome) -> void:
 	homes.append(home)
-	relationships.join(home.animal.id)
+	relationships.join(home.id)
 	var gaze := GazeLayer.new()
 	gaze.name = "GazeLayer"
 	gaze.pet = home.pet
@@ -52,9 +52,9 @@ func add_home(home: PetHome) -> void:
 	home.brain.add_activity(meet)
 
 
-func home_of(animal: StringName) -> PetHome:
+func home_of(pet: StringName) -> PetHome:
 	for home in homes:
-		if home.animal.id == animal:
+		if home.id == pet:
 			return home
 	return null
 
@@ -97,9 +97,9 @@ func _pick() -> Relationships.Pair:
 func bring_together(a: StringName, b: StringName) -> String:
 	for home: PetHome in [home_of(a), home_of(b)]:
 		if home.pet.life.posture == &"sleep" or home.pet.life.heading_for() == &"sleep" or home.needs.is_low(&"energy"):
-			return "%s ist müde. Lass uns später Freunde besuchen." % home.animal.nickname
+			return "%s ist müde. Lass uns später Freunde besuchen." % home.pet_name
 		if home.brain.current != null and home.brain.current.wish() > 0.7:
-			return "%s hat gerade etwas Wichtiges zu tun." % home.animal.nickname
+			return "%s hat gerade etwas Wichtiges zu tun." % home.pet_name
 	if current != null:
 		current.break_off()
 	_begin(relationships.between(a, b), true)
@@ -116,9 +116,9 @@ func _begin(pair: Relationships.Pair, wished := false) -> void:
 	meeting.value = pair.value
 	var first := home_of(pair.a)
 	var second := home_of(pair.b)
-	var in_order := data.in_order(pair.a, pair.b)
+	var in_order := data.in_order(first.animal.id, second.animal.id)
 	# Passt es in beide Richtungen, darf mal das eine, mal das andere anfangen
-	if data.in_order(pair.b, pair.a) and in_order:
+	if data.in_order(second.animal.id, first.animal.id) and in_order:
 		in_order = randf() < 0.5
 	meeting.a = first if in_order else second
 	meeting.b = second if in_order else first
@@ -132,7 +132,7 @@ func _begin(pair: Relationships.Pair, wished := false) -> void:
 
 
 func _choose(pair: Relationships.Pair) -> MeetingData:
-	var fitting := MeetingData.for_pair(pair.a, pair.b, pair.value)
+	var fitting := MeetingData.for_pair(home_of(pair.a).animal.id, home_of(pair.b).animal.id, pair.value)
 	if fitting.is_empty():
 		return null
 	var weights := PackedFloat32Array(fitting.map(func(data: MeetingData) -> float: return data.weight))
@@ -163,7 +163,7 @@ func _on_ended(good: bool, meeting: Meeting) -> void:
 		if good:
 			home.needs.add(&"joy", JOY)
 	if good:
-		var pair := relationships.between(meeting.a.animal.id, meeting.b.animal.id)
+		var pair := relationships.between(meeting.a.id, meeting.b.id)
 		var since := Time.get_unix_time_from_system() - pair.last_met
 		var gain := meeting.data.gain * clampf(absf(since) / FRESH_AFTER, 0.3, 1.0) + (FIRST_TIME if pair.good_meetings == 0 else 0.0)
 		relationships.met(pair.a, pair.b, gain)
@@ -178,7 +178,7 @@ func heard(from: PetHome, sound: String) -> void:
 		var mimic := home.brain.get_node_or_null(^"Mimic")
 		if mimic != null:
 			mimic.hear(sound, randf() < 0.35)
-		var pair := relationships.between(home.animal.id, from.animal.id)
+		var pair := relationships.between(home.id, from.id)
 		if pair == null or home.brain.is_doing(^"Meet") or _clock < _listened.get(home, 0.0):
 			continue
 		if randf() > 0.35 + 0.55 * pair.value / Relationships.MOST or home.brain.is_on_request():

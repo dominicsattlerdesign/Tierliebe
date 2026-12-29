@@ -7,6 +7,8 @@ extends Node3D
 @export var needs: PetNeeds
 @export var inventory: Inventory
 
+## Eintrag im PetBook; setzt PetHome.
+var profile: PetBook.Entry
 var model: Node3D
 var life: IdleLife
 var moods: MoodLayer

@@ -56,4 +56,4 @@ func _end(good: bool) -> void:
 
 
 func text() -> String:
-	return data.tells.replace("%a", a.animal.nickname).replace("%b", b.animal.nickname)
+	return data.tells.replace("%a", a.pet_name).replace("%b", b.pet_name)

@@ -23,7 +23,7 @@ Die Tiere begegnen sich von selbst und schließen Freundschaft.
 | Mausrad / zwei Finger | Zoom |
 | Rechte Maustaste / zwei Finger schieben | Umsehen |
 | Käfig, Aquarium, Voliere oder Tierbild antippen | Zu diesem Tier und wieder zurück |
-| „Freunde“ | Zeigt, wie gut sich die Tiere kennen, und lässt sie sich besuchen |
+| „Freunde“ | Zeigt, wie gut sich die Tiere kennen, und lässt sie sich besuchen; „Umbenennen“ ändert den Namen |
 | Noten-Knopf | Ton an / nur Töne / Ton aus |
 
 ## Testszene für den Fuchs
@@ -57,6 +57,7 @@ Der Fenstertitel zeigt Fellstufe, Schichten und Bilder pro Sekunde.
 - [Status des Polarfuchses](docs/POLARFUCHS_STATUS.md): was fertig ist und was fehlt
 - [Status des Hamsters](docs/HAMSTER_STATUS.md)
 - [Status des Goldfischs](docs/GOLDFISCH_STATUS.md)
+- [Großer Ausbau in fünf Phasen](docs/AUSBAU_STATUS.md)
 - [Papagei und Tierfreundschaften](docs/PAPAGEI_STATUS.md)
 - [Architektur](docs/ARCHITEKTUR.md): Aufbau, Rig, Fell, Modell neu bauen
 
@@ -94,4 +95,8 @@ godot --headless --fixed-fps 30 --path . --script res://tests/test_parrot.gd
 
 ```bash
 godot --headless --fixed-fps 30 --path . --script res://tests/test_friends.gd
+```
+
+```bash
+godot --headless --fixed-fps 30 --path . --script res://tests/test_names_room.gd
 ```

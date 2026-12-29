@@ -10,6 +10,7 @@ script = ExtResource("1")
 id = &"hamster"
 title = "Hamster"
 nickname = "Krümel"
+name_ideas = Array[String](["Krümel", "Keks", "Nuss", "Hoppel", "Mochi", "Pünktchen", "Rosi"])
 habitat = ExtResource("3")
 portrait = ExtResource("4")
 interactions = Array[StringName]([&"feed", &"drink", &"pet", &"brush", &"wheel", &"toys", &"bedding", &"sleep"])

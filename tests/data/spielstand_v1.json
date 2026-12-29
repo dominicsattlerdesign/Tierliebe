@@ -1,0 +1,406 @@
+{
+	"bond": 77.0,
+	"feeding": {
+		"food": "",
+		"food_level": 0.0,
+		"water_level": 1.0
+	},
+	"friends": {
+		"pairs": [
+			{
+				"a": "arctic_fox",
+				"b": "hamster",
+				"good_meetings": 0,
+				"last_met": 0.0,
+				"stage": 0,
+				"value": 0.0
+			},
+			{
+				"a": "arctic_fox",
+				"b": "goldfish",
+				"good_meetings": 0,
+				"last_met": 0.0,
+				"stage": 0,
+				"value": 0.0
+			},
+			{
+				"a": "goldfish",
+				"b": "hamster",
+				"good_meetings": 1,
+				"last_met": 1000.0,
+				"stage": 1,
+				"value": 7.0
+			},
+			{
+				"a": "arctic_fox",
+				"b": "parrot",
+				"good_meetings": 1,
+				"last_met": 1000.0,
+				"stage": 2,
+				"value": 31.0
+			},
+			{
+				"a": "hamster",
+				"b": "parrot",
+				"good_meetings": 0,
+				"last_met": 0.0,
+				"stage": 0,
+				"value": 0.0
+			},
+			{
+				"a": "goldfish",
+				"b": "parrot",
+				"good_meetings": 0,
+				"last_met": 0.0,
+				"stage": 0,
+				"value": 0.0
+			}
+		]
+	},
+	"furniture": {
+		"placed": [
+			{
+				"id": "sofa",
+				"x": -1.5,
+				"yaw": 0.0,
+				"z": -2.72
+			},
+			{
+				"id": "lamp",
+				"x": 0.85,
+				"yaw": 0.0,
+				"z": -3.05
+			},
+			{
+				"id": "shelf",
+				"x": 2.1,
+				"yaw": 0.0,
+				"z": -3.18
+			},
+			{
+				"id": "rug_round",
+				"x": -0.1,
+				"yaw": 0.0,
+				"z": 0.2
+			},
+			{
+				"id": "dresser",
+				"x": -3.9,
+				"yaw": 90.0,
+				"z": 0.3
+			},
+			{
+				"id": "plant",
+				"x": -3.95,
+				"yaw": 0.0,
+				"z": -3.05
+			},
+			{
+				"id": "food_mat",
+				"x": -3.85,
+				"yaw": 90.0,
+				"z": 2.15
+			},
+			{
+				"id": "bed_basic",
+				"x": 3.42,
+				"yaw": -90.0,
+				"z": -1.6
+			},
+			{
+				"id": "armchair",
+				"x": 3.3,
+				"yaw": -65.0,
+				"z": 1.75
+			},
+			{
+				"id": "hamster_cage",
+				"x": -1.0,
+				"yaw": 0.0,
+				"z": 2.779
+			},
+			{
+				"id": "tank_small",
+				"x": 1.2,
+				"yaw": 0.0,
+				"z": 3.0
+			},
+			{
+				"id": "aviary_large",
+				"x": 1.4,
+				"yaw": 0.0,
+				"z": -1.2
+			},
+			{
+				"id": "rug_long",
+				"x": 2.6,
+				"yaw": 0.0,
+				"z": 0.3
+			},
+			{
+				"id": "plant",
+				"x": 3.9,
+				"yaw": 0.0,
+				"z": 3.0
+			}
+		]
+	},
+	"inventory": {
+		"coins": 2395,
+		"equipped": {
+			"aquarium_filter": "filter_simple",
+			"aquarium_gravel": "gravel_white",
+			"aviary": "aviary_large",
+			"collar": "collar_bow",
+			"floor": "floor_oak",
+			"food_bowl": "bowl_ceramic",
+			"hamster_bedding": "litter_paper",
+			"tank": "tank_small",
+			"wallpaper": "wall_stripes",
+			"water_bowl": "bowl_water"
+		},
+		"items": {
+			"armchair": 1,
+			"aviary_large": 1,
+			"aviary_small": 1,
+			"bed_basic": 1,
+			"bird_bowl": 1,
+			"bird_bowl_water": 1,
+			"bird_food_seeds": 5,
+			"bird_mister": 1,
+			"bowl_ceramic": 1,
+			"bowl_water": 1,
+			"brush": 1,
+			"collar_bow": 1,
+			"deco_cave": 1,
+			"deco_stones": 1,
+			"dresser": 1,
+			"filter_simple": 1,
+			"fish_food_simple": 5,
+			"floor_oak": 1,
+			"food_dry": 5,
+			"food_mat": 1,
+			"gravel_white": 1,
+			"ham_bottle": 1,
+			"ham_bowl_ceramic": 1,
+			"ham_food_mix": 5,
+			"hamster_cage": 1,
+			"house_wood": 1,
+			"lamp": 1,
+			"litter_paper": 1,
+			"nest_cozy": 1,
+			"perch_wood": 1,
+			"pet_arctic_fox": 1,
+			"pet_goldfish": 1,
+			"pet_hamster": 1,
+			"pet_parrot": 1,
+			"plant": 2,
+			"plant_large": 1,
+			"plant_small": 1,
+			"rug_long": 1,
+			"rug_round": 1,
+			"shelf": 1,
+			"sofa": 1,
+			"sponge": 1,
+			"swing_bird": 1,
+			"tank_small": 1,
+			"toy_ball": 1,
+			"toy_bell": 1,
+			"toy_chew": 1,
+			"toy_nibble": 1,
+			"toy_rope": 1,
+			"tunnel_wood": 1,
+			"wall_stripes": 1,
+			"wheel_simple": 1
+		}
+	},
+	"needs": {
+		"affection": 69.98,
+		"cleanliness": 69.99,
+		"energy": 89.98,
+		"hunger": 69.98,
+		"joy": 82.98,
+		"thirst": 74.98
+	},
+	"pets": {
+		"goldfish": {
+			"bond": 0.0,
+			"feeding": {
+				"food": "",
+				"food_level": 0.0,
+				"water_level": 1.0
+			},
+			"furniture": {
+				"placed": [
+					{
+						"id": "deco_cave",
+						"x": 1.58,
+						"yaw": 0.0,
+						"z": -0.72
+					},
+					{
+						"id": "deco_stones",
+						"x": -0.35,
+						"yaw": 0.0,
+						"z": -1.15
+					},
+					{
+						"id": "plant_large",
+						"x": -1.6,
+						"yaw": 0.0,
+						"z": -1.2
+					},
+					{
+						"id": "plant_small",
+						"x": -2.2,
+						"yaw": 0.0,
+						"z": 0.9
+					}
+				]
+			},
+			"light": "day",
+			"needs": {
+				"affection": 69.98,
+				"cleanliness": 69.99,
+				"energy": 89.98,
+				"hunger": 69.98,
+				"joy": 74.98,
+				"water": 84.99
+			}
+		},
+		"hamster": {
+			"bond": 33.0,
+			"feeding": {
+				"food": "",
+				"food_level": 0.0,
+				"water_level": 1.0
+			},
+			"furniture": {
+				"placed": [
+					{
+						"id": "house_wood",
+						"x": -2.45,
+						"yaw": 0.0,
+						"z": -1.35
+					},
+					{
+						"id": "wheel_simple",
+						"x": 2.45,
+						"yaw": 0.0,
+						"z": -1.65
+					},
+					{
+						"id": "ham_bottle",
+						"x": 0.1,
+						"yaw": 0.0,
+						"z": -2.05
+					},
+					{
+						"id": "tunnel_wood",
+						"x": 1.35,
+						"yaw": 0.0,
+						"z": 1.45
+					},
+					{
+						"id": "ham_bowl_ceramic",
+						"x": -2.7,
+						"yaw": 0.0,
+						"z": 1.5
+					},
+					{
+						"id": "toy_chew",
+						"x": -1.4,
+						"yaw": 0.0,
+						"z": 1.95
+					}
+				]
+			},
+			"needs": {
+				"affection": 69.98,
+				"cleanliness": 69.99,
+				"energy": 89.98,
+				"hunger": 69.98,
+				"joy": 74.98,
+				"thirst": 74.98
+			}
+		},
+		"parrot": {
+			"bond": 0.0,
+			"feeding": {
+				"food": "",
+				"food_level": 0.0,
+				"water_level": 1.0
+			},
+			"furniture": {
+				"placed": [
+					{
+						"id": "nest_cozy",
+						"x": -1.5,
+						"yaw": 0.0,
+						"z": -0.8
+					},
+					{
+						"id": "bird_bowl_water",
+						"x": 1.75,
+						"yaw": 0.0,
+						"z": 1.05
+					},
+					{
+						"id": "bird_bowl",
+						"x": -1.75,
+						"yaw": 0.0,
+						"z": 1.0
+					},
+					{
+						"id": "toy_rope",
+						"x": -1.05,
+						"yaw": 0.0,
+						"z": -0.95
+					},
+					{
+						"id": "perch_wood",
+						"x": 1.2,
+						"yaw": 0.0,
+						"z": -1.0
+					},
+					{
+						"id": "swing_bird",
+						"x": -0.2,
+						"yaw": 0.0,
+						"z": 0.7
+					},
+					{
+						"id": "toy_nibble",
+						"x": 0.75,
+						"yaw": 0.0,
+						"z": 0.75
+					},
+					{
+						"id": "toy_bell",
+						"x": -2.0,
+						"yaw": 0.0,
+						"z": 0.4
+					}
+				]
+			},
+			"needs": {
+				"affection": 69.97,
+				"cleanliness": 69.98,
+				"energy": 89.96,
+				"hunger": 69.96,
+				"joy": 74.95,
+				"thirst": 74.95
+			}
+		}
+	},
+	"sounds": {
+		"mode": 0
+	},
+	"time": 1798535396.33091,
+	"toys": {
+		"id": "toy_ball",
+		"x": 0.5,
+		"z": 1.20000004768372
+	},
+	"version": 1
+}

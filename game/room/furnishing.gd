@@ -19,7 +19,7 @@ class Placed:
 
 const WALL_GAP := 0.03
 
-var room_size := Vector2(8.8, 7.0)
+var room_size := Vector2(15.0, 11.0)
 var placed: Array[Placed] = []
 ## Hoehe der Decke, an der Haengendes haengt.
 var ceiling := 0.0
@@ -133,8 +133,9 @@ func clamp_to_room(data: FurnitureData, spot: Vector2, yaw: float) -> Vector2:
 func find_space(data: FurnitureData, near: Vector2, yaw := 0.0, ignore: Placed = null) -> Vector2:
 	var best := Vector2(NAN, NAN)
 	var best_distance := INF
-	for x in range(-22, 23):
-		for y in range(-18, 19):
+	var cells := Vector2i((room_size / 0.4).ceil())
+	for x in range(-cells.x, cells.x + 1):
+		for y in range(-cells.y, cells.y + 1):
 			var spot := clamp_to_room(data, Vector2(x, y) * 0.2, yaw)
 			var distance := spot.distance_squared_to(near)
 			if distance < best_distance and fits(data, spot, yaw, ignore):

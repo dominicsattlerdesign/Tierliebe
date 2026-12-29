@@ -45,10 +45,11 @@ func gradient(x0: float, x1: float, y0: float, y1: float, z: float, low: Color, 
 	add([Vector3(x0, y0, z), Vector3(x1, y0, z), Vector3(x1, y1, z), Vector3(x0, y1, z)], [low, low, high, high], Vector3.BACK)
 
 
-func disc(center: Vector2, radius: float, z: float, color: Color) -> void:
+## Kuppe, unten bei floor_y und seitlich bei limit abgeschnitten.
+func hill(center: Vector2, radius: float, z: float, floor_y: float, limit: Vector2, color: Color) -> void:
 	var points := []
 	for i in 40:
-		points.append(Vector3(center.x + cos(TAU * i / 40) * radius, maxf(center.y + sin(TAU * i / 40) * radius, 0.6), z))
+		points.append(Vector3(clampf(center.x + cos(TAU * i / 40) * radius, limit.x, limit.y), maxf(center.y - radius * 0.55 + sin(TAU * i / 40) * radius, floor_y), z))
 	add(points, color, Vector3.BACK)
 
 

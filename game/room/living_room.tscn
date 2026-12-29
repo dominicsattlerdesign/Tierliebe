@@ -48,6 +48,8 @@
 [ext_resource type="Resource" path="res://game/data/habitats/aquarium.tres" id="45"]
 [ext_resource type="Resource" path="res://game/data/habitats/aviary.tres" id="46"]
 
+[ext_resource type="Resource" path="res://game/room/living_room_view.tres" id="48"]
+
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.93, 0.9, 0.88, 1)
 sky_horizon_color = Color(0.95, 0.88, 0.8, 1)
@@ -232,11 +234,12 @@ effects = NodePath("../Effects")
 
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("35")
+room_view = ExtResource("48")
 
 [node name="Camera3D" type="Camera3D" parent="CameraRig"]
 fov = 34.0
 near = 0.1
-far = 60.0
+far = 70.0
 current = true
 
 [node name="Decorator" type="Node3D" parent="." node_paths=PackedStringArray("furnishing", "inventory")]

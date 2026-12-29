@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CameraView" format=3]
+
+[ext_resource type="Script" path="res://game/data/camera_view.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+yaw_deg = 20.0
+pitch_deg = 25.0
+distance = 10.5
+max_distance = 24.0
+pan_limit = Vector2(6.9, 5.0)
+follow_between = Vector2(4.0, 17.0)
+far_share = 0.1
+decorate_distance = 17.5
+decorate_pitch_deg = 54.0

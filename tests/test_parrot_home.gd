@@ -51,6 +51,7 @@ func _check(ok: bool, what: String) -> void:
 func _open_room() -> LivingRoom:
 	var room: LivingRoom = load(ROOM).instantiate()
 	room.get_node("State").save_path = _save
+	room.asks_names = false
 	root.add_child(room)
 	await process_frame
 	await process_frame
@@ -158,8 +159,8 @@ func _test_no_space() -> void:
 	_clean()
 	var room := await _open_room()
 	room.state.inventory.earn(5000)
-	for x in range(-4, 5):
-		for z in range(-3, 4):
+	for x in range(-7, 8):
+		for z in range(-5, 6):
 			room.furnishing.place(Catalog.find(&"plant"), Vector2(x, z), 0.0, false)
 	var coins := room.state.inventory.coins
 	_check(room.state.shop.buy(Catalog.find(&"pet_parrot")) == Shop.Result.NOT_NOW and room.state.inventory.coins == coins, "volles Zimmer: kein Kauf, keine Muenzen weg")
@@ -483,7 +484,7 @@ func _test_four_pets() -> void:
 	for home in room.homes:
 		room.visit(home)
 		await _wait(1.6)
-		_check(room.hud._care_bar.get_children().filter(func(button: Control) -> bool: return button.visible).size() == home.animal.interactions.size(), "%s: eigene Pflegeknoepfe" % home.animal.nickname)
+		_check(room.hud._care_bar.get_children().filter(func(button: Control) -> bool: return button.visible).size() == home.animal.interactions.size(), "%s: eigene Pflegeknoepfe" % home.pet_name)
 		home.care.stroke(null, 0.3, 1.0, {"position": home.pet.head_position(), "normal": Vector3.UP, "zone": &"head", "distance": 1.0})
 	var last := Time.get_ticks_msec()
 	await _wait(6.0)

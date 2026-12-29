@@ -2,7 +2,8 @@ class_name SaveFile
 ## Liest und schreibt Spielstaende als JSON. Schreibt erst eine neue Datei und tauscht dann, der vorige Stand bleibt
 ## als Sicherung liegen: Ein Absturz mitten im Speichern kostet nichts.
 
-const VERSION := 1
+## 2 = grosses Wohnzimmer und Namen (siehe SaveMigration).
+const VERSION := 2
 
 
 static func write(path: String, content: Dictionary) -> bool:
@@ -29,6 +30,13 @@ static func read(path: String) -> Dictionary:
 		if not content.is_empty():
 			return content
 	return {}
+
+
+## Hebt einen Stand auf, bevor eine neue Version ihn anfasst.
+static func keep_copy(path: String, version: int) -> void:
+	var copy := "%s.v%d" % [path, version]
+	if FileAccess.file_exists(path) and not FileAccess.file_exists(copy):
+		DirAccess.copy_absolute(path, copy)
 
 
 static func _parse(path: String) -> Dictionary:

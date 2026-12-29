@@ -1,7 +1,7 @@
 class_name Relationships
 extends RefCounted
 ## Wie gut sich die Tiere untereinander kennen. Jedes Paar hat genau einen Eintrag; neue Tiere kommen mit join() dazu
-## und kennen dann erst einmal niemanden. Kennt keine Tierarten, nur ihre IDs.
+## und kennen dann erst einmal niemanden. Kennt keine Tierarten, nur die IDs aus dem PetBook.
 
 signal changed(a: StringName, b: StringName)
 signal stage_reached(a: StringName, b: StringName, stage: Stage)

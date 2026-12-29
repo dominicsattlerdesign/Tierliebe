@@ -1,11 +1,12 @@
-# Das Spiel: Wohnzimmer, Hamsterkäfig, Aquarium und Pflegesystem
+# Das Spiel: Wohnzimmer, Lebensräume und Pflegesystem
 
 Alles Spielbezogene liegt in `game/`. Die Tiere in `animals/` und die Bausteine in `shared/` bleiben davon unberührt:
 Das Spiel erzeugt die fertigen Tierszenen und steuert sie nur von außen.
 
 ```
 game/
-  core/       Regeln ohne Darstellung: needs, inventory, shop, bond, rewards, save_file, game_state, catalog
+  core/       Regeln ohne Darstellung: needs, inventory, shop, bond, rewards, save_file, save_migration (alte Spielstände),
+              pet_book (ID, Art und Name jedes Tiers), game_state, catalog
   data/       Beschreibungen als .tres: items/, needs/, animals/, habitats/ (Klassen: item_data, furniture_data, surface_data, bedding_data,
               pet_item_data, need_data, animal_data, habitat_data, camera_view)
   pet/        pet_home (ein Tier mit allem, was dazugehört), pet (Hülle um die Tierszene), pet_walker (Wege), pet_brain (Entscheidung), care (Pflege)
@@ -17,7 +18,7 @@ game/
               room_shell baut den Raum, surface_maker Tapeten und Böden,
               see_through (Möbel vor dem Tier werden durchscheinend), room_sounds (alle Töne)
               enclosure (Gehege als Möbel im Zimmer), hamster_cage.tscn, cage_feeding (Napf und Trinkflasche als Möbel)
-  ui/         Oberfläche: hud, item_panel (Shop und Inventar), tray, need_badge, look (Farben und Formen)
+  ui/         Oberfläche: hud, item_panel (Shop und Inventar), tray, need_badge, friends_panel, name_dialog, name_tags, look (Farben und Formen)
   props/      prop_look: gemeinsame Materialien aller Dinge
   models/, icons/, audio/, fonts/   erzeugte Modelle, Symbole und Töne, Schrift Fredoka (OFL)
 blender_src/props/   Quelle aller Möbel und Gegenstände
@@ -25,7 +26,7 @@ tools/render_icons.gd   rendert die Symbole aus den 3D-Modellen
 tools/make_sounds.py   erzeugt alle Töne und die Musik (nur numpy)
 tests/test_game.gd   prüft die Spielregeln, tests/test_hamster_home.gd alles rund um den Hamster,
                      tests/test_goldfish_home.gd alles rund um den Goldfisch, tests/test_parrot_home.gd um den Papagei,
-                     tests/test_friends.gd die Freundschaften der Tiere
+                     tests/test_friends.gd die Freundschaften der Tiere, tests/test_names_room.gd Namen, Zimmergröße und Umzug
 ```
 
 ## Mehrere Tiere
@@ -129,12 +130,21 @@ läuft, solange das Tier schläft.
 Geheges) und eine `PetItemData` als Ware im Tier-Shop. `hamster.tres`, `habitats/hamster_cage.tres`, `pet_hamster.tres` und
 `hamster_cage.tscn` sind die Vorlage; am Wohnzimmer selbst ändert sich nur die Liste `habitats`.
 
+**Namen:** `PetBook` führt je Tier ID, Tierart und Name getrennt. Alles merkt sich nur die ID (`PetHome.id`), angezeigt wird
+`PetHome.pet_name`. Das erste Tier einer Art hat die ID der Art, weitere `hamster_2` und so fort. Ein neues Tier braucht dafür
+keinen Code; Vorschläge stehen als `nickname` und `name_ideas` in seiner `.tres`.
+
+**Zimmergröße:** steht in `RoomShell.size`, Fenster, Tür und Bilder in `RoomShell.OPENINGS` und `PICTURES`, die Kamera in
+`living_room_view.tres`. Wohin ein Gehege nach dem Kauf kommt, sagen `piece_near` und `piece_turn` in `habitats/*.tres`.
+
+**Alte Spielstände:** `SaveFile.VERSION` erhöhen und in `SaveMigration` einen Schritt ergänzen. Der alte Stand bleibt als
+`spielstand.json.v1` unverändert liegen. `tests/data/spielstand_v1.json` ist ein echter Stand aus Prototyp 27.
+
 **Speicherstand:** `user://spielstand.json`, dazu eine Sicherung `.bak`. Neue Teile brauchen nur `to_save()` und `from_save()`
 und einen Eintrag in `GameState.parts`. Gekauftes wird sofort gespeichert; Gegenstände, die eine Version nicht kennt, bleiben erhalten.
 
 ## Noch offen
 
-- Größeres oder zweites Zimmer
 - Töne und Musik sind rechnerisch erzeugt und nur gemessen, nicht nach Gehör abgestimmt
 - Beim Gehen durch enge Stellen kann der Schwanz Möbel berühren
 - Auf dem Handy läuft Prototyp 27 laut Test flüssig

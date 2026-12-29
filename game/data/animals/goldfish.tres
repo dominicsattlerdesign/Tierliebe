@@ -11,6 +11,7 @@ script = ExtResource("1")
 id = &"goldfish"
 title = "Goldfisch"
 nickname = "Blubb"
+name_ideas = Array[String](["Blubb", "Goldie", "Nemo", "Perle", "Sunny", "Finn", "Bubbles"])
 habitat = ExtResource("3")
 portrait = ExtResource("4")
 button_icons = Dictionary[StringName, Texture2D]({&"feed": ExtResource("5")})

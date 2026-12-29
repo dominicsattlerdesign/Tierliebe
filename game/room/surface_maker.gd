@@ -7,22 +7,25 @@ const PLANK := 0.34
 const STEP := 0.52
 
 
-## Wand in eigenen Koordinaten: X von -width/2 bis width/2, Y nach oben, Z in den Raum. hole = Fensteroeffnung.
-static func wall(data: SurfaceData, width: float, height: float, hole := Rect2()) -> MeshInstance3D:
+## Wand in eigenen Koordinaten: X von -width/2 bis width/2, Y nach oben, Z in den Raum. holes = Oeffnungen fuer Fenster und Tueren.
+static func wall(data: SurfaceData, width: float, height: float, holes: Array[Rect2] = []) -> MeshInstance3D:
 	var sketch := MeshSketch.new()
 	var left := -width / 2
 	var striped := data.pattern == SurfaceData.Pattern.STRIPES
 	var stripes := roundi(width / 0.44) if striped else 1
 	for i in stripes:
-		_paper(sketch, left + width * i / stripes, left + width * (i + 1) / stripes, height, hole, data.colors[i % data.colors.size()] if striped else data.colors[0])
+		_paper(sketch, left + width * i / stripes, left + width * (i + 1) / stripes, height, holes, data.colors[i % data.colors.size()] if striped else data.colors[0])
 	if not striped and data.pattern != SurfaceData.Pattern.PLAIN:
-		_motifs(sketch, data, width, height, hole)
+		_motifs(sketch, data, width, height, holes)
 	# Holztaefelung unten: helle Bretter mit Fuge, dazu Leisten
 	var boards := roundi(width / 0.3)
 	for i in boards:
-		sketch.board(left + width * i / boards, left + width * (i + 1) / boards, 0.0, PANEL, 0.012, data.panel_color)
-	sketch.bar(left, left + width, 0.0, 0.17, 0.045, data.panel_color)
-	sketch.bar(left, left + width, PANEL - 0.03, PANEL + 0.05, 0.05, data.panel_color)
+		for part in _around(left + width * i / boards, left + width * (i + 1) / boards, holes, PANEL):
+			if part.y - part.x > 0.05:
+				sketch.board(part.x, part.y, 0.0, PANEL, 0.012, data.panel_color)
+	for part in _around(left, left + width, holes, PANEL):
+		sketch.bar(part.x, part.y, 0.0, 0.17, 0.045, data.panel_color)
+		sketch.bar(part.x, part.y, PANEL - 0.03, PANEL + 0.05, 0.05, data.panel_color)
 	sketch.bar(left, left + width, height - 0.12, height, 0.06, data.panel_color)
 	return _finish(sketch, &"plain")
 
@@ -51,22 +54,35 @@ static func _finish(sketch: MeshSketch, material: StringName) -> MeshInstance3D:
 	return mesh
 
 
-static func _paper(sketch: MeshSketch, x0: float, x1: float, height: float, hole: Rect2, color: Color) -> void:
-	if not hole.has_area():
-		sketch.quad(x0, x1, PANEL, height, 0.0, color)
-		return
-	for part: Vector2 in [Vector2(x0, minf(x1, hole.position.x)), Vector2(maxf(x0, hole.end.x), x1)]:
-		if part.y > part.x:
-			sketch.quad(part.x, part.y, PANEL, height, 0.0, color)
-	var m0 := maxf(x0, hole.position.x)
-	var m1 := minf(x1, hole.end.x)
-	if m1 > m0:
-		sketch.quad(m0, m1, PANEL, hole.position.y, 0.0, color)
-		sketch.quad(m0, m1, hole.end.y, height, 0.0, color)
+static func _paper(sketch: MeshSketch, x0: float, x1: float, height: float, holes: Array[Rect2], color: Color) -> void:
+	for part in _around(x0, x1, holes, height):
+		sketch.quad(part.x, part.y, PANEL, height, 0.0, color)
+	for hole in holes:
+		var m0 := maxf(x0, hole.position.x)
+		var m1 := minf(x1, hole.end.x)
+		if m1 > m0:
+			if hole.position.y > PANEL:
+				sketch.quad(m0, m1, PANEL, hole.position.y, 0.0, color)
+			sketch.quad(m0, m1, hole.end.y, height, 0.0, color)
+
+
+## Was von der Strecke x0 bis x1 neben den Oeffnungen uebrig bleibt, die unter below beginnen: [von, bis].
+static func _around(x0: float, x1: float, holes: Array[Rect2], below: float) -> Array[Vector2]:
+	var parts: Array[Vector2] = [Vector2(x0, x1)]
+	for hole in holes:
+		if hole.position.y >= below:
+			continue
+		var next: Array[Vector2] = []
+		for part in parts:
+			for piece: Vector2 in [Vector2(part.x, minf(part.y, hole.position.x)), Vector2(maxf(part.x, hole.end.x), part.y)]:
+				if piece.y > piece.x:
+					next.append(piece)
+		parts = next
+	return parts
 
 
 ## Versetzte Reihen; nichts wird von Ecken, Leisten oder dem Fenster angeschnitten.
-static func _motifs(sketch: MeshSketch, data: SurfaceData, width: float, height: float, hole: Rect2) -> void:
+static func _motifs(sketch: MeshSketch, data: SurfaceData, width: float, height: float, holes: Array[Rect2]) -> void:
 	var columns := roundi(width / STEP)
 	var step := width / columns
 	var rows := roundi((height - PANEL - 0.25) / (STEP * 0.8))
@@ -76,7 +92,7 @@ static func _motifs(sketch: MeshSketch, data: SurfaceData, width: float, height:
 		var shifted := row % 2
 		for column in columns - shifted:
 			var at := Vector2(-width / 2 + step * (column + 0.5 + shifted * 0.5), y)
-			if hole.has_area() and hole.grow(0.1).has_point(at):
+			if holes.any(func(hole: Rect2) -> bool: return hole.grow(0.1).has_point(at)):
 				continue
 			var color := data.colors[1 + (column + row) % tones] if data.colors.size() > 1 else data.colors[0]
 			_motif(sketch, data.pattern, at, column + row, color)

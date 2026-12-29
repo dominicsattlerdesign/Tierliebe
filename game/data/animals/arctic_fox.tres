@@ -10,6 +10,7 @@ script = ExtResource("1")
 id = &"arctic_fox"
 title = "Polarfuchs"
 nickname = "Flocke"
+name_ideas = Array[String](["Flocke", "Schneeball", "Nuri", "Polar", "Luna", "Milo", "Fluffy"])
 habitat = ExtResource("3")
 portrait = ExtResource("4")
 scene = ExtResource("2")

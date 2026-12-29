@@ -35,6 +35,7 @@ func _check(ok: bool, what: String) -> void:
 func _open_room() -> LivingRoom:
 	var room: LivingRoom = load(ROOM).instantiate()
 	room.get_node("State").save_path = _save
+	room.asks_names = false
 	root.add_child(room)
 	await process_frame
 	await process_frame
@@ -133,8 +134,8 @@ func _test_no_space() -> void:
 	var room := await _open_room()
 	room.state.inventory.earn(1000)
 	var plant: FurnitureData = Catalog.find(&"plant")
-	for x in range(-4, 5):
-		for z in range(-3, 4):
+	for x in range(-7, 8):
+		for z in range(-5, 6):
 			room.furnishing.place(plant, Vector2(x, z), 0.0, false)
 	var coins := room.state.inventory.coins
 	_check(room.state.shop.buy(Catalog.find(&"pet_hamster")) == Shop.Result.NOT_NOW and room.state.inventory.coins == coins, "volles Zimmer: kein Kauf, keine Muenzen weg")
@@ -355,6 +356,9 @@ func _test_life() -> void:
 		home.care.stroke(null, 0.03, 1.0 / 30.0, hit)
 		await process_frame
 	_check(needs.value(&"affection") > 51.0, "Streicheln schenkt Zuneigung (%.0f)" % needs.value(&"affection"))
+	# Abends, sonst macht er vielleicht schon von selbst ein Nickerchen, und der Knopf weckt ihn
+	home.world.hour = func() -> float: return 20.0
+	await _until(60.0, func() -> bool: return not brain.is_doing(^"Sleep"))
 	needs.set_value(&"energy", 50.0)
 	home.care.send_to_bed()
 	_check(await _until(40.0, func() -> bool: return home.care.is_asleep()), "er schlaeft")

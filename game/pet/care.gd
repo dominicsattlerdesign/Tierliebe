@@ -27,7 +27,7 @@ const FASTEST_STROKE := 2.2
 
 var pet_name: String:
 	get:
-		return pet.animal.nickname
+		return pet.profile.name
 
 var _since_heart := 0.0
 var _wash_left := 0.0

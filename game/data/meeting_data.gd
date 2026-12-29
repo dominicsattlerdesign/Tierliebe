@@ -13,7 +13,7 @@ extends Resource
 const FOLDER := "res://game/data/meetings"
 
 @export var id: StringName
-## Tier-IDs; leer = irgendeins. Die Reihenfolge ist egal.
+## Tierarten; leer = irgendeine. Die Reihenfolge ist egal.
 @export var animal_a: StringName
 @export var animal_b: StringName
 ## Nur bei so vertrauten Tieren.
@@ -25,7 +25,7 @@ const FOLDER := "res://game/data/meetings"
 @export var gain := 3.0
 @export var steps_a: Array[String] = []
 @export var steps_b: Array[String] = []
-## Was zu sehen ist; %a und %b sind die Rufnamen.
+## Was zu sehen ist; %a und %b sind die Namen.
 @export var tells := "%a und %b schauen sich an."
 
 static var _all: Array[MeetingData] = []

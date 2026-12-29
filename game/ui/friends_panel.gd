@@ -3,6 +3,8 @@ extends Control
 ## Zeigt, wie gut sich ein Tier mit jedem anderen versteht: Bild, Name, Wert, Stufe. Neue Tiere tauchen von selbst auf.
 
 signal closed
+## Das Tier soll anders heissen.
+signal rename_wanted(home: PetHome)
 ## Die beiden sollen sich besuchen.
 signal meeting_wanted(a: StringName, b: StringName)
 
@@ -41,8 +43,18 @@ func _ready() -> void:
 	head.add_theme_constant_override("separation", 14)
 	column.add_child(head)
 	_title = UiLook.label("", 34, UiLook.BROWN, true)
-	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_title)
+	var rename := Button.new()
+	rename.text = "Umbenennen"
+	rename.custom_minimum_size.y = 52
+	rename.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	rename.add_theme_font_size_override("font_size", 18)
+	UiLook.tint(rename, UiLook.SAND, UiLook.BROWN, 26, 10)
+	rename.pressed.connect(func() -> void: rename_wanted.emit(_home(shown)))
+	head.add_child(rename)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(gap)
 	_chooser.add_theme_constant_override("separation", 10)
 	head.add_child(_chooser)
 	var close_button := Button.new()
@@ -82,7 +94,7 @@ func close() -> void:
 
 func _home(animal: StringName) -> PetHome:
 	for home in homes:
-		if home.animal.id == animal:
+		if home.id == animal:
 			return home
 	return null
 
@@ -94,15 +106,15 @@ func refresh() -> void:
 		for child in box.get_children():
 			box.remove_child(child)
 			child.queue_free()
-	_title.text = "Freunde von %s" % _home(shown).animal.nickname
+	_title.text = "Freunde von %s" % _home(shown).pet_name
 	for home in homes if homes.size() > 1 else []:
 		var button := Button.new()
 		button.custom_minimum_size = Vector2(76, 76)
 		button.icon = home.animal.portrait
 		button.expand_icon = true
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		UiLook.tint(button, UiLook.GOLD if home.animal.id == shown else UiLook.SAND, UiLook.BROWN, 38, 7)
-		button.pressed.connect(func() -> void: open(home.animal.id))
+		UiLook.tint(button, UiLook.GOLD if home.id == shown else UiLook.SAND, UiLook.BROWN, 38, 7)
+		button.pressed.connect(func() -> void: open(home.id))
 		_chooser.add_child(button)
 	var pairs := relationships.of(shown)
 	pairs.sort_custom(func(one: Relationships.Pair, two: Relationships.Pair) -> bool: return one.value > two.value)
@@ -115,13 +127,13 @@ func refresh() -> void:
 
 
 func _card(pair: Relationships.Pair) -> Control:
-	var animal := _home(pair.other(shown)).animal
+	var friend := _home(pair.other(shown))
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", UiLook.box(Color.WHITE, 30, 16, 6))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
 	card.add_child(row)
-	row.add_child(UiLook.picture(animal.portrait, 112))
+	row.add_child(UiLook.picture(friend.animal.portrait, 112))
 	var middle := VBoxContainer.new()
 	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	middle.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -130,7 +142,7 @@ func _card(pair: Relationships.Pair) -> Control:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 14)
 	middle.add_child(top)
-	top.add_child(UiLook.label(animal.nickname, 28, UiLook.BROWN, true))
+	top.add_child(UiLook.label(friend.pet_name, 28, UiLook.BROWN, true))
 	var color := STAGE_COLORS[pair.stage()]
 	var badge := PanelContainer.new()
 	badge.name = "Stage"

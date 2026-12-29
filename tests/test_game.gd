@@ -167,6 +167,7 @@ func _test_map() -> void:
 func _open_room() -> LivingRoom:
 	var room: LivingRoom = load(ROOM).instantiate()
 	room.get_node("State").save_path = _save
+	room.asks_names = false
 	root.add_child(room)
 	await process_frame
 	await process_frame
@@ -203,14 +204,14 @@ func _test_room() -> void:
 
 	var furnishing := room.furnishing
 	var table: FurnitureData = Catalog.find(&"table")
-	_check(furnishing.place(table, Vector2(-1.5, -2.7)) == null, "nichts laesst sich ins Sofa stellen")
-	_check(furnishing.place(table, Vector2(4.2, 0)) == null, "nichts ragt durch die Wand")
+	furnishing.remove(furnishing.find(&"table"))
+	_check(furnishing.place(table, Vector2(-3.0, -4.7)) == null, "nichts laesst sich ins Sofa stellen")
+	_check(furnishing.place(table, Vector2(7.2, 0)) == null, "nichts ragt durch die Wand")
 	var piece := furnishing.place(table, Vector2(0.6, 1.9), deg_to_rad(45))
 	_check(piece != null and not map.is_free(Vector2(0.6, 1.9)), "Tisch steht, das Tier geht darum herum")
 	_check(furnishing.move(piece, Vector2(1.2, 1.9), 0.0) and map.is_free(Vector2(-0.3, 1.9)), "Verschieben gibt den alten Platz frei")
 	_check(not furnishing.remove(furnishing.find_role(&"bed")), "das Koerbchen laesst sich nicht wegraeumen")
 	_check(furnishing.remove(piece) and map.is_free(Vector2(1.2, 1.9)), "Wegraeumen")
-	room.state.inventory.add(&"table")
 	room.decorator().active = true
 	_check(room.decorator().bring(table, Vector2(0, 1)) and room.decorator().in_storage(table) == 0, "Moebel aus dem Lager aufstellen")
 	for i in 8:
@@ -386,7 +387,7 @@ func _test_restart() -> void:
 	_check(inventory.owns(&"collar_bow") and inventory.owns(&"fountain") and inventory.owns(&"shelf") and inventory.equipped(&"collar").id == &"collar_bow", "Gekauftes ist noch da und angelegt")
 	_check(room.shell.wallpaper.id == &"wall_stars" and room.shell.flooring.id == &"floor_tiles", "Tapete und Boden wie zuvor")
 	_check(absf(room.state.needs.value(&"affection") - float(saved.needs.affection)) < 1.0, "Beduerfnisse wie zuvor")
-	_check(room.furnishing.placed.size() == LivingRoom.START_ROOM.size() and room.toys.has_toy(), "Einrichtung und Spielzeug wie zuvor")
+	_check(room.furnishing.placed.size() == saved.furniture.placed.size() and room.furnishing.placed.size() > 10 and room.toys.has_toy(), "Einrichtung und Spielzeug wie zuvor")
 	_check(room.state.bond.points > 0.0, "die Freundschaft bleibt")
 	await _close_room(room)
 
@@ -436,7 +437,7 @@ func _test_low_needs() -> void:
 	var doings := {}
 	room.brain.activity_changed.connect(func(activity: PetActivity) -> void: doings[activity.name] = true)
 	var outside := false
-	for i in 30 * 240:
+	for i in 30 * 360:
 		if i % 1200 == 0:
 			room.feeding.fill_water()
 			room.feeding.fill_food(Catalog.find(&"food_wet"))
@@ -444,5 +445,5 @@ func _test_low_needs() -> void:
 				needs.set_value(need.id, randf_range(25.0, 100.0))
 		await process_frame
 		outside = outside or room.world.map.keep_inside(room.pet.spot()) != room.pet.spot()
-	_check(doings.size() >= 5 and not outside, "vier Minuten allein: %s" % ", ".join(doings.keys()))
+	_check(doings.size() >= 5 and not outside, "sechs Minuten allein: %s" % ", ".join(doings.keys()))
 	await _close_room(room)

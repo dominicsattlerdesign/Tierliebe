@@ -51,6 +51,7 @@ func _check(ok: bool, what: String) -> void:
 func _open_room() -> LivingRoom:
 	var room: LivingRoom = load(ROOM).instantiate()
 	room.get_node("State").save_path = _save
+	room.asks_names = false
 	root.add_child(room)
 	await process_frame
 	await process_frame
@@ -184,8 +185,8 @@ func _test_no_space() -> void:
 	var room := await _open_room()
 	room.state.inventory.earn(5000)
 	var plant: FurnitureData = Catalog.find(&"plant")
-	for x in range(-4, 5):
-		for z in range(-3, 4):
+	for x in range(-7, 8):
+		for z in range(-5, 6):
 			room.furnishing.place(plant, Vector2(x, z), 0.0, false)
 	var coins := room.state.inventory.coins
 	_check(room.state.shop.buy(Catalog.find(&"pet_goldfish")) == Shop.Result.NOT_NOW and room.state.inventory.coins == coins, "volles Zimmer: kein Kauf, keine Muenzen weg")
@@ -261,8 +262,8 @@ func _test_tanks() -> void:
 	_check(_sticks_out(home) <= 0.0, "der Fisch ist im Wasser")
 	# Kein Platz fuer ein groesseres
 	var plant: FurnitureData = Catalog.find(&"plant")
-	for x in range(-5, 6):
-		for z in range(-4, 5):
+	for x in range(-9, 10):
+		for z in range(-7, 8):
 			room.furnishing.place(plant, Vector2(x, z) * 0.75, 0.0, false)
 	room.state.inventory.equip(Catalog.find(&"tank_premium"))
 	await _wait(0.2)
@@ -550,7 +551,7 @@ func _test_three_pets() -> void:
 	for home in room.homes:
 		room.visit(home)
 		await _wait(2.5)
-		_check(room.current == home and not room.rig.is_gliding() and room.hand().pet == home.pet, "Wechsel zu %s" % home.animal.nickname)
+		_check(room.current == home and not room.rig.is_gliding() and room.hand().pet == home.pet, "Wechsel zu %s" % home.pet_name)
 	var buttons := room.hud._buttons
 	room.visit(fish)
 	await process_frame

@@ -4,8 +4,10 @@ extends Resource
 
 @export var id: StringName
 @export var title := ""
-## Rufname.
+## Vorschlag fuer den Namen; wie ein Tier wirklich heisst, steht im PetBook.
 @export var nickname := ""
+## Weitere Vorschlaege.
+@export var name_ideas: Array[String] = []
 @export var habitat: HabitatData
 ## Bild fuer den Wechselknopf.
 @export var portrait: Texture2D

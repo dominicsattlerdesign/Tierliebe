@@ -35,6 +35,8 @@ var care: Care
 var tray := ItemTray.new()
 var panel := ItemPanel.new()
 var friends := FriendsPanel.new()
+var names := NameDialog.new()
+var tags := NameTags.new()
 
 var _root := MarginContainer.new()
 var _badges: Dictionary[StringName, NeedBadge] = {}
@@ -59,6 +61,8 @@ func _ready() -> void:
 	base.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	base.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(base)
+	tags.is_quiet = func() -> bool: return decorator.active
+	base.add_child(tags)
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	base.add_child(_root)
@@ -75,9 +79,17 @@ func _ready() -> void:
 	friends.relationships = meetings.relationships
 	friends.homes = _homes
 	base.add_child(friends)
+	names.book = state.book
+	base.add_child(names)
+	friends.rename_wanted.connect(rename)
+	panel.book = state.book
+	panel.rename_wanted.connect(func(item: PetItemData) -> void: rename(_living(item)))
+	state.book.renamed.connect(_on_renamed)
 	panel.said.connect(say)
 	panel.use_wanted.connect(_use_from_inventory)
 	panel.get_parent().move_child(_hint_box.get_parent(), -1)
+	# Die Namensfrage liegt ueber allem, auch ueber den Hinweisen
+	base.move_child(names, -1)
 
 	state.inventory.coins_changed.connect(func(coins: int) -> void: _coins.text = str(coins))
 	state.inventory.changed.connect(tray.refresh)
@@ -91,18 +103,39 @@ func _ready() -> void:
 ## Ein Tier ist da: Hoert ihm zu und bietet es zum Wechseln an.
 func add_home(new_home: PetHome) -> void:
 	_homes.append(new_home)
+	tags.add_home(new_home)
 	new_home.needs.changed.connect(func(need: StringName, value: float) -> void:
 		if home == new_home:
 			_badges[need].show_value(value))
 	new_home.bond.grew.connect(func(_points: float) -> void:
 		if home == new_home:
 			_show_bond())
-	new_home.bond.level_up.connect(func(level: int) -> void: say("%s und du: Herz-Stufe %d!" % [new_home.animal.nickname, level], 5.0))
+	new_home.bond.level_up.connect(func(level: int) -> void: say("%s und du: Herz-Stufe %d!" % [new_home.pet_name, level], 5.0))
 	new_home.rewards.earned.connect(func(_amount: int) -> void: UiLook.pop(_coins.get_parent().get_parent()))
 	new_home.care.said.connect(say)
 	new_home.brain.find(^"Beg").asking.connect(func(need: StringName) -> void:
-		say(ASKING[need] % new_home.animal.nickname, 4.0))
+		say(ASKING[need] % new_home.pet_name, 4.0))
 	_show_pets()
+
+
+## Das Kind moechte einem Tier einen anderen Namen geben.
+func rename(which: PetHome) -> void:
+	names.ask(which.profile, which.animal, true)
+
+
+func _on_renamed(pet: PetBook.Entry) -> void:
+	tags.show_name(pet)
+	_show_pets()
+	friends.refresh()
+	panel.refresh()
+
+
+## Das Tier zu einem Artikel aus dem Tier-Shop.
+func _living(item: PetItemData) -> PetHome:
+	for other in _homes:
+		if other.animal.id == item.animal().id:
+			return other
+	return null
 
 
 ## Zeigt Werte und Knoepfe dieses Tieres.
@@ -143,7 +176,7 @@ func _show_pets() -> void:
 		button.icon = other.animal.portrait
 		button.expand_icon = true
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		button.tooltip_text = other.animal.nickname
+		button.tooltip_text = other.pet_name
 		UiLook.tint(button, UiLook.GOLD if other == home else UiLook.CREAM, UiLook.BROWN, 38, 7)
 		button.pressed.connect(func() -> void: visit_wanted.emit(other))
 		_pets_row.add_child(button)
@@ -446,15 +479,13 @@ func _open_friends() -> void:
 	_close_tray()
 	if decorator.active:
 		_toggle_decorating()
-	friends.open(home.animal.id)
+	friends.open(home.id)
 
 
 func _use_from_inventory(item: ItemData) -> void:
 	panel.close()
 	if item is PetItemData:
-		for other in _homes:
-			if other.animal.id == item.animal().id:
-				visit_wanted.emit(other)
+		visit_wanted.emit(_living(item))
 		return
 	if not item.fits_habitat(home.animal.habitat.id):
 		for other in _homes:

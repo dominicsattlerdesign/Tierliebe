@@ -20,14 +20,24 @@ signal furniture_changed
 @export var care: Care
 @export var effects: RoomEffects
 ## Begehbare Flaeche (Breite, Tiefe).
-@export var size := Vector2(8.8, 7.0)
+@export var size := Vector2(15.0, 11.0)
 
 var map: RoomMap
+## Wer hier wohnt: ID, Tierart und Name.
+var profile: PetBook.Entry:
+	set(value):
+		profile = value
+		pet.profile = value
+var id: StringName:
+	get: return profile.id
+var pet_name: String:
+	get: return profile.name
 
 
 ## Vor dem Einhaengen in den Baum: Tierart, Inventar und Shop kommen von aussen.
 func prepare(new_animal: AnimalData, state: GameState) -> void:
 	animal = new_animal
+	profile = state.book.first_of(animal.id, animal.nickname)
 	pet.animal = animal
 	for part: Node in [pet, rewards, care, feeding]:
 		part.set(&"inventory", state.inventory)

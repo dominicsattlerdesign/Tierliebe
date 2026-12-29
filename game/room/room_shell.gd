@@ -3,11 +3,21 @@ extends Node3D
 ## Boden, Waende und was daran haengt. Eine Wand verschwindet samt Bildern, sobald die Kamera hinter ihr steht;
 ## so bleibt der Blick ins Zimmer frei.
 
-const HEIGHT := 3.7
+const HEIGHT := 4.0
 
-@export var size := Vector2(8.8, 7.0)
-@export var window_center := Vector2(-1.5, 2.2)
-@export var window_size := Vector2(2.3, 1.75)
+## Fenster und Tueren je Wand: [Modell, Mitte, Groesse der Oeffnung], in den Koordinaten der Wand.
+const OPENINGS: Dictionary[StringName, Array] = {
+	&"Back": [["window", Vector2(-3.0, 2.2), Vector2(2.3, 1.75)], ["garden_door", Vector2(2.75, 1.3), Vector2(1.9, 2.6)]],
+	&"Right": [["window", Vector2(3.0, 2.2), Vector2(2.3, 1.75)]],
+}
+## Was sonst an den Waenden haengt: [Modell, Mitte].
+const PICTURES: Dictionary[StringName, Array] = {
+	&"Back": [["wall_clock", Vector2(-6.1, 2.65)], ["picture_heart", Vector2(5.1, 2.95)], ["picture", Vector2(6.15, 2.95)]],
+	&"Left": [["picture", Vector2(0.75, 2.35)], ["picture_heart", Vector2(-0.45, 2.3)], ["picture_heart", Vector2(-3.4, 2.35)]],
+	&"Right": [["picture", Vector2(-1.75, 2.25)], ["picture_heart", Vector2(-0.55, 2.25)]],
+}
+
+@export var size := Vector2(15.0, 11.0)
 ## Bis etwas anderes ausgesucht ist.
 @export var wallpaper: SurfaceData = preload("res://game/data/items/wall_stripes.tres")
 @export var flooring: SurfaceData = preload("res://game/data/items/floor_oak.tres")
@@ -21,15 +31,15 @@ var _floor: MeshInstance3D
 
 func _ready() -> void:
 	# Rueckwand mit Fenster, links, rechts, vorn; jede in eigenen Koordinaten: X nach rechts, Z in den Raum
-	var back := _wall("Back", Vector3(0, 0, -size.y / 2), 0.0, size.x)
-	var left := _wall("Left", Vector3(-size.x / 2, 0, 0), 90.0, size.y)
+	_wall("Back", Vector3(0, 0, -size.y / 2), 0.0, size.x)
+	_wall("Left", Vector3(-size.x / 2, 0, 0), 90.0, size.y)
 	_wall("Right", Vector3(size.x / 2, 0, 0), -90.0, size.y)
 	_wall("Front", Vector3(0, 0, size.y / 2), 180.0, size.x)
-	_hang(back, "window", window_center)
-	_hang(back, "picture_heart", Vector2(3.55, 2.2))
-	_hang(left, "picture", Vector2(-0.3, 2.25))
-	_hang(left, "picture_heart", Vector2(-2.1, 2.1))
-	_outside(back)
+	for wall in _walls:
+		for entry: Array in OPENINGS.get(wall.name, []) + PICTURES.get(wall.name, []):
+			_hang(wall, entry[0], entry[1])
+		if OPENINGS.has(wall.name):
+			_outside(wall, _wall_widths[wall])
 	_paper_walls()
 	_lay_floor()
 
@@ -51,8 +61,10 @@ func _paper_walls() -> void:
 		paper.queue_free()
 	_papers.clear()
 	for wall in _walls:
-		var hole := Rect2(window_center - window_size / 2, window_size) if wall.name == &"Back" else Rect2()
-		var paper := SurfaceMaker.wall(wallpaper, _wall_widths[wall], HEIGHT, hole)
+		var holes: Array[Rect2] = []
+		for entry: Array in OPENINGS.get(wall.name, []):
+			holes.append(Rect2(entry[1] - entry[2] / 2.0, entry[2]))
+		var paper := SurfaceMaker.wall(wallpaper, _wall_widths[wall], HEIGHT, holes)
 		wall.add_child(paper)
 		_papers.append(paper)
 
@@ -68,13 +80,20 @@ func _process(_delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return
+	var at := to_local(camera.global_position)
+	var outside := absf(at.x) > size.x / 2.0 or absf(at.z) > size.y / 2.0
 	for wall in _walls:
-		wall.visible = (camera.global_position - wall.global_position).dot(_walls[wall]) > 0.05
+		# Von draussen gesehen waere eine Wand kurz davor nur ein schmaler Streifen quer durchs Bild
+		wall.visible = (at - wall.position).dot(_walls[wall]) > (2.5 if outside else 0.05)
 
 
 func _hang(wall: Node3D, model: String, at: Vector2) -> void:
 	var node := PropLook.create(load("res://game/models/furniture/%s.glb" % model))
 	node.position = Vector3(at.x, at.y, 0.0)
+	if wall.name == &"Right":
+		# Von dort kommt das Hauptlicht; die Vorhaenge wuerden quer durchs Zimmer Schatten werfen
+		for mesh in PropLook.meshes(node):
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	wall.add_child(node)
 
 
@@ -89,17 +108,36 @@ func _wall(wall_name: String, at: Vector3, degrees: float, width: float) -> Node
 	return wall
 
 
-## Ein kleines Winterbild hinter dem Fenster.
-func _outside(wall: Node3D) -> void:
+## Eine kleine Winterlandschaft vor den Fenstern dieser Wand. Sie steht dicht dahinter und endet knapp ueber den
+## Fenstern, damit man sie von oben nicht ueber die Wand hinweg sieht.
+func _outside(wall: Node3D, width: float) -> void:
+	const TOP := 3.35
 	var view := MeshSketch.new()
-	var x := window_center.x
-	view.gradient(x - 6.0, x + 6.0, 0.6, 6.5, -4.0, Color("fbeedd"), Color("8fc6ea"))
-	for hill: Array in [[-2.6, 1.0, 3.0, -3.8, "cfe3f0"], [2.3, 0.7, 3.4, -3.7, "dcebf5"], [-0.6, -1.5, 3.9, -3.5, "f4f9fd"]]:
-		view.disc(Vector2(x + hill[0], hill[1] - 1.6), hill[2], hill[3], Color(hill[4] as String))
-	for tree: Vector2 in [Vector2(-1.5, 1.75), Vector2(-1.05, 1.95), Vector2(1.3, 1.62)]:
-		for k in 3:
-			view.triangle(Vector2(x + tree.x, tree.y + 0.25 + k * 0.2), 0.27 - k * 0.055, 0.36, -3.3 + k * 0.01, Color("6fa99a").lightened(0.12 * k))
+	var half := width / 2.0 - 0.05
+	view.gradient(-half, half, -0.3, TOP, -0.62, Color("fbeedd"), Color("8fc6ea"))
+	var x := -half + 1.0
+	var k := 0
+	while x < half:
+		view.hill(Vector2(x, 1.25 + 0.2 * (k % 2)), 1.7 + 0.25 * (k % 3), -0.6 + 0.01 * (k % 2), -0.3, Vector2(-half, half), Color("cfe3f0") if k % 2 else Color("dcebf5"))
+		x += 1.9
+		k += 1
+	view.quad(-half, half, -0.3, 1.0, -0.57, Color("f4f9fd"))
+	x = -half + 0.4
+	k = 0
+	while x < half - 0.3:
+		var foot := 0.8 + 0.18 * sin(k * 2.1)
+		var tall := 0.8 + 0.25 * sin(k * 1.3)
+		for ring in 3:
+			view.triangle(Vector2(x, foot + (0.1 + ring * 0.2) * tall), (0.27 - ring * 0.055) * tall, 0.36 * tall, -0.55 + ring * 0.01, Color("6fa99a").lightened(0.12 * ring))
+		x += 0.6 + 0.7 * absf(sin(k * 1.7))
+		k += 1
+	# Die Wand hat eine Dicke: Enden und Oberkante verdecken die Landschaft von aussen und oben
+	const BACK := -0.66
+	for side: float in [-width / 2.0, width / 2.0]:
+		view.add([Vector3(side, 0, 0), Vector3(side, 0, BACK), Vector3(side, HEIGHT, BACK), Vector3(side, HEIGHT, 0)], Color("e2d3bd"), Vector3.RIGHT)
+	view.add([Vector3(-width / 2.0, HEIGHT, 0), Vector3(width / 2.0, HEIGHT, 0), Vector3(width / 2.0, HEIGHT, BACK), Vector3(-width / 2.0, HEIGHT, BACK)], Color("efe3d0"), Vector3.UP)
 	var material := StandardMaterial3D.new()
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.vertex_color_use_as_albedo = true
 	material.vertex_color_is_srgb = true

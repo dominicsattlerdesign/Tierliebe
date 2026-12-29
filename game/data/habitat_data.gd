@@ -19,6 +19,8 @@ extends Resource
 @export var piece_role: StringName = &""
 ## Wohin es nach dem Kauf moeglichst kommt (x, z).
 @export var piece_near := Vector2.ZERO
+## Drehung dabei, in Grad.
+@export var piece_turn := 0.0
 ## Grundausstattung: Gegenstand -> Anzahl.
 @export var start_items: Dictionary[StringName, int] = {}
 @export var start_equipped: Array[StringName] = []
