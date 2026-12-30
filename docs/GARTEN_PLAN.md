@@ -9,7 +9,7 @@ Reihenfolge und Entscheidungen für das Garten-Update. Nach jeder Phase wird get
 | 3 | Australian Shepherd | fertig |
 | 4 | Pony mit Weide und Führleine | fertig |
 | 5 | Schlange mit Terrarium | fertig |
-| 6 | Alles zusammen prüfen | offen |
+| 6 | Alles zusammen prüfen | fertig |
 
 ## Was schon da war
 

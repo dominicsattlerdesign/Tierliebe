@@ -76,6 +76,9 @@ static func radius_at(along: float) -> float:
 
 
 class _Layer extends SkeletonModifier3D:
+	## Weiter weg als beim Besuch (Meter).
+	const FAR_AWAY := 6.2
+
 	var owner_node: SnakeBody
 	## Gemerkter Weg, das Neueste zuletzt, und wie stark sie dort schlaengelt.
 	var trail: PackedVector3Array = []
@@ -102,6 +105,9 @@ class _Layer extends SkeletonModifier3D:
 	var _coil_yaw := 0.0
 	var _breath := 0.0
 	var _length := 3.0
+	var _poses: Array[Transform3D] = []
+	var _waited := 0.0
+	var _skipped := 0
 
 	func setup() -> void:
 		var sk := owner_node.skeleton
@@ -131,12 +137,33 @@ class _Layer extends SkeletonModifier3D:
 		var frame := owner_node.body.transform if owner_node.follows else Transform3D.IDENTITY
 		frame = Transform3D(frame.basis.orthonormalized(), frame.origin)
 		_remember(frame)
+		# Von weitem reicht jedes zweite Bild, ausserhalb des Bildes jedes achte
+		_waited += delta
+		_skipped += 1
+		if _skipped < _pause() and _poses.size() == _bones.size():
+			for i in _bones.size():
+				sk.set_bone_pose(_bones[i], _poses[i])
+			return
+		delta = _waited
+		_waited = 0.0
+		_skipped = 0
 		var place := frame * _rel
 		var neck := place * sk.get_bone_global_pose(_neck)
 		var backward := -((neck.basis * _neck_rest.inverse() * _rel.basis.inverse()).z).normalized()
 		var path := _path(frame, neck.origin, backward, delta)
 		_lay(path, neck.origin, backward, delta)
 		_dress(sk, place, delta)
+
+	## Alle wie viele Bilder der Koerper neu gelegt wird.
+	func _pause() -> int:
+		var body := owner_node.body
+		var camera := body.get_viewport().get_camera_3d()
+		if camera == null:
+			return 1
+		var at := body.global_position
+		if not body.is_visible_in_tree() or not camera.is_position_in_frustum(at) and camera.global_position.distance_to(at) > FAR_AWAY * 0.5:
+			return 8
+		return 2 if camera.global_position.distance_to(at) > FAR_AWAY else 1
 
 	## Haelt den Weg fest; nach einem Sprung an einen anderen Ort beginnt er neu.
 	func _remember(frame: Transform3D) -> void:
@@ -323,6 +350,7 @@ class _Layer extends SkeletonModifier3D:
 		var back := _to_root * Transform3D(place.basis.orthonormalized(), place.origin).affine_inverse()
 		var up := Vector3.UP
 		var from := spots[0]
+		_poses.resize(_bones.size())
 		for i in _bones.size():
 			# Duenne Stuecke liegen tiefer als dicke
 			var to := spots[i + 1] + Vector3.UP * (_radius[i + 1] - _radius[0] + _lift[i + 1])
@@ -334,9 +362,8 @@ class _Layer extends SkeletonModifier3D:
 			var turned := Basis(up.cross(-way), up, -way)
 			var pose := back * Transform3D(turned * _rel.basis * _rests[i], from)
 			var bone := _bones[i]
-			sk.set_bone_pose_position(bone, pose.origin)
-			sk.set_bone_pose_rotation(bone, pose.basis.get_rotation_quaternion())
 			var wide := 1.0 + 0.028 * (0.5 - 0.5 * cos(_breath * TAU)) * smoothstep(1.0, 5.0, i) * smoothstep(14.0, 9.0, i)
 			wide += 0.20 * exp(-pow((i - gulp * 11.0) / 1.5, 2.0)) * smoothstep(1.35, 0.7, gulp)
-			sk.set_bone_pose_scale(bone, Vector3(wide, 1.0, wide))
+			_poses[i] = Transform3D(pose.basis.orthonormalized().scaled_local(Vector3(wide, 1.0, wide)), pose.origin)
+			sk.set_bone_pose(bone, _poses[i])
 			from = to

@@ -236,7 +236,9 @@ func _test_every_pair(from: int) -> void:
 				for i in 2:
 					var home: PetHome = ends[i]
 					clips[i][home.pet.life.player.current_animation] = true
-					seen[i] = maxf(seen[i], (home.brain.find(^"Meet") as Meet).gaze.amount)
+					# Wer nicht im Bild ist, dreht den Kopf nicht wirklich (Pet.is_in_view)
+					var gaze := (home.brain.find(^"Meet") as Meet).gaze
+					seen[i] = maxf(seen[i], gaze.amount if gaze.active else float(gaze.is_watching()))
 					if meeting.are_both_here():
 						var to := home.to_local(meeting.partner(home).pet.model.global_position)
 						facing[i] = minf(facing[i], absf(angle_difference(home.pet.model.rotation.y, atan2(to.x - home.pet.model.position.x, to.z - home.pet.model.position.z))))
@@ -329,6 +331,7 @@ func _test_interrupted() -> void:
 		room.friends._listened.clear()
 		room.friends.heard(parrot, "chirp_song_1")
 		await _wait(1.5)
-		turned = turned or (hamster.brain.find(^"Meet") as Meet).gaze.amount > 0.3
+		var gaze := (hamster.brain.find(^"Meet") as Meet).gaze
+		turned = turned or (gaze.amount > 0.3 if gaze.active else gaze.is_watching())
 	_check(turned, "der Hamster schaut auf, wenn sein Freund zwitschert")
 	await _close_room(room)

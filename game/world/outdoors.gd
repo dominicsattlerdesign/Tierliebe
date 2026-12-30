@@ -227,6 +227,9 @@ func _draw(out: bool) -> void:
 		_hidden.clear()
 		return
 	for home in homes:
+		if not home is Enclosure and home.outing == null:
+			# Wer bei jemandem im Becken wohnt, verschwindet mit dem Becken
+			continue
 		for part in [home.furnishing, home.feeding] if not home is Enclosure else home.get_children() if home.outing != null else []:
 			if part is Node3D and part.visible and not part in [home.pet, home.effects, home.outing.mirror, home.outing.feeding]:
 				part.visible = false

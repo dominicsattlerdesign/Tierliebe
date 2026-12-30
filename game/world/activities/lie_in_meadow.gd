@@ -22,7 +22,7 @@ func run() -> void:
 		return
 	pet.react(&"happy", 8.0)
 	if pet.life.player.has_animation(&"lie"):
-		if await posture(&"lie") and randf() < 0.5:
+		if await posture(&"lie") and pet.life._gesture_player.has_animation(&"purr") and randf() < 0.5:
 			pet.life.gesture(&"purr")
 		await wait(randf_range(9.0, 18.0))
 	else:

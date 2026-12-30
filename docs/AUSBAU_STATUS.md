@@ -299,6 +299,17 @@ Geprüft mit `tests/test_pony.gd`, `tests/test_pony_home.gd` (sechs Teile) und a
 
 Geprüft mit `tests/test_snake.gd`, `tests/test_snake_home.gd` (fünf Teile) und allen früheren Prüfungen. Auf dem Handy nicht gemessen.
 
+### Phase 6: Alles zusammen (Prototyp 43)
+
+- **Neue Prüfung** `tests/test_everything.gd` (fünf Teile): so viele Tiere, wie der Shop erlaubt, leben zugleich im Haus und im Garten. Geprüft
+  werden ihre Grenzen, Sprünge, Hängenbleiben, Begegnungen, jeder Gegenstand im Shop, Laden, alte und beschädigte Spielstände
+- **Behoben:** Mit weiteren Fischen im Becken wurde beim Blick in den Garten ein Teil des Zimmers nicht ausgeblendet
+- **Schneller:** Mimik, Blicke und Nachschwingen ruhen bei Tieren, die nicht im Bild sind (`Pet.is_in_view`); der Körper der Schlange wird
+  von weitem seltener neu gelegt
+- **Unverändert:** alle Tiermodelle und Animationen
+
+Auf dem Handy nicht gemessen.
+
 ## Architektur in Kürze
 
 | Teil | Wie es weitergeht |

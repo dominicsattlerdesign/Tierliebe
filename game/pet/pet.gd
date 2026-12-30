@@ -3,6 +3,10 @@ extends Node3D
 ## Das Tier im Raum: erzeugt die Tierszene aus AnimalData und buendelt alles, was das Spiel damit tut.
 ## Die Tierszene selbst bleibt unveraendert; Halsband, zerzaustes Fell und Schaum kommen nur von aussen dazu.
 
+## Wie oft geprueft wird, ob man es sieht (Sekunden), und wie weit ausserhalb des Bildes es noch zaehlt (Meter).
+const LOOK_EVERY := 0.2
+const VIEW_MARGIN := 1.6
+
 @export var animal: AnimalData
 @export var needs: PetNeeds
 @export var inventory: Inventory
@@ -22,6 +26,7 @@ var _messy := -1.0
 var _reaction_until := 0.0
 var _mood_now: StringName = &""
 var _clock := 0.0
+var _look_in := randf() * LOOK_EVERY
 ## Stimmung, die aus dem Verhalten kommt (etwa beim Betteln); geht vor der aus den Beduerfnissen.
 var behaviour_mood: StringName = &""
 
@@ -127,6 +132,10 @@ func wear_collar(item: ItemData) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	_look_in -= delta
+	if _look_in <= 0.0:
+		_look_in = LOOK_EVERY
+		_rest_unseen()
 	if _clock >= _reaction_until:
 		var wanted := behaviour_mood if behaviour_mood else _mood_from_needs()
 		if wanted != _mood_now:
@@ -136,6 +145,26 @@ func _process(delta: float) -> void:
 	var dull := needs.is_low(&"water")
 	walker.may_run = not tired and not dull and needs.value(&"joy") > 25.0
 	walker.pace = 0.8 if tired or dull else 1.0
+
+
+## Mimik, Blicke und Nachschwingen kosten viel Rechenzeit. Ist das Tier nicht im Bild, ruhen sie; laufen und
+## schlafen tut es weiter.
+func _rest_unseen() -> void:
+	var seen := is_in_view()
+	for layer: Node in skeleton.get_children():
+		if layer is SkeletonModifier3D and layer.active != seen:
+			layer.active = seen
+
+
+## Kann man es gerade sehen? Etwas Rand gehoert dazu, damit beim Schwenken alles schon in Bewegung ist.
+func is_in_view() -> bool:
+	if not is_visible_in_tree():
+		return false
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return true
+	var at := model.global_position
+	return camera.get_frustum().all(func(side: Plane) -> bool: return side.distance_to(at) < VIEW_MARGIN)
 
 
 func _mood_from_needs() -> StringName:

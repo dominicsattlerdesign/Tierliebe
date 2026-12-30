@@ -42,8 +42,12 @@ func is_watching() -> bool:
 	return (is_instance_valid(_watched) or _thing.is_valid()) and _seconds > 0.0
 
 
-func _process_modification_with_delta(delta: float) -> void:
+## Die Zeit laeuft auch, wenn das Tier nicht im Bild ist und der Blick ruht (Pet.is_in_view).
+func _process(delta: float) -> void:
 	_seconds -= delta
+
+
+func _process_modification_with_delta(delta: float) -> void:
 	var life := pet.life
 	var head_free := life.posture in [&"stand", &"sit", &"walk"] and not life.is_eating() and not life.is_drinking()
 	var wanted := 0.0

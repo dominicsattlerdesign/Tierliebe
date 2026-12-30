@@ -181,7 +181,8 @@ func _test_paddock() -> void:
 		var worst := [0.0]
 		pony.needs.set_value(&"energy", 90.0)
 		# Mitten im Umdrehen faengt nichts Neues an
-		await _until(20.0, func() -> bool: return not pony.pet.life.is_acting() and not pony.pet.walker.is_busy())
+		# und was es gerade von selbst getan hat, tut es nicht gleich noch einmal
+		await _until(60.0, func() -> bool: return not pony.pet.life.is_acting() and not pony.pet.walker.is_busy() and not pony.brain.is_doing(entry[0]))
 		pony.brain.request(entry[0])
 		var seen := await _until(45.0, func() -> bool:
 			worst[0] = maxf(worst[0], 0.0 if _on_paddock(pony.pet.spot()) else 1.0)

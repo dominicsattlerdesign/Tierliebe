@@ -28,6 +28,7 @@ tests/test_game.gd   prüft die Spielregeln, tests/test_hamster_home.gd alles ru
                      tests/test_guinea_home.gd alles rund um das Meerschweinchen,
                      tests/test_aussie_home.gd alles rund um den Hund (Teile 1 bis 6 auch gleichzeitig),
                      tests/test_pony.gd das Modell des Ponys, tests/test_pony_home.gd alles rund um das Pony (Teile 1 bis 6),
+                     tests/test_everything.gd alle Tiere zugleich, Shop und Spielstände (Teile 1 bis 5),
                      tests/test_snake.gd das Modell der Schlange, tests/test_snake_home.gd alles rund um die Schlange (Teile 1 bis 5),
                      tests/test_cat_home.gd alles rund um die Katze (Teile 1 bis 5 auch gleichzeitig),
                      tests/test_goldfish_home.gd alles rund um den Goldfisch, tests/test_parrot_home.gd um den Papagei,
