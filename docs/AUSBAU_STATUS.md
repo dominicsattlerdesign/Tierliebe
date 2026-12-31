@@ -317,6 +317,11 @@ Auf dem Handy nicht gemessen.
 - **Bilder:** Symbole und Farbbilder der Tiere mit Qualität 0,95 (52 auf 42 MB). Ausgenommen: Polarfuchs, Hamster, Augen und alle
   Normal-Texturen, sie bleiben verlustfrei
 
+### Begrüßung (Prototyp 45)
+
+- Gerufene Tiere kommen im Zimmer mitten ins Bild und bleiben 2,4 m von den Wänden weg (`PetWorld.spot_near_player`). Vorher lief der
+  Polarfuchs beim Start bis an die ausgeblendete vordere Wand, weil die Kamera dahinter steht
+
 ## Architektur in Kürze
 
 | Teil | Wie es weitergeht |

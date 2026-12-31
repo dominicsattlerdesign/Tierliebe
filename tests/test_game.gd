@@ -433,6 +433,24 @@ func _test_low_needs() -> void:
 	room.sounds.next_mode()
 	room.sounds.next_mode()
 	_check(room.sounds.mode == RoomSounds.Mode.SILENT and not room.sounds._music.playing and room.sounds.to_save().mode == 2, "Ton laesst sich ausschalten")
+	# Es kommt zum Kind, nicht zur Wand, hinter der die Kamera steht
+	var astray := []
+	var unseen := []
+	for yaw in range(0, 360, 45):
+		for distance: float in [6.0, 10.5, 17.0]:
+			room.rig.set_view(yaw, 25.0, distance)
+			room.rig.snap()
+			var spot := room.world.spot_near_player()
+			var apart := minf(room.shell.size.x / 2.0 - absf(spot.x), room.shell.size.y / 2.0 - absf(spot.y))
+			var on_screen := room.rig.camera.unproject_position(Vector3(spot.x, 0.4, spot.y)) / root.get_visible_rect().size
+			if apart < 1.6:
+				astray.append([yaw, distance, spot])
+			if not Rect2(0.1, 0.15, 0.8, 0.7).has_point(on_screen):
+				unseen.append([yaw, distance, spot, on_screen])
+	# Steht dort ein Sofa, weicht er daneben aus
+	_check(astray.is_empty() and unseen.size() <= 1, "gerufen kommt er ins Bild und nicht an die Wand %s %s" % [astray, unseen])
+	room.rig.reset_view()
+	room.rig.snap()
 	# Lange sich selbst ueberlassen: Nichts darf haengenbleiben oder entgleisen
 	var doings := {}
 	room.brain.activity_changed.connect(func(activity: PetActivity) -> void: doings[activity.name] = true)

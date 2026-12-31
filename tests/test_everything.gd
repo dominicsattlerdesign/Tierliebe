@@ -210,7 +210,8 @@ func _test_day(number: int) -> void:
 	_check(astray.is_empty(), "alle bleiben, wo sie hingehoeren %s" % astray)
 	_check(jumps.is_empty(), "niemand springt durch den Raum %s" % jumps)
 	_check(stuck.is_empty(), "niemand bleibt haengen %s" % stuck)
-	var idle := did.keys().filter(func(id: StringName) -> bool: return did[id].size() < 2)
+	# Wer im Schwarm mitschwimmt, tut oft minutenlang nichts anderes
+	var idle := did.keys().filter(func(id: StringName) -> bool: return did[id].size() < 2 and not did[id].has(&"School"))
 	_check(idle.is_empty(), "jeder beschaeftigt sich %s" % [idle])
 	_check(meetings >= 1, "Freunde begegnen sich (%d Mal)" % meetings)
 	await _close_room(room)

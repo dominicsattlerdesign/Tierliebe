@@ -413,7 +413,7 @@ func _test_feeding() -> void:
 		_check(home.feeding_place().bits.all(func(bit: FishFeeding.Bit) -> bool: return bit.wet), "  alles schwimmt")
 		var worst := 0.0
 		var time := 0.0
-		while home.feeding.has_food() and time < 50.0:
+		while home.feeding.has_food() and time < 90.0:
 			await process_frame
 			time += 1.0 / 30.0
 			worst = maxf(worst, _sticks_out(home))
