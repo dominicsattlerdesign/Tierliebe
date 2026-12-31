@@ -444,6 +444,8 @@ func _test_low_needs() -> void:
 			for need in needs.list:
 				needs.set_value(need.id, randf_range(25.0, 100.0))
 		await process_frame
-		outside = outside or room.world.map.keep_inside(room.pet.spot()) != room.pet.spot()
+		# Tagsueber geht er auch von selbst in den Garten; auf dem Weg durch die Tuer ist er kurz zwischen beiden Karten
+		var in_the_door: bool = room.pet.walker.room is WorldMap and absf(room.pet.spot().x - Garden.HERE.x) < 0.5
+		outside = outside or not in_the_door and room.world.map.keep_inside(room.pet.spot()) != room.pet.spot()
 	_check(doings.size() >= 5 and not outside, "sechs Minuten allein: %s" % ", ".join(doings.keys()))
 	await _close_room(room)

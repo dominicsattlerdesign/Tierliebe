@@ -310,6 +310,13 @@ Geprüft mit `tests/test_snake.gd`, `tests/test_snake_home.gd` (fünf Teile) und
 
 Auf dem Handy nicht gemessen.
 
+### App kleiner (Prototyp 44)
+
+- **Modelle:** `tools/pack_scenes.gd` packt sie vor dem Export in einem Stück statt in Häppchen von 4 KB (82 auf 55 MB). Der Inhalt bleibt
+  bit-genau gleich, auch bei Polarfuchs und Hamster
+- **Bilder:** Symbole und Farbbilder der Tiere mit Qualität 0,95 (52 auf 42 MB). Ausgenommen: Polarfuchs, Hamster, Augen und alle
+  Normal-Texturen, sie bleiben verlustfrei
+
 ## Architektur in Kürze
 
 | Teil | Wie es weitergeht |

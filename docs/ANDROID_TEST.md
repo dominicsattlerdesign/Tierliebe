@@ -54,6 +54,8 @@ export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=... GODOT_ANDROID_KEYSTORE_RELEASE_US
 ```
 
 ```bash
+godot --headless --path . --import
+godot --headless --path . --script res://tools/pack_scenes.gd   # Modelle kleiner packen, Inhalt bleibt gleich
 godot --headless --path . --export-release "Android Test"
 ```
 

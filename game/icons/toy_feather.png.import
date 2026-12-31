@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/toy_feather.png-9f7b333eae3a192bda83e2f6cabae
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.95
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

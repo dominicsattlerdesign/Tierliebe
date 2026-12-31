@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/toy_fish.png-4af6ada5df3d503788e4bcc7c1429afb
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.95
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/deco_garland.png-45a805f1e8c35d060e20a923e576
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.95
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
