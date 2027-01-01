@@ -126,7 +126,7 @@ func _test_moving_in() -> void:
 		kinds[home.animal.id] = kinds.get(home.animal.id, 0) + 1
 	print("    %s" % kinds)
 	_check(kinds.size() == 14, "jede Tierart ist da (%d Tiere, %d Arten)" % [room.homes.size(), kinds.size()])
-	_check(kinds.get(&"aussie") == 3 and kinds.get(&"pony") == 3 and kinds.get(&"snake") == 2, "drei Hunde, drei Ponys, zwei Schlangen")
+	_check(kinds.get(&"aussie") == 3 and kinds.get(&"pony") == 3 and kinds.get(&"snake") >= 3 and [&"hamster", &"guinea_pig", &"parrot"].all(func(id: StringName) -> bool: return kinds.get(id) == 2), "drei Hunde, drei Ponys, mehrere Schlangen, zwei je Kaefig")
 	var ids := {}
 	var names := {}
 	for home in room.homes:

@@ -7,9 +7,10 @@
 script = ExtResource("1")
 id = &"pet_parrot"
 title = "Papagei"
-description = "Klug, bunt und gesprächig. Zieht mit Voliere und Ausstattung ein."
+description = "Klug, bunt und gesprächig. Zieht mit Voliere und Ausstattung ein. Eine Voliere reicht für zwei."
 category = 11
 price = 450
 icon = ExtResource("3")
 habitat = &"pets"
 animal_path = "res://game/data/animals/parrot.tres"
+several = true

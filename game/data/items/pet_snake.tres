@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = &"pet_snake"
 title = "Schlange"
-description = "Ruhig, sanft und in vielen Farben. Zieht mit Terrarium, Wärmelampe, Höhle und Kletterast ein."
+description = "Ruhig, sanft und in vielen Farben. Zieht mit Terrarium, Wärmelampe, Höhle und Kletterast ein. Ein Terrarium reicht für zwei."
 category = 11
 price = 420
 icon = ExtResource("3")

@@ -33,6 +33,8 @@ func run() -> void:
 		return
 	var toy: Furnishing.Placed = found.pick_random()
 	var place := world.beside(toy, pet.animal.eat_reach)
+	if world.is_spot_taken(place.spot, 0.8):
+		return
 	if not await walk_to(place.spot, place.yaw, true, asked):
 		return
 	pet.react(&"curious", 3.0)

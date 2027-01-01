@@ -253,8 +253,10 @@ func _test_climbing() -> void:
 
 
 func _test_two() -> void:
-	print("Zwei Schlangen")
+	print("Zwei Schlangen, jede im eigenen Terrarium (wie in alten Spielstaenden)")
 	var room := await _open_with_snake()
+	var habitat := room.home_of(SNAKE).animal.habitat
+	habitat.places = 1
 	room._wanted_look.assign({&"skin": &"red", &"pattern": &"stripes"} as Dictionary[StringName, StringName])
 	_check(room.state.shop.buy(Catalog.find(&"pet_snake")) == Shop.Result.OK, "eine zweite einziehen lassen")
 	room._wanted_look = {} as Dictionary[StringName, StringName]
@@ -266,7 +268,7 @@ func _test_two() -> void:
 	var spots := [a.piece_in_room().spot, b.piece_in_room().spot]
 	_check(a.piece_in_room() != b.piece_in_room() and absf(spots[0].x - spots[1].x) > 2.6, "jede im eigenen Terrarium, nebeneinander (%s)" % [spots])
 	_check(b.furnishing.placed.size() == 7 and a.furnishing.placed.size() == 7, "beide eingerichtet")
-	_check(room.state.shop.check(Catalog.find(&"pet_snake")) != Shop.Result.OK or room._hindrance(Catalog.find(&"pet_snake")) != "", "mehr als zwei werden zu viel")
+	habitat.places = 2
 	var log_cave := Catalog.find(&"ter_cave_log")
 	_check(room.state.shop.buy(log_cave) == Shop.Result.OK and room.state.shop.buy(log_cave) == Shop.Result.OK and room.state.shop.buy(log_cave) == Shop.Result.ALREADY_OWNED, "Hoehlen gibt es fuer jedes Terrarium einmal")
 	a.turn_heat(-20.0)

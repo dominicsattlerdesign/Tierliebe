@@ -19,13 +19,22 @@ func can_be_interrupted() -> bool:
 func run() -> void:
 	if not world.feeding.has_food():
 		return
-	var place := world.feeding.food_spot(pet.animal.eat_reach)
+	var place := world.food_spot(pet.animal.eat_reach)
+	if place.is_empty():
+		# Da ist gerade jemand anders. Im Weg stehen bleiben darf es nicht, sonst warten zwei aufeinander
+		if await walk_to(world.waiting_spot()):
+			await wait(1.5)
+		return
 	if not await walk_to(place.spot, place.yaw, true, needs.is_low(&"hunger")):
 		return
 	var item := world.feeding.food
 	if item == null:
 		return
-	pet.life.eat(maxi(roundi(world.feeding.food_level * BITES), 1))
+	var bites := maxi(roundi(world.feeding.food_level * BITES), 1)
+	# Ein hungriger Mitbewohner bekommt etwas ab
+	if bites > 1 and world.fellows().any(func(other: PetHome) -> bool: return other.needs.is_low(&"hunger")):
+		bites -= 1
+	pet.life.eat(bites)
 	var bite := func(_left: int) -> void:
 		world.feeding.eat_some(1.0 / BITES)
 		for need in item.effects:

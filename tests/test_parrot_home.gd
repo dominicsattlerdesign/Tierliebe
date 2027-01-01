@@ -150,7 +150,7 @@ func _test_buying() -> void:
 	_check(home.needs.list.map(func(need: NeedData) -> StringName: return need.id) == [&"hunger", &"thirst", &"energy", &"joy", &"cleanliness", &"affection"], "die sechs Beduerfnisse der anderen Tiere")
 	_check(home.needs != room.home.needs and home.bond != room.home.bond, "eigene Werte, eigene Freundschaft")
 	_check(home.screens.size() == 6 and home.posts.size() == 4, "fuenf Gitterseiten, die Tuer und vier Pfosten gefunden")
-	_check(shop.buy(Catalog.find(&"pet_parrot")) != Shop.Result.OK, "kein zweites Mal kaufen")
+	_check(home.has_place() and room._hindrance(Catalog.find(&"pet_parrot")) == "", "fuer einen zweiten ist noch Platz")
 	await _close_room(room)
 
 

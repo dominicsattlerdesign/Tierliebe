@@ -43,15 +43,26 @@ func feed(item: ItemData) -> bool:
 		said.emit("Stell erst einen Napf auf.")
 	elif world.feeding.has_food():
 		said.emit(_word(&"still_food"))
-	elif needs.value(&"hunger") > 92.0:
+	elif needs.value(&"hunger") > 92.0 and _hungry_fellow() == null:
 		said.emit("%s ist pappsatt." % pet_name)
 	elif inventory.take(item.id):
 		world.feeding.fill_food(item)
 		poured.emit(&"food")
 		sparkled.emit(&"star", world.feeding.food_position() + Vector3.UP * 0.2, 4)
-		brain.request(^"Eat")
+		if needs.value(&"hunger") > 92.0:
+			_hungry_fellow().brain.request(^"Eat")
+		else:
+			brain.request(^"Eat")
 		return true
 	return false
+
+
+## Ein Mitbewohner, der noch etwas frisst; null = niemand.
+func _hungry_fellow() -> PetHome:
+	for other in world.fellows():
+		if other.needs.value(&"hunger") <= 85.0:
+			return other
+	return null
 
 
 func give_water() -> void:
@@ -180,6 +191,8 @@ func _send(activity: NodePath, role: StringName, missing: String) -> void:
 		said.emit(missing)
 	elif role == &"wheel" and world.furnishing.usable(role).is_empty():
 		said.emit("%s kommt nicht ins Laufrad. Dreh es ein Stück." % pet_name)
+	elif role == &"wheel" and world.usable(role).is_empty() and not brain.is_doing(activity):
+		said.emit("Im Laufrad ist gerade jemand.")
 	elif needs.is_low(&"energy"):
 		said.emit("%s ist zu müde dafür." % pet_name)
 	else:
@@ -190,13 +203,16 @@ func _send(activity: NodePath, role: StringName, missing: String) -> void:
 
 ## Frische Einstreu, derselben oder einer anderen Sorte.
 func change_bedding(item: BeddingData) -> void:
-	if inventory.is_equipped(item) and needs.value(&"cleanliness") > 92.0:
+	var all: Array[PetHome] = world.fellows()
+	if inventory.is_equipped(item) and needs.value(&"cleanliness") > 92.0 and all.all(func(other: PetHome) -> bool: return other.needs.value(&"cleanliness") > 92.0):
 		said.emit(_word(&"bedding_fresh"))
 		return
 	inventory.equip(item)
 	poured.emit(&"bedding")
 	for need in item.effects:
 		needs.add(need, item.effects[need])
+		for other in all:
+			other.needs.add(need, item.effects[need])
 	for i in 5:
 		sparkled.emit(&"star", Vector3(randf_range(-0.35, 0.35) * world.map.size.x, 0.3, randf_range(-0.35, 0.35) * world.map.size.y), 1)
 	said.emit(_word(&"bedding_new"))

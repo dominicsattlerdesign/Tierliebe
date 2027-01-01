@@ -12,7 +12,7 @@ func _process(delta: float) -> void:
 
 
 func wish() -> float:
-	if _clock < _quiet_until or needs.is_low(&"energy") or world.furnishing.usable(&"tunnel").is_empty():
+	if _clock < _quiet_until or needs.is_low(&"energy") or world.usable(&"tunnel").is_empty():
 		return 0.0
 	return 0.18
 
@@ -24,7 +24,7 @@ func can_be_interrupted() -> bool:
 func run() -> void:
 	_is_inside = false
 	_quiet_until = _clock + 45.0
-	var tunnels := world.furnishing.usable(&"tunnel")
+	var tunnels := world.usable(&"tunnel")
 	if tunnels.is_empty():
 		return
 	var tunnel: Furnishing.Placed = tunnels.pick_random()
@@ -32,6 +32,8 @@ func run() -> void:
 	var enter := tunnel.beside(Vector2(tunnel.data.passage * side, 0))
 	var leave := tunnel.beside(Vector2(-tunnel.data.passage * side, 0))
 	if not world.map.is_free(enter) or not world.map.is_free(leave):
+		return
+	if world.is_spot_taken(leave, 0.8) or world.is_spot_taken(enter, 0.8):
 		return
 	if not await walk_to(enter, PetWalker.yaw_to(enter, tunnel.spot), true):
 		return

@@ -7,9 +7,10 @@
 script = ExtResource("1")
 id = &"pet_guinea_pig"
 title = "Meerschweinchen"
-description = "Langes, seidiges Fell und viel zu erzählen. Zieht mit eigenem Gehege und Ausstattung ein."
+description = "Langes, seidiges Fell und viel zu erzählen. Zieht mit eigenem Gehege und Ausstattung ein. Ein Gehege reicht für zwei."
 category = 11
 price = 350
 icon = ExtResource("3")
 habitat = &"pets"
 animal_path = "res://game/data/animals/guinea_pig.tres"
+several = true

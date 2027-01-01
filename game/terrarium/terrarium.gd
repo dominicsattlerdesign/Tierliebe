@@ -41,6 +41,10 @@ func connect_parts(camera: Camera3D) -> void:
 
 func _process(delta: float) -> void:
 	super(delta)
+	if shares != null:
+		heat = (shares as Terrarium).heat
+		_show_heat()
+		return
 	heat = move_toward(heat, _drift_to, DRIFT / 60.0 * minf(delta, 1.0))
 	if is_equal_approx(heat, _drift_to):
 		_choose_drift()
@@ -54,6 +58,11 @@ func _choose_drift() -> void:
 
 ## Das Kind dreht an der Lampe.
 func turn_heat(degrees: float) -> void:
+	if shares != null:
+		(shares as Terrarium).turn_heat(degrees)
+		heat = (shares as Terrarium).heat
+		_show_heat()
+		return
 	heat = clampf(roundf(heat) + degrees, COOLEST, HOTTEST)
 	_choose_drift()
 	_show_heat()
@@ -79,7 +88,7 @@ func shade_degrees() -> float:
 
 ## Die Sonnenplatte unter der Lampe: {spot, yaw}; leer, wenn man nicht herankommt.
 func sun() -> Dictionary:
-	var lamps := furnishing.usable(&"heat")
+	var lamps := world.usable(&"heat")
 	return {} if lamps.is_empty() else {"spot": lamps[0].spot, "yaw": lamps[0].yaw}
 
 
@@ -102,6 +111,8 @@ func _on_furniture_changed() -> void:
 
 ## Ein sichtbarer Lichtkegel unter jeder Waermelampe; echtes Licht waere fuers Handy zu teuer.
 func _light_lamps() -> void:
+	if shares != null:
+		return
 	for lamp: Furnishing.Placed in _cones.keys():
 		if not lamp in furnishing.placed:
 			_cones.erase(lamp)

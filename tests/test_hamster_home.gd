@@ -108,7 +108,7 @@ func _test_buying() -> void:
 	_check(shop.buy(Catalog.find(&"pet_hamster")) == Shop.Result.TOO_EXPENSIVE and room.homes.size() == 1, "zu wenig Muenzen: kein Hamster")
 	inventory.earn(1000)
 	_check(shop.buy(Catalog.find(&"pet_hamster")) == Shop.Result.OK, "Kauf klappt")
-	var home := room.home_of(&"hamster")
+	var home := room.home_of(&"hamster") as Enclosure
 	_check(home != null and room.homes.size() == 2 and inventory.coins == 950, "Hamster ist da und bezahlt")
 	_check(room.furnishing.find(CAGE) != null and room.current == home, "der Kaefig steht im Zimmer, und man ist gleich dort")
 	var piece := room.furnishing.find(CAGE)
@@ -119,7 +119,7 @@ func _test_buying() -> void:
 	_check(clean, "nichts davon ueberschneidet sich")
 	_check((home as Enclosure).bedding() != null, "Einstreu liegt auf dem Boden")
 	_check(home.needs != room.home.needs and home.bond != room.home.bond, "eigene Beduerfnisse und eigene Freundschaft")
-	_check(shop.buy(Catalog.find(&"pet_hamster")) != Shop.Result.OK and room.homes.size() == 2, "kein zweites Mal kaufen")
+	_check(shop.check(Catalog.find(&"pet_hamster")) == Shop.Result.OK and home.has_place(), "fuer ein zweites ist noch Platz")
 	var fox_hunger := room.home.needs.value(&"hunger")
 	home.needs.set_value(&"hunger", 20.0)
 	_check(room.home.needs.value(&"hunger") == fox_hunger, "Hunger des Hamsters laesst den Fuchs satt")
@@ -145,7 +145,7 @@ func _test_no_space() -> void:
 func _test_camera() -> void:
 	print("Kamera und Wechsel")
 	var room := await _open_with_hamster()
-	var home := room.home_of(&"hamster")
+	var home := room.home_of(&"hamster") as Enclosure
 	var rig := room.rig
 	room.visit(room.home)
 	await _wait(3.0)
@@ -205,7 +205,7 @@ func _finger(at: Vector2, pressed: bool) -> void:
 func _test_furnishing() -> void:
 	print("Kaefig einrichten")
 	var room := await _open_with_hamster()
-	var home := room.home_of(&"hamster")
+	var home := room.home_of(&"hamster") as Enclosure
 	var inside := home.furnishing
 	room.hud._toggle_decorating()
 	var decorator := room.decorator()
@@ -247,7 +247,7 @@ func _test_furnishing() -> void:
 func _test_hand() -> void:
 	print("Hand im Kaefig")
 	var room := await _open_with_hamster()
-	var home := room.home_of(&"hamster")
+	var home := room.home_of(&"hamster") as Enclosure
 	await _wait(3.0)
 	home.pet.place(Vector2(-0.5, 0.4), 0.0)
 	room.rig.set_view(10.0, 20.0, 1.6)
@@ -317,7 +317,7 @@ func _test_hand() -> void:
 func _test_life() -> void:
 	print("Hamster-Alltag")
 	var room := await _open_with_hamster()
-	var home := room.home_of(&"hamster")
+	var home := room.home_of(&"hamster") as Enclosure
 	var needs := home.needs
 	var brain := home.brain
 	for need in needs.list:
@@ -392,7 +392,7 @@ func _test_life() -> void:
 func _test_reload() -> void:
 	print("Speichern und Laden")
 	var room := await _open_with_hamster()
-	var home := room.home_of(&"hamster")
+	var home := room.home_of(&"hamster") as Enclosure
 	for id: StringName in [&"wheel_premium", &"litter_premium", &"house_ceramic"]:
 		room.state.shop.buy(Catalog.find(id))
 	home.furnishing.remove(home.furnishing.find(&"wheel_simple"))

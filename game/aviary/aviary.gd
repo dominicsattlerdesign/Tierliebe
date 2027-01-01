@@ -22,6 +22,8 @@ const HOMEWARD := 0.25
 ## So weit hinter und vor der Tuer (seine Meter) liegen die Punkte, zwischen denen er geradeaus fliegt.
 const DOOR_ROOM := 0.62
 const DOOR_AHEAD := 1.3
+## So viel Abstand haben zwei Voegel auf ihren Stangen.
+const SIDE_BY_SIDE := 0.7
 const DOOR_OPEN := deg_to_rad(112.0)
 
 ## Hoehe der Voliere, fuer die HabitatData.view gemacht ist.
@@ -87,7 +89,15 @@ func view() -> CameraView:
 
 ## Alle Sitzplaetze, dort, wo er gerade ist.
 func seats() -> Array[PetFlyer.Seat]:
-	return seats_of(surroundings(), 1.0 / scale_in_room if is_out else 1.0)
+	var all := seats_of(surroundings(), 1.0 / scale_in_room if is_out else 1.0)
+	return all if inmates().size() < 2 else all.filter(is_seat_free)
+
+
+## Sitzt der andere Vogel dort oder gleich daneben, oder fliegt er gerade dorthin?
+func is_seat_free(seat: PetFlyer.Seat) -> bool:
+	return not world.fellows().any(func(other: PetHome) -> bool:
+		var theirs := (other as Aviary).flyer.place()
+		return theirs != null and theirs.is_there() and (theirs.piece == seat.piece and theirs.index == seat.index or theirs.pose().origin.distance_to(seat.pose().origin) < SIDE_BY_SIDE))
 
 
 static func seats_of(room: Furnishing, zoom: float) -> Array[PetFlyer.Seat]:
@@ -100,6 +110,8 @@ static func seats_of(room: Furnishing, zoom: float) -> Array[PetFlyer.Seat]:
 
 ## Antippen: Schaukel, Spielzeug oder Stange.
 func tapped(from: Vector3, direction: Vector3) -> bool:
+	if super(from, direction):
+		return true
 	if not pet.touch(from, direction).is_empty():
 		return false
 	var zoom := scale_in_room if is_out else 1.0
@@ -118,10 +130,14 @@ func tapped(from: Vector3, direction: Vector3) -> bool:
 			care.wake()
 			return true
 		var at := from * zoom + direction * float(hit.distance)
-		var best := 0
+		var best := -1
 		for i in piece.data.perches.size():
-			if (piece.node.transform * piece.data.perches[i]).distance_to(at) < (piece.node.transform * piece.data.perches[best]).distance_to(at):
+			if not is_seat_free(PetFlyer.Seat.of(piece, i, 1.0 / zoom)):
+				continue
+			if best < 0 or (piece.node.transform * piece.data.perches[i]).distance_to(at) < (piece.node.transform * piece.data.perches[best]).distance_to(at):
 				best = i
+		if best < 0:
+			return true
 		brain.find(^"Flutter").ask(PetFlyer.Seat.of(piece, best, 1.0 / zoom))
 		if brain.is_doing(^"Flutter"):
 			brain._requested = brain.find(^"Flutter")
@@ -157,7 +173,7 @@ func toggle_flight() -> void:
 func let_out() -> void:
 	wants_out = true
 	care.said.emit("%s darf im Zimmer fliegen!" % pet_name)
-	var free := seats_of(stands_in, 1.0 / scale_in_room).filter(func(seat: PetFlyer.Seat) -> bool: return seat.piece.data.role != &"aviary")
+	var free := seats_of(stands_in, 1.0 / scale_in_room).filter(func(seat: PetFlyer.Seat) -> bool: return seat.piece.data.role != &"aviary" and not inmates().any(func(other: PetHome) -> bool: return other != self and other.is_away() and (other as Aviary).flyer.place() != null and (other as Aviary).flyer.place().piece == seat.piece))
 	if not free.is_empty():
 		brain.find(^"Flutter").ask(free.pick_random())
 	if brain.is_doing(^"Flutter"):
@@ -214,6 +230,10 @@ func _fly_home() -> bool:
 		# Wurde die Voliere waehrend des Flugs verschoben, geht es noch einmal los
 		if pet.model.position.distance_to(_to_room(_door_spot())) < 0.4:
 			_change_place(false)
+			# Hinter der Tuer macht er gleich Platz, falls noch einer kommt
+			if inmates().size() > 1:
+				flyer.go(world.clear_of_fellows(map.random_point()))
+				return await flyer.finished and not brain.current.cancelled
 			return true
 	return false
 
@@ -288,13 +308,30 @@ func use_housing(new_housing: HousingData) -> void:
 	super(new_housing)
 
 
+## Passt alles wieder zur Voliere, wenn sie eine andere Groesse bekommt: Wer draussen ist, kommt dazu herein.
+func fit() -> void:
+	if is_out:
+		wants_out = false
+		_change_place(false)
+	super()
+
+
+## Will er gerade durch die Tuer?
+func _needs_door() -> bool:
+	return is_out or wants_out and brain.current != null and brain.current.name in LURES
+
+
 func is_door_open() -> bool:
+	if shares != null:
+		return (shares as Aviary).is_door_open()
 	return _door_turn > DOOR_OPEN * 0.9
 
 
 func _process(delta: float) -> void:
 	super(delta)
-	var open := is_out or wants_out and brain.current != null and brain.current.name in LURES
+	if shares != null:
+		return
+	var open := inmates().any(func(one: PetHome) -> bool: return (one as Aviary)._needs_door())
 	_door_turn = move_toward(_door_turn, DOOR_OPEN if open else 0.0, delta * 3.2)
 	var piece := piece_in_room()
 	var door := piece.node.find_child("side_front_door*", true, false) as MeshInstance3D if piece != null else null
@@ -306,9 +343,11 @@ func _process(delta: float) -> void:
 
 
 func _follow_piece() -> void:
-	furnishing.transform = Transform3D.IDENTITY
+	if shares == null:
+		furnishing.transform = Transform3D.IDENTITY
 	if not is_out:
 		super()
 	elif piece_in_room() != null:
 		transform = _over_room()
-		furnishing.transform = transform.affine_inverse() * _cage_frame()
+		if shares == null:
+			furnishing.transform = transform.affine_inverse() * _cage_frame()

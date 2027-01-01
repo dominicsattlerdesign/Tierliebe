@@ -7,9 +7,10 @@
 script = ExtResource("1")
 id = &"pet_hamster"
 title = "Hamster"
-description = "Klein, flauschig und abends besonders munter. Zieht mit Käfig und Ausstattung ein."
+description = "Klein, flauschig und abends besonders munter. Zieht mit Käfig und Ausstattung ein. Ein Käfig reicht für zwei."
 category = 11
 price = 250
 icon = ExtResource("3")
 habitat = &"pets"
 animal_path = "res://game/data/animals/hamster.tres"
+several = true

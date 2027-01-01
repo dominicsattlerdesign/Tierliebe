@@ -15,7 +15,7 @@ func wish() -> float:
 func run() -> void:
 	var lively := needs.value(&"joy") > 70.0 and needs.value(&"energy") > 50.0
 	for i in 2 if lively else 1:
-		if not await walk_to(world.map.random_point(), NAN, false, lively and randf() < 0.5):
+		if not await walk_to(world.random_spot(), NAN, false, lively and randf() < 0.5):
 			return
 	if lively and randf() < 0.35:
 		await perform(&"joy")

@@ -13,12 +13,12 @@ func _process(delta: float) -> void:
 
 
 func wish() -> float:
-	return likes if _clock > _quiet_until and not world.furnishing.usable(&"bed").is_empty() else 0.0
+	return likes if _clock > _quiet_until and not world.usable(&"bed").is_empty() else 0.0
 
 
 func run() -> void:
 	_quiet_until = _clock + pause * randf_range(0.7, 1.3)
-	var beds := world.furnishing.usable(&"bed")
+	var beds := world.usable(&"bed")
 	if beds.is_empty():
 		return
 	var bed: Furnishing.Placed = beds.pick_random()

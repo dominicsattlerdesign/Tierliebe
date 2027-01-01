@@ -51,6 +51,14 @@ func run() -> void:
 	if not bed.is_empty():
 		if not await walk_to(bed.spot, bed.yaw, true):
 			return
+	elif not world.fellows().is_empty() and not pet.walker.is_perched():
+		# Alle Betten sind belegt: irgendwo, wo es niemandem im Weg liegt
+		if pet.walker is PetFlyer:
+			pet.walker.go_near(pet.model.position)
+			if not await pet.walker.finished or cancelled:
+				return
+		elif not await walk_to(world.waiting_spot()):
+			return
 	elif pet.walker is PetSwimmer:
 		# Ein Fisch ruht an einer freien Stelle dicht ueber dem Boden
 		(pet.walker as PetSwimmer).swim_to((world.map as WaterMap).resting_place(pet.model.position))

@@ -46,11 +46,13 @@ func run() -> void:
 	var lively := needs.value(&"joy") > 60.0 and needs.value(&"energy") > 45.0
 	var goal := some_seat()
 	if goal == null or not aviary.is_out and randf() < 0.2:
-		await walk_to(world.map.random_point())
+		await walk_to(world.random_spot())
 		await wait(randf_range(1.5, 4.0))
 		return
 	if goal.piece.data.perches.size() > 2 and randf() < 0.7:
 		for i in goal.piece.data.perches.size():
+			if not aviary.is_seat_free(PetFlyer.Seat.of(goal.piece, i, goal.zoom)):
+				continue
 			if not await fly_to(PetFlyer.Seat.of(goal.piece, i, goal.zoom)) or not await wait(randf_range(0.6, 1.6)):
 				return
 		needs.add(&"joy", 3.0)

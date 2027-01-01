@@ -28,7 +28,8 @@ func run() -> void:
 	_quiet_until = _clock + 50.0
 	var pumps := 5 if _asked else 3
 	_asked = false
-	var found := aviary.surroundings().with_role(&"swing")
+	var found := aviary.surroundings().with_role(&"swing").filter(func(piece: Furnishing.Placed) -> bool:
+		return aviary.is_seat_free(PetFlyer.Seat.of(piece, 0, 1.0 / aviary.scale_in_room if aviary.is_out else 1.0)))
 	if found.is_empty():
 		return
 	var swing: Furnishing.Placed = found.pick_random()

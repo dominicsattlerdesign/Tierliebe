@@ -94,7 +94,7 @@ func _test_buying() -> void:
 		_check(home.furnishing.find_role(role) != null and (role in [&"food_bowl", &"water", &"toy"] or not home.furnishing.usable(role).is_empty()), "Grundausstattung, von vorn erreichbar: %s" % role)
 	_check(home.furnishing.placed.all(func(p: Furnishing.Placed) -> bool: return home.furnishing.fits(p.data, p.spot, p.yaw, p)), "nichts ueberschneidet sich")
 	_check(home.bedding() != null and home.posts.size() == 8, "Einstreu, vier Pfosten und vier Leisten")
-	_check(shop.buy(Catalog.find(&"pet_guinea_pig")) != Shop.Result.OK, "nicht zweimal kaufen")
+	_check(shop.check(Catalog.find(&"pet_guinea_pig")) == Shop.Result.OK and home.has_place(), "fuer ein zweites ist noch Platz")
 	print("Einrichten")
 	for item in Catalog.all():
 		if item.habitat != PEN or not item is FurnitureData or not item.for_sale:

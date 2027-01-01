@@ -75,6 +75,18 @@ func is_airborne() -> bool:
 	return _air != Air.NONE
 
 
+func goal() -> Vector2:
+	if _phase != Phase.LIFT or not is_airborne():
+		return super()
+	var at := _seat_goal.pose().origin if _seat_goal != null and _seat_goal.is_there() else _ground_goal
+	return Vector2(at.x, at.z)
+
+
+## Wo er sitzt oder gerade hinfliegt; null = am Boden.
+func place() -> Seat:
+	return _seat_goal if _seat_goal != null else seat
+
+
 func resting_height(at: Vector2) -> float:
 	return ground.call(Vector3(at.x, 0.0, at.y))
 

@@ -294,7 +294,7 @@ Geprüft mit `tests/test_pony.gd`, `tests/test_pony_home.gd` (sechs Teile) und a
 - **Wärme** als neues Bedürfnis: Lampe einstellen, dann sonnt sie sich. Zu kühl oder zu heiß macht nichts kaputt, sie fühlt sich nur weniger wohl
 - **Verhalten:** schlängelt sich, klettert und ruht auf dem Ast, sonnt sich, züngelt, richtet sich auf, frisst, trinkt, schläft in der Höhle
 - **Futter** ohne lebende Tiere: Wachteleier, Futterröllchen, Sternkekse
-- **Freunde:** Sie schaut den anderen durch die Scheibe zu und begegnet ihnen nur durchs Glas. Zwei Schlangen haben zwei Terrarien
+- **Freunde:** Sie schaut den anderen durch die Scheibe zu und begegnet ihnen nur durchs Glas. Zwei Schlangen teilen sich seit Prototyp 47 ein Terrarium
 - **Unverändert:** alle anderen Tiermodelle und Animationen
 
 Geprüft mit `tests/test_snake.gd`, `tests/test_snake_home.gd` (fünf Teile) und allen früheren Prüfungen. Auf dem Handy nicht gemessen.
@@ -330,6 +330,21 @@ Auf dem Handy nicht gemessen.
 - **Halt gilt immer:** Wer genau beim Losrennen angehalten wurde, lief ohne Ziel geradeaus weiter, auch in Möbel
   (`PetWalker._will_move`)
 - **Kleinigkeiten:** Knöpfe rechts gleich breit; der Einrichten-Hinweis verschwindet mit „Fertig“
+
+### Zwei in einem Zuhause (Prototyp 47)
+
+- **Platz für zwei:** Hamster, Meerschweinchen, Papageien und Schlangen teilen sich Käfig, Gehege, Voliere oder Terrarium
+  (`HabitatData.places`). Eine dritte Schlange braucht ein zweites Terrarium, höchstens vier sind möglich
+- **Aufbau:** Das zweite Tier ist ein normales `Enclosure`, das Möbel, Futter und Größe vom ersten mitbenutzt (`Enclosure.shares`,
+  `move_in_with`, `settle`). Name, Bedürfnisse, Freundschaft und Kunststücke hat jedes für sich
+- **Rücksicht:** Laufrad, Häuschen, Heu, Tunnel, Schaukel, Ast und Lampe benutzt immer nur eins (`PetWorld.usable`, `is_taken`); am Napf
+  sitzen sie sich gegenüber oder eins wartet abseits (`place_at`, `waiting_spot`); unterwegs gehen sie umeinander herum (`_keep_apart`)
+- **Gemeinsam:** Einstreu, Lampe und Volierentür gelten für beide. Papageien fliegen einzeln oder zu zweit hinaus
+- **Bett:** Das zweite Tier bringt einen Schlafplatz mit (`mate_brings`). Passt er nicht hinein, liegt er bei „Meine Sachen“
+- **Alte Spielstände:** Wer schon zwei Terrarien hat, behält beide
+- **Noch offen:** Ein Hund, der im Garten rennt, ist kurz nach dem Besuchen manchmal nicht im Bild (auch schon in Prototyp 46)
+
+Geprüft mit `tests/test_two_homes.gd` (fünf Teile) und allen früheren Prüfungen. Auf dem Handy nicht gemessen.
 
 ## Architektur in Kürze
 

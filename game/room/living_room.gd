@@ -136,11 +136,12 @@ func _ready() -> void:
 	hud.hand.enclosure_tapped.connect(func(piece: Furnishing.Placed) -> void:
 		for other in homes:
 			if other is Enclosure and other.piece_in_room() == piece:
-				if current != other and current.host() == other:
+				if current.host() == other.host():
+					if current is Aviary and current.is_away():
+						(current as Aviary).call_home()
 					return
-				if other == current and other.is_away():
-					(other as Aviary).call_home()
-				visit(other))
+				visit(other)
+				return)
 	hud.visit_wanted.connect(visit)
 	_move_in(home)
 	visit(home)
@@ -263,7 +264,7 @@ func visit(wanted: PetHome) -> void:
 	hud.hand.use_home(current)
 	hud.decorator.use_home(current)
 	see_through.pet = current.pet
-	see_through.enclosure = current.host() as Enclosure
+	see_through.enclosure = current as Enclosure if current is Enclosure else current.host() as Enclosure
 	outdoors.look_for(current)
 	if current.animal.nocturnal and not current.world.is_dusk_or_night():
 		hud.say("Tagsüber döst %s gern. Am Abend geht es richtig los!" % current.pet_name, 5.0)
@@ -284,7 +285,7 @@ func _read_ground() -> void:
 		return
 	var enclosures: Array[Enclosure] = []
 	for other in homes:
-		if other is Enclosure:
+		if other is Enclosure and other.has_own_furnishing():
 			enclosures.append(other)
 	toys.ground.read(furnishing, enclosures)
 	for enclosure in enclosures:
@@ -385,6 +386,9 @@ func _unlock(item: PetItemData, number := 0) -> PetHome:
 	if habitat.lives_outside:
 		return _settle_outside(animal, number)
 	var entry := _entry(animal, number)
+	var other := _free_place(habitat, entry.id)
+	if other != null:
+		return _move_in_with(other, animal, entry)
 	_place_enclosure(habitat, entry.id)
 	var enclosure: Enclosure = (load(habitat.scene_path) as PackedScene).instantiate()
 	enclosure.prepare(animal, state, entry)
@@ -402,17 +406,62 @@ func _unlock(item: PetItemData, number := 0) -> PetHome:
 		if equipped != null and equipped.fits_habitat(habitat.id):
 			enclosure.use(equipped))
 	enclosure.view_changed.connect(func() -> void:
-		if current.host() == enclosure:
+		if current == enclosure or current is TankMate and current.host() == enclosure:
 			rig.enter(current))
+	enclosure.fellow_tapped.connect(visit)
 	if enclosure is Aquarium:
 		(enclosure as Aquarium).fish_tapped.connect(visit)
 	if enclosure is Aviary:
-		(enclosure as Aviary).stays_in = func() -> bool: return hud.decorator.active and current == enclosure
+		(enclosure as Aviary).stays_in = func() -> bool: return hud.decorator.active and current.host() == enclosure
 	enclosure.pet.place(enclosure.map.nearest_free(Vector2(0, 0.3)), 0.2)
 	_move_in(enclosure)
 	enclosure.furnishing.changed.connect(_read_ground)
 	_read_ground()
 	return enclosure
+
+
+## Wo noch Platz fuer ein zweites Tier ist; null = es braucht ein eigenes Gehege. Wer schon eins hat, behaelt es.
+func _free_place(habitat: HabitatData, pet: StringName) -> Enclosure:
+	if habitat.each_own and pet != &"" and habitat.find_piece(furnishing, pet) != null:
+		return null
+	for other in homes:
+		if other is Enclosure and other.animal.habitat.id == habitat.id and other.has_place():
+			return other
+	return null
+
+
+## Ein Tier zieht bei einem anderen seiner Art ein.
+func _move_in_with(other: Enclosure, animal: AnimalData, entry: PetBook.Entry) -> PetHome:
+	var habitat := animal.habitat
+	var mate: Enclosure = (load(habitat.scene_path) as PackedScene).instantiate()
+	mate.move_in_with(other)
+	mate.prepare(animal, state, entry)
+	mate.stands_in = furnishing
+	add_child(mate)
+	mate.connect_parts(rig.camera)
+	var is_new := not state.adopt(mate)
+	mate.settle()
+	if is_new:
+		for id in habitat.start_items:
+			if Catalog.find(id).is_consumable():
+				state.inventory.add(id, habitat.start_items[id])
+		if habitat.mate_brings != &"":
+			var gift := Catalog.find(habitat.mate_brings) as FurnitureData
+			state.inventory.add(gift.id)
+			other.make_room_for(gift)
+	mate.view_changed.connect(func() -> void:
+		if current == mate:
+			rig.enter(current))
+	if mate is Aviary:
+		(mate as Aviary).stays_in = (other as Aviary).stays_in
+	var at := mate.map.nearest_free(Vector2(0, 0.3))
+	for i in 40:
+		if not mate.world.is_spot_taken(at, 1.4):
+			break
+		at = mate.map.random_point()
+	mate.pet.place(at, 0.2)
+	_move_in(mate)
+	return mate
 
 
 ## Womit ein neues Zuhause anfaengt.
@@ -463,7 +512,7 @@ func _place_enclosure(habitat: HabitatData, owner: StringName) -> void:
 
 ## So viele Zuhause gibt es, die sich etwas nicht teilen (HabitatData.each_own).
 func _homes_for(item: ItemData) -> int:
-	return maxi(homes.filter(func(other: PetHome) -> bool: return other.animal.habitat.each_own and item is FurnitureData and item.fits_habitat(other.animal.habitat.id)).size(), 1)
+	return maxi(homes.filter(func(other: PetHome) -> bool: return (other.animal.habitat.each_own or other.animal.habitat.places > 1) and item is FurnitureData and item.fits_habitat(other.animal.habitat.id)).size(), 1)
 
 
 ## Freier Platz fuers Gehege als [Ort, Drehung], sonst leer.
@@ -499,6 +548,10 @@ func _hindrance(item: ItemData) -> String:
 		if animal.joins != &"":
 			var aquarium := home_of(animal.joins) as Aquarium
 			return aquarium.objection(animal) if aquarium != null else "Zuerst braucht es ein Aquarium. Das bringt der Goldfisch mit."
+		if habitat.scene_path != "" and not habitat.lives_outside and _free_place(habitat, &"") != null:
+			return ""
+		if habitat.places > 1 and not habitat.each_own and state.inventory.owns(item.id):
+			return habitat.word(&"full")
 		if not habitat.lives_outside and (habitat.each_own or habitat.find_piece(furnishing) == null) and not _has_space(habitat):
 			return habitat.word(&"no_space")
 	elif item.made_for != &"" and not homes.any(func(other: PetHome) -> bool: return other.animal.habitat.id == item.made_for):
@@ -607,6 +660,10 @@ func _bring_together(a: StringName, b: StringName) -> void:
 
 ## Schwarmfische brauchen Gesellschaft; das sagt das Spiel einmal beim Einzug.
 func _advise(newcomer: PetHome) -> void:
+	var gift := Catalog.find(newcomer.animal.habitat.mate_brings) as FurnitureData if newcomer.animal.habitat.mate_brings != &"" else null
+	if gift != null and not newcomer.has_own_furnishing() and newcomer.furnishing.count(gift.id) < state.inventory.count(gift.id):
+		hud.say("Das ist %s. Ein zweiter Schlafplatz (%s) liegt bei „Meine Sachen“." % [newcomer.pet_name, gift.title], 7.0)
+		return
 	var wanted := newcomer.animal.school_from
 	var fellows := newcomer.inmates().filter(func(other: PetHome) -> bool: return other.animal == newcomer.animal).size()
 	if wanted > 0 and fellows < wanted:

@@ -85,7 +85,7 @@ func connect_parts(camera: Camera3D) -> void:
 	care.stroked.connect(func(_tool: ItemData) -> void: rewards.child_did(&"stroke"))
 
 
-## Wem das Zuhause gehoert, in dem es lebt; nur ein Mitbewohner im Aquarium nennt hier einen anderen.
+## Wem das Zuhause gehoert, in dem es lebt; nur ein Mitbewohner nennt hier einen anderen.
 func host() -> PetHome:
 	return self
 
@@ -146,11 +146,12 @@ func meeting_point(other: PetHome) -> Vector3:
 		gap.y = 0.0
 		return there + gap.normalized() * (animal.eat_reach + 0.7)
 	if other.host() == host():
-		# Im selben Becken: in die Mitte zwischen beiden, jeder auf seiner Seite
-		var way := pet.model.position - other.pet.model.position
+		# Im selben Becken oder Kaefig: in die Mitte zwischen beiden, jeder auf seiner Seite
+		var there := to_local(other.pet.model.global_position)
+		var way := pet.model.position - there
 		way.y = 0.0
 		way = way.normalized() if way.length() > 0.05 else Vector3.RIGHT * (1.0 if String(id) < String(other.id) else -1.0)
-		return (pet.model.position + other.pet.model.position) / 2.0 + way * (animal.eat_reach + other.animal.eat_reach) * 0.75
+		return (pet.model.position + there) / 2.0 + way * (animal.eat_reach + other.animal.eat_reach) * 0.75
 	if is_enclosure():
 		# Wer frei herumlaeuft, kommt vors Gehege: dorthin schauen, wo er stehen wird
 		return to_local(other.pet.model.global_position if other.is_enclosure() else other.to_global(other.meeting_point(self)))

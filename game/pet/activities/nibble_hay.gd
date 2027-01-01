@@ -23,7 +23,7 @@ func ask() -> void:
 
 
 func wish() -> float:
-	if _clock < _quiet_until or world.furnishing.usable(&"hay").is_empty():
+	if _clock < _quiet_until or world.usable(&"hay").is_empty():
 		return 0.0
 	return 0.3 if needs.value(&"hunger") < 45.0 else 0.19
 
@@ -32,11 +32,13 @@ func run() -> void:
 	_quiet_until = _clock + 45.0
 	var asked := _asked
 	_asked = false
-	var racks := world.furnishing.usable(&"hay")
+	var racks := world.usable(&"hay")
 	if racks.is_empty():
 		return
 	var rack: Furnishing.Placed = racks.pick_random()
 	var spot := rack.beside(Vector2(0, rack.data.use_from))
+	if world.is_spot_taken(spot, 0.8):
+		return
 	if not await walk_to(spot, PetWalker.yaw_to(spot, rack.spot), true, asked):
 		return
 	for i in 3 if asked else 2:

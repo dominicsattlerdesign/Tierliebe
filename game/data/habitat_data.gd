@@ -22,6 +22,10 @@ extends Resource
 @export var piece_role: StringName = &""
 ## Jedes Tier dieser Art hat sein eigenes Moebel (Furnishing.Placed.owner), statt es zu teilen.
 @export var each_own := false
+## So viele Tiere derselben Art teilen sich ein solches Zuhause.
+@export var places := 1
+## Das bringt jedes weitere Tier mit, etwa ein eigenes Haeuschen; ist kein Platz dafuer, liegt es bei Meine Sachen.
+@export var mate_brings: StringName = &""
 ## Wohin es nach dem Kauf moeglichst kommt (x, z).
 @export var piece_near := Vector2.ZERO
 ## Drehung dabei, in Grad.
@@ -47,6 +51,7 @@ const WORDS: Dictionary[StringName, String] = {
 	&"clean": "%s ist blitzsauber!",
 	&"in_use": "Im Käfig",
 	&"standing": "Steht im Käfig",
+	&"full": "Mehr als zwei passen nicht in den Käfig.",
 	&"no_space": "Im Zimmer ist kein Platz für den Käfig. Räum erst etwas weg.",
 }
 

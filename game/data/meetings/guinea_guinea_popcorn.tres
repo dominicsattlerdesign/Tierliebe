@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MeetingData" format=3]
+
+[ext_resource type="Script" path="res://game/data/meeting_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"guinea_guinea_popcorn"
+animal_a = &"guinea_pig"
+animal_b = &"guinea_pig"
+from_value = 0.0
+to_value = 100.0
+weight = 1.0
+gain = 4.0
+steps_a = Array[String](["go", "look", "meet", "mood:warm", "clip:wheek", "wait:1.5", "clip:joy"])
+steps_b = Array[String](["go", "look", "meet", "mood:warm", "wait:1.5", "clip:wheek", "clip:joy"])
+tells = "%a quiekt, und %b hüpft vor Freude mit."

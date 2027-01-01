@@ -22,14 +22,14 @@ func ask() -> void:
 
 func wish() -> float:
 	if _clock < _quiet_until or needs.value(&"energy") < 40.0 or needs.is_low(&"hunger") or needs.is_low(&"thirst") \
-			or world.furnishing.usable(&"wheel").is_empty():
+			or world.usable(&"wheel").is_empty():
 		return 0.0
 	return 0.3 if world.is_dusk_or_night() else 0.17
 
 
 func run() -> void:
 	_quiet_until = _clock + (35.0 if world.is_dusk_or_night() else 70.0)
-	var usable := world.furnishing.usable(&"wheel")
+	var usable := world.usable(&"wheel")
 	var wheel: Furnishing.Placed = null if usable.is_empty() else usable[0]
 	var asked := _asked
 	_asked = false

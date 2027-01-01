@@ -62,7 +62,9 @@ func _process(delta: float) -> void:
 	for other in _others():
 		other.steps_aside = other.piece_in_room() in covering and not other.is_away()
 	if enclosure != null:
-		enclosure.steps_aside = false
+		for one: PetHome in enclosure.inmates():
+			if one is Enclosure:
+				one.steps_aside = false
 	for piece: Furnishing.Placed in _fading.keys():
 		if not piece in pieces:
 			if is_instance_valid(piece.node):
@@ -99,7 +101,7 @@ func _others() -> Array[Enclosure]:
 	var out: Array[Enclosure] = []
 	if outdoors != null:
 		for home in outdoors.homes:
-			if home is Enclosure and home != enclosure and home.piece_in_room() != null:
+			if home is Enclosure and (enclosure == null or home.host() != enclosure.host()) and home.piece_in_room() != null:
 				out.append(home)
 	return out
 
