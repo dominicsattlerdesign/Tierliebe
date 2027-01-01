@@ -250,7 +250,7 @@ func _leave() -> void:
 	branch = null
 	treadmill = false
 	body.rotation = Vector3(0.0, atan2(body.basis.z.x, body.basis.z.z), 0.0)
-	if _phase != Phase.LIFT and life.is_moving():
+	if _phase != Phase.LIFT and _will_move():
 		life.go_to(&"stand")
 
 
@@ -262,7 +262,7 @@ func _fall_off() -> void:
 	body.rotation = Vector3(0.0, yaw, 0.0)
 	was_placed()
 	if was_busy:
-		if life.is_moving():
+		if _will_move():
 			life.go_to(&"stand")
 		_finish(false)
 

@@ -98,7 +98,7 @@ func face(yaw: float) -> void:
 ## Bleibt stehen, wo es gerade ist.
 func stop() -> void:
 	if is_busy():
-		if life.is_moving():
+		if _will_move():
 			life.go_to(&"stand")
 		life.steer = 0.0
 		_finish(false)
@@ -167,8 +167,14 @@ func _begin_turn(angle: float, phase: Phase) -> void:
 	life.turn(rad_to_deg(angle))
 
 
+## Laeuft es, oder will es gerade loslaufen und beendet davor nur noch die letzte Bewegung? Auch dann muss es ein
+## Halt bekommen, sonst rennt es gleich ohne Ziel geradeaus.
+func _will_move() -> bool:
+	return life.is_moving() or life._speed_in(life.postures[life._target]) > 0.0
+
+
 func _begin_face() -> void:
-	if life.is_moving():
+	if _will_move():
 		# Neues Ziel direkt vor den Fuessen: erst anhalten, sonst liefen die Beine weiter
 		life.steer = 0.0
 		life.go_to(&"stand")

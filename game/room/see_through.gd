@@ -36,8 +36,11 @@ func _process(delta: float) -> void:
 		pieces.append_array(enclosure.furnishing.placed)
 		pieces.append_array(enclosure.posts)
 		pieces.append_array(enclosure.screens)
+	var covering: Array[Furnishing.Placed] = []
+	if inside:
+		covering = _covering()
 	for piece: Furnishing.Placed in pieces:
-		var blocks := _in_the_way(piece) if piece.data != null else enclosure.looks_through(piece, rig.camera.global_position) if inside and piece in enclosure.screens else _post_in_the_way(piece)
+		var blocks := piece in covering or _in_the_way(piece) if piece.data != null else enclosure.looks_through(piece, rig.camera.global_position) if inside and piece in enclosure.screens else _post_in_the_way(piece)
 		# Fisch und Vogel sind staendig unterwegs
 		var swims := piece.data != null and _is_airy(piece)
 		if swims:
@@ -56,6 +59,10 @@ func _process(delta: float) -> void:
 			continue
 		for material: StandardMaterial3D in _fading[piece][1]:
 			material.albedo_color.a = alpha
+	for other in _others():
+		other.steps_aside = other.piece_in_room() in covering and not other.is_away()
+	if enclosure != null:
+		enclosure.steps_aside = false
 	for piece: Furnishing.Placed in _fading.keys():
 		if not piece in pieces:
 			if is_instance_valid(piece.node):
@@ -64,6 +71,37 @@ func _process(delta: float) -> void:
 	for piece: Furnishing.Placed in _linger.keys():
 		if not piece in pieces:
 			_linger.erase(piece)
+
+
+## Gehege, die zwischen der Kamera und dem besuchten stehen: Ihr Inhalt verschwindet, der Rahmen wird blass.
+func _covering() -> Array[Furnishing.Placed]:
+	var out: Array[Furnishing.Placed] = []
+	var visited := enclosure.piece_in_room()
+	if outdoors == null or visited == null or decorator.active:
+		return out
+	var eye := rig.camera.global_position
+	for other in _others():
+		var piece := other.piece_in_room()
+		var to_piece := piece.node.global_transform.affine_inverse()
+		var hidden := 0
+		for x: float in [0.2, 0.5, 0.8]:
+			for z: float in [0.2, 0.5, 0.8]:
+				var point := visited.node.global_transform * (visited.bounds.position + visited.bounds.size * Vector3(x, 0.45, z))
+				hidden += int(piece.bounds.intersects_segment(to_piece * eye, to_piece * point) != null)
+		# Einmal blass, bleibt es das etwas laenger
+		if hidden >= (1 if other.steps_aside else 2):
+			out.append(piece)
+	return out
+
+
+## Alle Gehege, in denen gerade niemand zu Besuch ist.
+func _others() -> Array[Enclosure]:
+	var out: Array[Enclosure] = []
+	if outdoors != null:
+		for home in outdoors.homes:
+			if home is Enclosure and home != enclosure and home.piece_in_room() != null:
+				out.append(home)
+	return out
 
 
 func is_faded(piece: Furnishing.Placed) -> bool:

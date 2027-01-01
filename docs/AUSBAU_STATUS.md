@@ -322,6 +322,15 @@ Auf dem Handy nicht gemessen.
 - Gerufene Tiere kommen im Zimmer mitten ins Bild und bleiben 2,4 m von den Wänden weg (`PetWorld.spot_near_player`). Vorher lief der
   Polarfuchs beim Start bis an die ausgeblendete vordere Wand, weil die Kamera dahinter steht
 
+### Feinschliff (Prototyp 46)
+
+- **Shop und Meine Sachen:** gleich groß, Abteilungen in eigener Zeile, die Karten füllen die Breite (auch auf 16:9)
+- **Viele Tiere:** Die Tierleiste rückt zusammen; der Hinweis rutscht darunter, statt den Shop-Knopf zu verdecken
+- **Besuch im Gehege:** Ein Gehege, das davor steht, wird blass und sein Inhalt verschwindet so lange (`SeeThrough._covering`)
+- **Halt gilt immer:** Wer genau beim Losrennen angehalten wurde, lief ohne Ziel geradeaus weiter, auch in Möbel
+  (`PetWalker._will_move`)
+- **Kleinigkeiten:** Knöpfe rechts gleich breit; der Einrichten-Hinweis verschwindet mit „Fertig“
+
 ## Architektur in Kürze
 
 | Teil | Wie es weitergeht |

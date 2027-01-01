@@ -211,7 +211,7 @@ func _process(_delta: float) -> void:
 			home.pet.visible = seen
 			home.effects.visible = seen
 		if home is Enclosure:
-			home.visible = not _drawn or home.outing != null and seen
+			home.visible = (not _drawn or home.outing != null and seen) and not (home as Enclosure).steps_aside
 
 
 func _draw(out: bool) -> void:

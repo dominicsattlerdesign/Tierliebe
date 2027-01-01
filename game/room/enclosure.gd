@@ -7,6 +7,8 @@ extends PetHome
 signal view_changed
 
 @export var scale_in_room := 0.24
+## Steht es gerade im Weg, waehrend man ein anderes Gehege besucht? Dann ist sein Inhalt nicht zu sehen (SeeThrough).
+var steps_aside := false
 ## Hoehe des Kaefigbodens ueber dem Zimmerboden.
 @export var floor_height := 0.56
 

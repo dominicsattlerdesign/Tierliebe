@@ -433,6 +433,33 @@ func _test_low_needs() -> void:
 	room.sounds.next_mode()
 	room.sounds.next_mode()
 	_check(room.sounds.mode == RoomSounds.Mode.SILENT and not room.sounds._music.playing and room.sounds.to_save().mode == 2, "Ton laesst sich ausschalten")
+	# Ein Halt im unguenstigsten Augenblick darf nicht verloren gehen, sonst rennt er ohne Ziel weiter
+	room.brain.set_process(false)
+	var runaways := []
+	for after in range(0, 60, 3):
+		room.pet.walker.stop()
+		await _until(8, func() -> bool: return room.pet.life.posture == &"stand" and not room.pet.life.is_moving() and not room.pet.life.is_acting())
+		room.pet.place(room.world.map.nearest_free(Vector2(1.0, 1.5)), randf() * TAU)
+		room.pet.life.turn(90.0)
+		for i in 2:
+			await process_frame
+		room.pet.walker.go(room.world.map.nearest_free(room.pet.spot() + Vector2(room.pet.model.basis.z.x, room.pet.model.basis.z.z) * 3.0), NAN, false, true)
+		for i in after:
+			await process_frame
+		if after % 2 == 0:
+			room.pet.walker.stop()
+		else:
+			room.pet.walker.face(0.0)
+		if not await _until(9, func() -> bool: return not room.pet.walker.is_busy() and room.pet.life.posture == &"stand" and not room.pet.life.is_moving() and not room.pet.life.is_acting()):
+			runaways.append(after)
+			continue
+		var stands := room.pet.spot()
+		for i in 45:
+			await process_frame
+		if room.pet.spot().distance_to(stands) > 0.05:
+			runaways.append(after)
+	_check(runaways.is_empty(), "ein Halt gilt immer, auch beim Losrennen %s" % [runaways])
+	room.brain.set_process(true)
 	# Es kommt zum Kind, nicht zur Wand, hinter der die Kamera steht
 	var astray := []
 	var unseen := []

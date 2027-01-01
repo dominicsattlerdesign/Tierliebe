@@ -66,6 +66,48 @@ func _buy_all(room: LivingRoom) -> void:
 				await process_frame
 
 
+## Auch mit so vielen Tieren laeuft auf dem Bildschirm nichts ineinander, und kein Gehege verdeckt ein anderes.
+func _test_screen(room: LivingRoom) -> void:
+	var hud := room.hud
+	var covered := []
+	var hides := false
+	for home in room.homes:
+		if home is Enclosure and home.host() == home and not (home as Enclosure).is_away() and not home.is_outside():
+			room.visit(home)
+			for i in 90:
+				await process_frame
+			var in_front := room.see_through._covering()
+			hides = hides or not in_front.is_empty()
+			if (home as Enclosure).steps_aside or in_front.any(func(piece: Furnishing.Placed) -> bool: return not room.see_through.is_faded(piece)):
+				covered.append(home.id)
+	_check(covered.is_empty() and hides, "kein Gehege verdeckt das besuchte %s" % [covered])
+	room.visit(room.home_of(&"goldfish"))
+	for i in 3:
+		await process_frame
+	hud.say("Das ist ein etwas laengerer Satz, damit man sieht, wohin die Sprechblase geht, wenn viele Tiere da sind.", 60.0)
+	for i in 3:
+		await process_frame
+	var side := (hud._buttons[&"bag"] as Control).get_global_rect()
+	var hint := hud._hint_box.get_global_rect()
+	var row := hud._pets_row.get_global_rect()
+	_check(row.end.x <= side.position.x and hint.end.x <= side.position.x and hint.position.x >= 0.0 and not hint.intersects(row), "Tierleiste, Hinweis und Knoepfe kommen sich nicht in die Quere (%s, %s, %s)" % [row, hint, side])
+	hud._toggle_decorating()
+	hud._toggle_decorating()
+	_check(not hud._hint_box.visible, "nach dem Einrichten ist der Hinweis weg")
+	var wide := []
+	for selling: bool in [true, false]:
+		hud._open_panel(selling)
+		for i in 3:
+			await process_frame
+		wide.append(hud.panel._panel.size)
+		hud.panel.close()
+	_check(wide[0] == wide[1] and wide[0].x <= root.get_visible_rect().size.x and wide[0].y <= root.get_visible_rect().size.y, "Shop und Meine Sachen sind gleich gross und passen auf den Schirm %s" % [wide])
+	room.visit(room.home)
+	for i in 60:
+		await process_frame
+	_check(room.homes.all(func(home: PetHome) -> bool: return not home is Enclosure or not (home as Enclosure).steps_aside and (home.visible or home.outing != null)), "und danach ist jedes Gehege wieder ganz da")
+
+
 ## Was von einem Tier gespeichert bleiben muss.
 func _print_of(room: LivingRoom) -> Dictionary:
 	var out := {}
@@ -103,6 +145,7 @@ func _test_moving_in() -> void:
 		var path := fox.map.find_path(fox.map.nearest_free(Vector2(3.0, -2.2)), goal)
 		reached += int(path.size() > 1 or fox.map.is_free((fox.map.nearest_free(Vector2(3.0, -2.2)) + goal) / 2.0))
 	_check(reached >= 3, "der Fuchs kommt noch ueberall hin (%d von 4)" % reached)
+	await _test_screen(room)
 	room.outdoors.go(true)
 	for i in 120:
 		await process_frame

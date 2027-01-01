@@ -11,6 +11,9 @@ signal rename_wanted(pet: PetBook.Entry)
 signal visit_wanted(pet: PetBook.Entry)
 
 const PETS := &"pets"
+## Mindestbreite einer Karte und der Abstand dazwischen.
+const CARD_WIDTH := 236.0
+const GAP := 16.0
 
 const NEED_ICONS: Dictionary[StringName, String] = {
 	&"hunger": "bowl_dry", &"thirst": "drop", &"energy": "moon", &"joy": "star", &"cleanliness": "brush", &"affection": "heart", &"water": "drop", &"warmth": "warmth",
@@ -30,6 +33,8 @@ var selling := true
 var category := ItemData.Category.FOOD
 var habitat: StringName = &"living_room"
 
+var _panel: PanelContainer
+var _card_width := CARD_WIDTH
 var _title: Label
 var _coins: Label
 var _departments := HBoxContainer.new()
@@ -55,10 +60,14 @@ func _ready() -> void:
 	add_child(center)
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", UiLook.box(UiLook.CREAM, 40, 26, 18))
-	panel.custom_minimum_size = Vector2(1120, 690)
 	center.add_child(panel)
+	_panel = panel
+	_fit_screen()
+	get_viewport().size_changed.connect(func() -> void:
+		_fit_screen()
+		refresh_soon())
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 16)
+	column.add_theme_constant_override("separation", 12)
 	panel.add_child(column)
 
 	var head := HBoxContainer.new()
@@ -66,10 +75,7 @@ func _ready() -> void:
 	column.add_child(head)
 	_title = UiLook.label("", 36, UiLook.BROWN, true)
 	head.add_child(_title)
-	_departments.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_departments.alignment = BoxContainer.ALIGNMENT_CENTER
-	_departments.add_theme_constant_override("separation", 10)
-	head.add_child(_departments)
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(UiLook.picture(UiLook.icon("coin"), 40))
 	_coins = UiLook.label("", 28, UiLook.BROWN, true)
 	head.add_child(_coins)
@@ -82,8 +88,9 @@ func _ready() -> void:
 	close_button.pressed.connect(close)
 	head.add_child(close_button)
 
-	_tabs.add_theme_constant_override("separation", 10)
-	column.add_child(_tabs)
+	for row: HBoxContainer in [_departments, _tabs]:
+		row.add_theme_constant_override("separation", 8)
+		column.add_child(row)
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(_scroll)
@@ -92,9 +99,8 @@ func _ready() -> void:
 	for side: String in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 8)
 	_scroll.add_child(margin)
-	_grid.columns = 4
-	_grid.add_theme_constant_override("h_separation", 16)
-	_grid.add_theme_constant_override("v_separation", 16)
+	_grid.add_theme_constant_override("h_separation", int(GAP))
+	_grid.add_theme_constant_override("v_separation", int(GAP))
 	margin.add_child(_grid)
 	_empty = UiLook.label("Hier ist noch nichts. Schau doch mal im Shop vorbei!", 24, UiLook.SOFT_BROWN)
 	margin.add_child(_empty)
@@ -102,6 +108,15 @@ func _ready() -> void:
 	inventory.equipped_changed.connect(refresh_soon.unbind(2))
 	inventory.coins_changed.connect(refresh_soon.unbind(1))
 	visible = false
+
+
+## Nutzt den Bildschirm aus; die Karten fuellen die Breite, egal wie viele es sind.
+func _fit_screen() -> void:
+	var screen := get_viewport().get_visible_rect().size
+	_panel.custom_minimum_size = Vector2(minf(screen.x - 56.0, 1400.0), minf(screen.y - 48.0, 760.0))
+	var wide := _panel.custom_minimum_size.x - 52.0 - 16.0 - 14.0
+	_grid.columns = int((wide + GAP) / (CARD_WIDTH + GAP))
+	_card_width = (wide - GAP * (_grid.columns - 1)) / _grid.columns
 
 
 func open(sell: bool, new_category := category, new_habitat := habitat) -> void:
@@ -158,9 +173,8 @@ func _add_tab(to: HBoxContainer, text: String, chosen: bool, color: Color, press
 	var tab := Button.new()
 	tab.text = text
 	tab.custom_minimum_size.y = 52
-	if to == _tabs:
-		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# Acht Reiter muessen nebeneinander passen
+	tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Elf Abteilungen und acht Reiter muessen nebeneinander passen
 	tab.add_theme_font_size_override("font_size", 18)
 	UiLook.tint(tab, color if chosen else UiLook.SAND, Color.WHITE if chosen else UiLook.BROWN, 26, 8)
 	tab.pressed.connect(pressed)
@@ -169,7 +183,7 @@ func _add_tab(to: HBoxContainer, text: String, chosen: bool, color: Color, press
 
 func _card(item: ItemData, pet: PetBook.Entry = null) -> Control:
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(246, 324)
+	card.custom_minimum_size = Vector2(_card_width, 324)
 	card.add_theme_stylebox_override("panel", UiLook.box(Color.WHITE, 26, 14, 5))
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
 	var column := VBoxContainer.new()

@@ -6,6 +6,11 @@ extends CanvasLayer
 ## Ein anderes Tier wurde ausgesucht.
 signal visit_wanted(home: PetHome)
 
+const DECORATE_HINT := "Tippe etwas an und zieh es an seinen Platz. Die Pfeile zeigen, von welcher Seite es benutzt wird."
+## Hoehe der Hinweise; so breit sind die Knoepfe rechts.
+const HINT_TOP := 132.0
+const SIDE_WIDTH := 108.0
+
 ## Pflegeknoepfe: Symbol und Aufschrift. Welche ein Tier hat, steht in AnimalData.interactions.
 const CARE_BUTTONS: Dictionary[StringName, Array] = {
 	&"feed": ["bowl_dry", "Füttern"], &"drink": ["drop", "Trinken"], &"pet": ["hand", "Streicheln"], &"brush": ["brush", "Pflegen"],
@@ -92,6 +97,7 @@ func _ready() -> void:
 	base.add_child(_root)
 	_fit_screen()
 	get_viewport().size_changed.connect(_fit_screen)
+	get_viewport().size_changed.connect(_show_pets, CONNECT_DEFERRED)
 	_build_needs()
 	_build_side()
 	_build_bottom()
@@ -285,9 +291,12 @@ func _show_pets() -> void:
 	if _homes.size() < 2:
 		return
 	# Ein Knopf je Zuhause; wer im selben Aquarium lebt, steht in der Reihe darunter
-	for other in _homes:
-		if other.host() == other:
-			_pets_row.add_child(_pet_button(other, 76, home != null and home.host() == other))
+	var hosts := _homes.filter(func(other: PetHome) -> bool: return other.host() == other)
+	# Viele Tiere ruecken zusammen, damit sie nicht unter die Knoepfe rechts laufen
+	var room := get_viewport().get_visible_rect().size.x - SIDE_WIDTH - 200.0
+	var size := clampf(room / hosts.size() - _pets_row.get_theme_constant("separation"), 48.0, 76.0)
+	for other in hosts:
+		_pets_row.add_child(_pet_button(other, size, home != null and home.host() == other))
 	if home != null and home.is_enclosure() and not (outdoors != null and outdoors.is_shown):
 		var back := Button.new()
 		back.text = "Zurück"
@@ -329,13 +338,17 @@ func say(text: String, seconds := 3.0) -> void:
 	# Lange Saetze brechen um, statt unter die Knoepfe am Rand zu laufen
 	var beside := row.end.x if _pets_row.get_child_count() > 0 else 0.0
 	# Beim Start sind die Knoepfe noch nicht angeordnet; der Bildschirm steht schon fest
-	var room := maxf(get_viewport().get_visible_rect().size.x - 170.0 - beside - 60.0, 380.0)
+	var screen := get_viewport().get_visible_rect().size.x - 170.0 - 60.0
+	# Ist neben vielen Tieren kein Platz mehr, kommt sie in die Mitte darunter
+	var below := screen - beside < 380.0
+	var room := screen - 200.0 if below else screen - beside
+	holder.offset_top = HINT_TOP if not below else maxf(row.end.y, _mates_row.get_global_rect().end.y if _mates_row.visible else 0.0) + 12.0
 	var wide := UiLook.bold().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wide > room else TextServer.AUTOWRAP_OFF
 	_hint.custom_minimum_size.x = room if wide > room else 0.0
 	_hint_box.reset_size()
 	var left := (_root.size.x - _hint_box.get_combined_minimum_size().x) / 2.0
-	holder.offset_left = maxf(row.end.x + 12.0 - left, 0.0) * 2.0 if _pets_row.get_child_count() > 0 else 0.0
+	holder.offset_left = maxf(row.end.x + 12.0 - left, 0.0) * 2.0 if _pets_row.get_child_count() > 0 and not below else 0.0
 	_hint_box.modulate.a = 1.0
 	if _hint_tween != null:
 		_hint_tween.kill()
@@ -420,11 +433,13 @@ func _build_side() -> void:
 	for entry: Array in [["bag", "Shop", func() -> void: _open_panel(true)], ["chest", "Meine Sachen", func() -> void: _open_panel(false)],
 			["friends", "Freunde", _open_friends], ["tasks", "Aufgaben", _open_tasks], ["sofa", "Einrichten", _toggle_decorating], ["place_garden", "Garten", _change_place]]:
 		var button := _round_button(entry[0], entry[1], 76)
+		button.custom_minimum_size.x = SIDE_WIDTH
 		button.size_flags_horizontal = Control.SIZE_SHRINK_END
 		button.pressed.connect(entry[2])
 		_buttons[StringName(entry[0])] = button
 		_side.add_child(button)
 	var sound := _round_button("note", "", 58)
+	sound.custom_minimum_size.x = SIDE_WIDTH
 	sound.size_flags_horizontal = Control.SIZE_SHRINK_END
 	sound.pressed.connect(sounds.next_mode)
 	_side.add_child(sound)
@@ -631,7 +646,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _build_hint() -> void:
 	var holder := CenterContainer.new()
 	holder.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	holder.offset_top = 132
+	holder.offset_top = HINT_TOP
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.get_parent().add_child(holder)
 	_hint_box = PanelContainer.new()
@@ -859,8 +874,10 @@ func _toggle_decorating() -> void:
 		tray.habitat = habitat().id
 		tray.open(habitat().placeable)
 		rig.show_decorating()
-		say("Tippe etwas an und zieh es an seinen Platz. Die Pfeile zeigen, von welcher Seite es benutzt wird.", 6.0)
+		say(DECORATE_HINT, 6.0)
 	else:
+		if _hint.text == DECORATE_HINT:
+			_hint_box.hide()
 		_show_leading()
 		rig.reset_view()
 		if outdoors != null:
