@@ -629,7 +629,8 @@ func _ease_for_phones() -> void:
 	$Lights/FillLight.visible = false
 	_key_light.light_angular_distance = 0.0
 	($WorldEnvironment as WorldEnvironment).environment.ambient_light_energy *= 1.12
-	hud.show_frame_rate = true
+	# Die Bildrate ist nur fuer die Test-App
+	hud.show_frame_rate = OS.has_feature(GameState.TEST_MONEY)
 
 
 func _greet() -> void:

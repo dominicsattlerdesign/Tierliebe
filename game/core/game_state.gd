@@ -14,7 +14,7 @@ const UNVISITED_PACE := 0.5
 const TEST_MONEY := "testgeld"
 
 @export var save_path := "user://spielstand.json"
-@export var start_coins := 120
+@export var start_coins := 1000
 ## Gegenstand -> Anzahl beim ersten Start.
 @export var start_items: Dictionary[StringName, int] = {}
 @export var start_equipped: Array[StringName] = []

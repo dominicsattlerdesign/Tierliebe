@@ -59,5 +59,14 @@ godot --headless --path . --script res://tools/pack_scenes.gd   # Modelle kleine
 godot --headless --path . --export-release "Android Test"
 ```
 
+Zwei Fassungen stehen in `export_presets.cfg`:
+
+| Vorlage | Für | Unterschied |
+|---|---|---|
+| „Android Test“ | zum Ausprobieren | immer genug Geld (Merkmal `testgeld`), zeigt die Bildrate |
+| „Android Familie“ | zum richtigen Spielen | 1000 Münzen Startkapital, eigener Paketname: eigener Spielstand, steht neben der Test-App |
+
+Für ein Update beider Fassungen muss `version/code` steigen und der Schlüssel derselbe bleiben, sonst ginge der Spielstand verloren.
+
 Das Ergebnis liegt in `export/` (nicht im Repo). Eine App mit anderem Schlüssel lässt sich nicht über die alte installieren:
 dann die alte zuerst deinstallieren.

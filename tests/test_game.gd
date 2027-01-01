@@ -193,7 +193,7 @@ func _test_room() -> void:
 	print("Wohnzimmer")
 	seed(3)
 	var room := await _open_room()
-	_check(room.state.is_new_game and room.state.inventory.coins == 120, "neuer Spielstand mit Startmuenzen")
+	_check(room.state.is_new_game and room.state.inventory.coins == 1000, "neuer Spielstand mit Startmuenzen")
 	_check(room.furnishing.placed.size() == LivingRoom.START_ROOM.size(), "Einrichtung steht")
 	for piece in room.furnishing.placed:
 		_check(room.furnishing.fits(piece.data, piece.spot, piece.yaw, piece), "%s passt an seinen Platz" % piece.data.title)
